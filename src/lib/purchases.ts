@@ -1,4 +1,4 @@
-import type { SwitchPurchaseInput } from '@roguekeyboards/mykeebs-api-client';
+import type { BulkPurchaseInput } from '@roguekeyboards/mykeebs-api-client';
 import type { PurchaseLike } from '#lib/format.js';
 import { awaitingDelivery } from '#lib/estimated-delivery.js';
 import {
@@ -55,7 +55,7 @@ export function bulkPurchaseDrafts(purchases: PurchaseLike[] | undefined): BulkP
 	return purchases?.length ? purchases.map(bulkPurchaseDraft) : [bulkPurchaseDraft()];
 }
 
-export function bulkPurchaseInputs(drafts: BulkPurchaseDraft[]): SwitchPurchaseInput[] {
+export function bulkPurchaseInputs(drafts: BulkPurchaseDraft[]): BulkPurchaseInput[] {
 	return drafts.flatMap((draft) => {
 		const purchase = purchaseInput(draft);
 		const quantity = draft.quantity ?? undefined;
