@@ -1,7 +1,7 @@
 <script lang="ts">
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
-	import type { PurchaseLike } from '#lib/format.js';
-	import { isPending, type ModeratedImage } from '#lib/image-moderation.js';
+	import type { Image, Purchase } from '@roguekeyboards/mykeebs-api-client';
+	import { isPending } from '#lib/image-moderation.js';
 	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
 	import RejectedImage from '#lib/components/RejectedImage.svelte';
 
@@ -15,11 +15,11 @@
 		showPrice
 	}: {
 		name: string;
-		image: ModeratedImage | undefined;
+		image: Image | undefined;
 		imageFailed: boolean;
 		onImageError: () => void;
 		onImageClick: () => void;
-		purchase: PurchaseLike | undefined;
+		purchase: Purchase | undefined;
 		showPrice: boolean;
 	} = $props();
 

@@ -8,6 +8,7 @@
 		BuildInput,
 		ECPart,
 		Keyboard,
+		Purchase,
 		Image,
 		Switch as SwitchModel
 	} from '@roguekeyboards/mykeebs-api-client';
@@ -20,7 +21,7 @@
 		keycapSetsApi
 	} from '#lib/api/client.js';
 	import { buildSaveFailure, type StaleBuildRefs } from '#lib/build-refs.js';
-	import { formatDate, formatPrice, type PurchaseLike } from '#lib/format.js';
+	import { formatDate, formatPrice } from '#lib/format.js';
 	import { perItemImageRefetcher, updateWhere, withFreshImages } from '#lib/stale-images.js';
 	import { newestFirst } from '#lib/build-groups.js';
 	import { fetchAllPages } from '#lib/pagination.js';
@@ -140,7 +141,7 @@
 	let kitDetail = $state<{
 		name: string;
 		image: Image | undefined;
-		purchase: PurchaseLike | undefined;
+		purchase: Purchase | undefined;
 	} | null>(null);
 	let kitDetailError = $state<string | null>(null);
 	let kitDetailLoading = $state(false);

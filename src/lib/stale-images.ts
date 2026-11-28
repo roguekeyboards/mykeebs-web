@@ -1,5 +1,4 @@
-import type { KeycapSet } from '@roguekeyboards/mykeebs-api-client';
-import type { ModeratedImage } from './image-moderation';
+import type { GalleryImage, Image, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
 
 // Callers copy only image state from the refetch (withFreshImages and friends), so a
 // late response can't undo an edit. cancel() drops a refetch still in flight, so it
@@ -35,15 +34,13 @@ export function staleImageRefetcher<T>(
 }
 
 // A rejected image comes back without a url, so the moderation fields travel with it.
-function withFresh<I extends ModeratedImage>(image: I, fresh: ModeratedImage): I {
+function withFresh<I extends Image>(image: I, fresh: Image): I {
 	return { ...image, url: fresh.url, status: fresh.status, rejectionReason: fresh.rejectionReason };
 }
 
-type IdentifiedImage = { imageId: string } & ModeratedImage;
-
-export function withFreshImages<T extends { images?: IdentifiedImage[] }>(
+export function withFreshImages<T extends { images?: GalleryImage[] }>(
 	current: T,
-	fresh: { images?: IdentifiedImage[] }
+	fresh: { images?: GalleryImage[] }
 ): T {
 	const images = new Map(fresh.images?.map((image) => [image.imageId, image]));
 	return {
@@ -55,9 +52,9 @@ export function withFreshImages<T extends { images?: IdentifiedImage[] }>(
 	};
 }
 
-export function withFreshImage<T extends { image?: ModeratedImage }>(
+export function withFreshImage<T extends { image?: Image }>(
 	current: T,
-	fresh: { image?: ModeratedImage }
+	fresh: { image?: Image }
 ): T {
 	if (!current.image || !fresh.image) return current;
 	return { ...current, image: withFresh(current.image, fresh.image) };

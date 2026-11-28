@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { formatDate, formatPrice, type PurchaseLike } from '#lib/format.js';
+	import { formatDate, formatPrice } from '#lib/format.js';
+	import type { BulkPurchase } from '@roguekeyboards/mykeebs-api-client';
 	import { awaitingDelivery, formatEstimate } from '#lib/estimated-delivery.js';
 	import OrderStatusBadge from './OrderStatusBadge.svelte';
 
@@ -7,7 +8,7 @@
 		purchase,
 		showPrice,
 		priceLabel = 'Price'
-	}: { purchase: PurchaseLike | undefined; showPrice: boolean; priceLabel?: string } = $props();
+	}: { purchase: BulkPurchase | undefined; showPrice: boolean; priceLabel?: string } = $props();
 </script>
 
 {#if purchase}

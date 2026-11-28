@@ -1,5 +1,4 @@
-import type { BulkPurchaseInput } from '@roguekeyboards/mykeebs-api-client';
-import type { PurchaseLike } from '#lib/format.js';
+import type { BulkPurchase, BulkPurchaseInput } from '@roguekeyboards/mykeebs-api-client';
 import { awaitingDelivery } from '#lib/estimated-delivery.js';
 import {
 	purchaseDateError,
@@ -9,9 +8,9 @@ import {
 	type PurchaseDraft
 } from '#lib/keyboard-parts.js';
 
-type WithPurchases = { purchases?: PurchaseLike[] };
+type WithPurchases = { purchases?: BulkPurchase[] };
 
-const isCancelled = (p: PurchaseLike) => p.orderStatus?.toLowerCase() === 'cancelled';
+const isCancelled = (p: BulkPurchase) => p.orderStatus?.toLowerCase() === 'cancelled';
 
 export function earliestDate(
 	item: WithPurchases,
@@ -29,7 +28,7 @@ export function earliestDate(
 }
 
 function earliest(
-	purchases: PurchaseLike[],
+	purchases: BulkPurchase[],
 	field: 'orderDate' | 'deliveryDate' | 'estimatedDeliveryDate'
 ): number | undefined {
 	const times = purchases.flatMap((p) => {
@@ -43,7 +42,7 @@ export type BulkPurchaseDraft = PurchaseDraft & { key: string; quantity: number 
 
 let nextKey = 0;
 
-export function bulkPurchaseDraft(purchase?: PurchaseLike): BulkPurchaseDraft {
+export function bulkPurchaseDraft(purchase?: BulkPurchase): BulkPurchaseDraft {
 	return {
 		key: `purchase-${nextKey++}`,
 		...purchaseDraft(purchase),
@@ -51,7 +50,7 @@ export function bulkPurchaseDraft(purchase?: PurchaseLike): BulkPurchaseDraft {
 	};
 }
 
-export function bulkPurchaseDrafts(purchases: PurchaseLike[] | undefined): BulkPurchaseDraft[] {
+export function bulkPurchaseDrafts(purchases: BulkPurchase[] | undefined): BulkPurchaseDraft[] {
 	return purchases?.length ? purchases.map(bulkPurchaseDraft) : [bulkPurchaseDraft()];
 }
 
