@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.11.0...v0.11.1) (2026-11-28)
+
+
+### Bug Fixes
+
+* type images, purchases and uploads with the client's shared models ([#282](https://github.com/roguekeyboards/mykeebs-web/issues/282)) ([cdca186](https://github.com/roguekeyboards/mykeebs-web/commit/cdca186e534b05c376baa3354f30fa11ea886c8e))
+
 ## [0.11.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.10.0...v0.11.0) (2026-11-27)
 
 
