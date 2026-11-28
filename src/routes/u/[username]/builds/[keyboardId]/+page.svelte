@@ -8,7 +8,7 @@
 		BuildInput,
 		ECPart,
 		Keyboard,
-		KeycapKitImage,
+		Image,
 		Switch as SwitchModel
 	} from '@roguekeyboards/mykeebs-api-client';
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
@@ -139,7 +139,7 @@
 
 	let kitDetail = $state<{
 		name: string;
-		image: KeycapKitImage | undefined;
+		image: Image | undefined;
 		purchase: PurchaseLike | undefined;
 	} | null>(null);
 	let kitDetailError = $state<string | null>(null);
