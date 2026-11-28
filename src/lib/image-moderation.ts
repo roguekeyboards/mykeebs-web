@@ -1,23 +1,19 @@
-import { ImageStatus, ResponseError } from '@roguekeyboards/mykeebs-api-client';
+import { ImageStatus, ResponseError, type Image } from '@roguekeyboards/mykeebs-api-client';
 import { isProblemResponse } from '#lib/api/throttle.js';
 
-export type ModeratedImage = { url?: string; status?: ImageStatus; rejectionReason?: string };
-
-export function viewableImages<T extends ModeratedImage>(
-	images: T[] | undefined
-): (T & { url: string })[] {
+export function viewableImages<T extends Image>(images: T[] | undefined): (T & { url: string })[] {
 	return (images ?? []).filter((image): image is T & { url: string } => image.url !== undefined);
 }
 
-export function primaryImageUrl(images: ModeratedImage[] | undefined): string | undefined {
+export function primaryImageUrl(images: Image[] | undefined): string | undefined {
 	return images?.find((image) => image.url !== undefined)?.url;
 }
 
-export function isPending(image: ModeratedImage | undefined): boolean {
+export function isPending(image: Image | undefined): boolean {
 	return image?.status === ImageStatus.Pending;
 }
 
-export function anyPending(images: (ModeratedImage | undefined)[] | undefined): boolean {
+export function anyPending(images: (Image | undefined)[] | undefined): boolean {
 	return images?.some(isPending) ?? false;
 }
 

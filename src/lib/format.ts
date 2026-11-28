@@ -1,14 +1,3 @@
-export type PurchaseLike = {
-	vendor?: string;
-	price?: number;
-	currency?: string;
-	quantity?: number;
-	orderDate?: Date;
-	deliveryDate?: Date;
-	estimatedDeliveryDate?: Date;
-	orderStatus?: string;
-};
-
 const orderStatusColors: Record<string, string> = {
 	planned: 'status-planned',
 	ordered: 'status-ordered',

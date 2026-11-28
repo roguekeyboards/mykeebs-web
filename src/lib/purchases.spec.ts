@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { PurchaseLike } from '#lib/format.js';
+import type { BulkPurchase } from '@roguekeyboards/mykeebs-api-client';
 import {
 	bulkPurchaseDateError,
 	bulkPurchaseDraft,
@@ -9,7 +9,7 @@ import {
 	earliestDate
 } from './purchases.js';
 
-const of = (...purchases: PurchaseLike[]) => ({ purchases });
+const of = (...purchases: BulkPurchase[]) => ({ purchases });
 
 describe('earliestDate', () => {
 	const jan = new Date('2026-01-05');

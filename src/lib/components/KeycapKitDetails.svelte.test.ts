@@ -1,13 +1,12 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { ImageStatus } from '@roguekeyboards/mykeebs-api-client';
-import type { ModeratedImage } from '#lib/image-moderation.js';
+import { ImageStatus, type Image } from '@roguekeyboards/mykeebs-api-client';
 import KeycapKitDetails from './KeycapKitDetails.svelte';
 
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 
-async function renderKit(image: ModeratedImage | undefined) {
+async function renderKit(image: Image | undefined) {
 	await render(KeycapKitDetails, {
 		name: 'Base',
 		image,

@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { formatPrice, type PurchaseLike } from '#lib/format.js';
+	import { formatPrice } from '#lib/format.js';
+	import type { BulkPurchase } from '@roguekeyboards/mykeebs-api-client';
 	import PurchaseDetails from './PurchaseDetails.svelte';
 
 	let {
@@ -9,7 +10,7 @@
 		currency,
 		showPrice
 	}: {
-		purchases: PurchaseLike[] | undefined;
+		purchases: BulkPurchase[] | undefined;
 		totalQuantity?: number;
 		totalCost?: number;
 		currency?: string;

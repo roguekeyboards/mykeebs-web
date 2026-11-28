@@ -1,4 +1,4 @@
-import type { ImageUploadRequest } from '@roguekeyboards/mykeebs-api-client';
+import type { ImageUpload, ImageUploadRequest } from '@roguekeyboards/mykeebs-api-client';
 import {
 	ImageTooLargeError,
 	MAX_IMAGE_BYTES,
@@ -19,7 +19,7 @@ export async function uploadToSignedUrl(uploadUrl: string, file: File): Promise<
 
 export async function uploadImage(
 	file: File,
-	requestUpload: (request: ImageUploadRequest) => Promise<{ uploadUrl: string }>,
+	requestUpload: (request: ImageUploadRequest) => Promise<ImageUpload>,
 	prepare: (file: File) => Promise<File> = prepareImage
 ): Promise<void> {
 	const image = await prepare(file);

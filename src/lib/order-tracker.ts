@@ -1,7 +1,13 @@
-import type { ECPart, Keyboard, KeycapSet, Switch } from '@roguekeyboards/mykeebs-api-client';
+import type {
+	BulkPurchase,
+	ECPart,
+	Keyboard,
+	KeycapSet,
+	Switch
+} from '@roguekeyboards/mykeebs-api-client';
 import { ecPartTypeLabel } from '#lib/ec-parts.js';
 import { awaitingDelivery, quarterEndOf, quarterLabel } from '#lib/estimated-delivery.js';
-import { toDateInput, type PurchaseLike } from '#lib/format.js';
+import { toDateInput } from '#lib/format.js';
 
 export type OrderKind = 'keyboard' | 'plate' | 'pcb' | 'keycaps' | 'switches' | 'ec-parts';
 
@@ -11,7 +17,7 @@ export type Order = {
 	itemId: string;
 	name: string;
 	detail: string | undefined;
-	purchase: PurchaseLike;
+	purchase: BulkPurchase;
 	statuses: string[];
 	kits?: string[];
 };
@@ -152,7 +158,7 @@ const time = (date: Date | undefined) => date?.getTime() ?? Infinity;
 const sameVendor = (a: string | undefined, b: string | undefined) =>
 	(a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
 
-function orderedWith(part: PurchaseLike | undefined, board: PurchaseLike | undefined): boolean {
+function orderedWith(part: BulkPurchase | undefined, board: BulkPurchase | undefined): boolean {
 	return (
 		part !== undefined &&
 		board !== undefined &&
