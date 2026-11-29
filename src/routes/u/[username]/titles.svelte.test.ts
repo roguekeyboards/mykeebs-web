@@ -11,6 +11,7 @@ import KeyboardsPage from './keyboards/+page.svelte';
 import SwitchesPage from './switches/+page.svelte';
 import ECPartsPage from './ec-parts/+page.svelte';
 import KeycapSetsPage from './keycap-sets/+page.svelte';
+import DeskmatsPage from './deskmats/+page.svelte';
 import BuildsPage from './builds/+page.svelte';
 import KeyboardBuildsPage from './builds/[keyboardId]/+page.svelte';
 import OrdersPage from './orders/+page.svelte';
@@ -35,6 +36,7 @@ vi.mock('#lib/api/client.js', () => {
 		switchesApi: { listSwitches: empty },
 		ecPartsApi: { listECParts: empty },
 		keycapSetsApi: { listKeycapSets: empty },
+		deskmatsApi: { listDeskmats: empty },
 		buildsApi: { listBuilds: empty },
 		lookupsApi: { getLookup: async () => ({ values: [] }) }
 	};
@@ -49,6 +51,7 @@ describe('user page titles', () => {
 		['switches', SwitchesPage, 'Switches · @rogue.serenity · mykeebs'],
 		['EC parts', ECPartsPage, 'EC parts · @rogue.serenity · mykeebs'],
 		['keycap sets', KeycapSetsPage, 'Keycap sets · @rogue.serenity · mykeebs'],
+		['deskmats', DeskmatsPage, 'Deskmats · @rogue.serenity · mykeebs'],
 		['builds', BuildsPage, 'Builds · @rogue.serenity · mykeebs'],
 		['orders', OrdersPage, 'Orders · @rogue.serenity · mykeebs']
 	])('titles %s', async (_, component, expected) => {

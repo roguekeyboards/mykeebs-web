@@ -14,6 +14,7 @@ vi.mock('#lib/api/client.js', () => {
 		switchesApi: { listSwitches: empty },
 		ecPartsApi: { listECParts: empty },
 		keycapSetsApi: { listKeycapSets: empty },
+		deskmatsApi: { listDeskmats: empty },
 		buildsApi: { listBuilds: empty }
 	};
 });

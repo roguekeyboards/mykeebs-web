@@ -1,5 +1,6 @@
 import type {
 	BulkPurchase,
+	Deskmat,
 	ECPart,
 	Keyboard,
 	KeycapSet,
@@ -9,7 +10,8 @@ import { ecPartTypeLabel } from '#lib/ec-parts.js';
 import { awaitingDelivery, quarterEndOf, quarterLabel } from '#lib/estimated-delivery.js';
 import { toDateInput } from '#lib/format.js';
 
-export type OrderKind = 'keyboard' | 'plate' | 'pcb' | 'keycaps' | 'switches' | 'ec-parts';
+export type OrderKind =
+	'keyboard' | 'plate' | 'pcb' | 'keycaps' | 'switches' | 'ec-parts' | 'deskmat';
 
 export type Order = {
 	key: string;
@@ -38,7 +40,8 @@ export const ORDER_KIND_LABELS: Record<OrderKind, string> = {
 	pcb: 'PCB',
 	keycaps: 'Keycaps',
 	switches: 'Switches',
-	'ec-parts': 'EC parts'
+	'ec-parts': 'EC parts',
+	deskmat: 'Deskmat'
 };
 
 const joined = (...parts: (string | number | undefined)[]) =>
@@ -49,6 +52,7 @@ export function ordersAwaitingDelivery(lists: {
 	keycapSets: KeycapSet[];
 	switches: Switch[];
 	ecParts: ECPart[];
+	deskmats: Deskmat[];
 }): Order[] {
 	const orders: Order[] = [];
 	const add = (order: Omit<Order, 'key' | 'statuses'>, key: string) => {
@@ -148,6 +152,20 @@ export function ordersAwaitingDelivery(lists: {
 				`ec-part-${part.id}-${i}`
 			);
 		});
+	}
+
+	for (const mat of lists.deskmats) {
+		if (!mat.purchase) continue;
+		add(
+			{
+				kind: 'deskmat',
+				itemId: mat.id,
+				name: `${mat.brand} ${mat.name}`,
+				detail: mat.material,
+				purchase: mat.purchase
+			},
+			`deskmat-${mat.id}`
+		);
 	}
 
 	return orders;

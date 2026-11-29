@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
 	ECPartType,
+	Visibility,
 	type Build,
+	type Deskmat,
 	type ECPart,
 	type Keyboard,
 	type KeycapSet,
@@ -10,6 +12,7 @@ import {
 import type { KeyboardBuildGroup } from './build-groups';
 import {
 	buildFields,
+	deskmatFields,
 	ecPartFields,
 	keyboardFields,
 	keycapSetFields,
@@ -218,6 +221,27 @@ describe('collection fields', () => {
 			ec: ['Silicone domes'],
 			type: ['MX', 'MX', 'EC'],
 			keycaps: ['Olivia']
+		});
+	});
+
+	it('reads a deskmat, including the keycap set it matches', () => {
+		const deskmat: Deskmat = {
+			id: 'd-1',
+			brand: 'GMK',
+			name: 'Olivia Deskpad',
+			material: 'Cloth',
+			keycapSet: { id: 'set-1', brand: 'GMK', name: 'Olivia' },
+			purchase: { vendor: 'NovelKeys', orderStatus: 'Shipped' },
+			visibility: Visibility.Public
+		};
+
+		expect(valuesByTag(deskmatFields, deskmat)).toEqual({
+			name: ['Olivia Deskpad'],
+			brand: ['GMK'],
+			material: ['Cloth'],
+			keycaps: ['Olivia'],
+			vendor: ['NovelKeys'],
+			status: ['Shipped']
 		});
 	});
 

@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { ECPart, Keyboard, KeycapSet, Switch } from '@roguekeyboards/mykeebs-api-client';
+import {
+	Visibility,
+	type Deskmat,
+	type ECPart,
+	type Keyboard,
+	type KeycapSet,
+	type Switch
+} from '@roguekeyboards/mykeebs-api-client';
 import { collectionStats, countsFor, totalsFor } from './collection-stats';
 
 type Summary = { orderStatus?: string; price?: number; currency?: string };
@@ -37,7 +44,18 @@ function set(purchase: Pick<KeycapSet, 'orderStatus' | 'totalCost' | 'currency'>
 	return { id: 'c', brand: 'GMK', available: false, name: 'Olivia', ...purchase };
 }
 
-const empty = { keyboards: [], switches: [], ecParts: [], keycapSets: [], builds: [] };
+function mat(purchase?: Deskmat['purchase']): Deskmat {
+	return { id: 'd', brand: 'GMK', name: 'Olivia', visibility: Visibility.Public, purchase };
+}
+
+const empty = {
+	keyboards: [],
+	switches: [],
+	ecParts: [],
+	keycapSets: [],
+	deskmats: [],
+	builds: []
+};
 
 describe('collectionStats', () => {
 	it('reads a switch status and price from its purchase summary', () => {
@@ -59,6 +77,26 @@ describe('collectionStats', () => {
 	it('takes the currency from an EC part when nothing else carries a price', () => {
 		const stats = collectionStats({ ...empty, ecParts: [ec({ price: 60, currency: 'JPY' })] });
 		expect(stats.currency).toBe('JPY');
+	});
+
+	it("reads a deskmat's status and price from its purchase", () => {
+		const stats = collectionStats({
+			...empty,
+			deskmats: [mat({ orderStatus: 'Ordered', price: 30, currency: 'CAD' }), mat()]
+		});
+		expect(stats.deskmats).toEqual([
+			{ status: 'Ordered', price: 30 },
+			{ status: '', price: undefined }
+		]);
+		expect(stats.currency).toBe('CAD');
+	});
+
+	it("leaves a cancelled deskmat's price out, as mykeebs-api's totals do", () => {
+		const stats = collectionStats({
+			...empty,
+			deskmats: [mat({ orderStatus: 'Cancelled', price: 40, currency: 'USD' })]
+		});
+		expect(stats.deskmats).toEqual([{ status: 'Cancelled', price: undefined }]);
 	});
 
 	it('reads a keyboard price from its total cost, parts included', () => {
@@ -120,6 +158,10 @@ describe('countsFor and totalsFor', () => {
 			ec({ orderStatus: 'Ordered', price: 15, currency: 'USD' })
 		],
 		keycapSets: [set({ orderStatus: 'Delivered', totalCost: 120, currency: 'USD' })],
+		deskmats: [
+			mat({ orderStatus: 'Delivered', price: 35, currency: 'USD' }),
+			mat({ orderStatus: 'Planned', price: 25, currency: 'USD' })
+		],
 		builds: [
 			{
 				id: 'b',
@@ -137,6 +179,7 @@ describe('countsFor and totalsFor', () => {
 			switches: 2,
 			ecParts: 2,
 			keycapSets: 1,
+			deskmats: 2,
 			builds: 1
 		});
 		expect(totalsFor(stats, 'all')).toEqual({
@@ -144,6 +187,7 @@ describe('countsFor and totalsFor', () => {
 			switches: 50,
 			ecParts: 75,
 			keycapSets: 120,
+			deskmats: 60,
 			builds: 400
 		});
 	});
@@ -154,6 +198,7 @@ describe('countsFor and totalsFor', () => {
 			switches: 1,
 			ecParts: 1,
 			keycapSets: 1,
+			deskmats: 1,
 			builds: 0
 		});
 		expect(totalsFor(stats, 'delivered')).toEqual({
@@ -161,6 +206,7 @@ describe('countsFor and totalsFor', () => {
 			switches: 30,
 			ecParts: 60,
 			keycapSets: 120,
+			deskmats: 35,
 			builds: 0
 		});
 	});

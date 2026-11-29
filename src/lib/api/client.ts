@@ -1,6 +1,7 @@
 import {
 	Configuration,
 	BuildsApi,
+	DeskmatsApi,
 	EcPartsApi,
 	KeyboardsApi,
 	KeycapSetsApi,
@@ -19,6 +20,7 @@ const configuration = new Configuration({
 });
 
 export const buildsApi = new BuildsApi(configuration);
+export const deskmatsApi = new DeskmatsApi(configuration);
 export const ecPartsApi = new EcPartsApi(configuration);
 export const keyboardsApi = new KeyboardsApi(configuration);
 export const keycapSetsApi = new KeycapSetsApi(configuration);

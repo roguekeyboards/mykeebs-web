@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ECPartType, type Keyboard } from '@roguekeyboards/mykeebs-api-client';
+import { ECPartType, Visibility, type Keyboard } from '@roguekeyboards/mykeebs-api-client';
 import { isLate, ordersAwaitingDelivery, sectionsByQuarter, type Order } from './order-tracker';
 
-const empty = { keyboards: [], keycapSets: [], switches: [], ecParts: [] };
+const empty = { keyboards: [], keycapSets: [], switches: [], ecParts: [], deskmats: [] };
 
 const keyboard: Keyboard = {
 	id: 'kb-1',
@@ -159,6 +159,25 @@ describe('ordersAwaitingDelivery', () => {
 			['ec-parts', 'ec-1', 'Omnitype DynaPak', 'Sliders · 70 pieces']
 		]);
 		expect(new Set(orders.map((o) => o.key)).size).toBe(3);
+	});
+
+	it("lists a deskmat's purchase while it is on its way", () => {
+		const deskmat = (id: string, orderStatus?: string) => ({
+			id,
+			brand: 'GMK',
+			name: `Olivia ${id}`,
+			material: 'Cloth',
+			visibility: Visibility.Private,
+			purchase: orderStatus ? { orderStatus } : undefined
+		});
+		const orders = ordersAwaitingDelivery({
+			...empty,
+			deskmats: [deskmat('d-1', 'Shipped'), deskmat('d-2', 'Delivered'), deskmat('d-3')]
+		});
+
+		expect(orders.map((o) => [o.kind, o.key, o.itemId, o.name, o.detail])).toEqual([
+			['deskmat', 'deskmat-d-1', 'd-1', 'GMK Olivia d-1', 'Cloth']
+		]);
 	});
 });
 

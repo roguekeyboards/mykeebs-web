@@ -45,7 +45,7 @@ async function expectCurrent(navName: string, expected: string[], all: string[])
 	}
 }
 
-const TABS = ['Overview', 'Keyboards', 'Switches', 'EC Parts', 'Keycap Sets', 'Builds'];
+const TABS = ['Overview', 'Keyboards', 'Switches', 'EC Parts', 'Keycap Sets', 'Deskmats', 'Builds'];
 
 beforeEach(() => {
 	getProfile.mockReset();
@@ -67,6 +67,7 @@ describe('site navigation', () => {
 			['/u/jay/switches', 'Switches'],
 			['/u/jay/ec-parts', 'EC Parts'],
 			['/u/jay/keycap-sets', 'Keycap Sets'],
+			['/u/jay/deskmats', 'Deskmats'],
 			['/u/jay/builds', 'Builds'],
 			['/u/jay/builds/kb-1', 'Builds']
 		])('at %s marks My Collection and the %s tab', async (pathname, tab) => {
