@@ -32,6 +32,21 @@ function props(overrides: Partial<KeycapSet> = {}, showPrice = true) {
 }
 
 describe('KeycapSetDetails.svelte', () => {
+	it('lists the profile, material and legend method together', async () => {
+		await render(
+			KeycapSetDetails,
+			props({ profile: 'Cherry', material: 'PBT', legendMethod: 'Dye-Sublimation' })
+		);
+
+		await expect.element(page.getByText('Cherry · PBT · Dye-Sublimation')).toBeInTheDocument();
+	});
+
+	it('says blank legends rather than a bare Blank', async () => {
+		await render(KeycapSetDetails, props({ legendMethod: 'Blank' }));
+
+		await expect.element(page.getByText('Blank legends', { exact: true })).toBeInTheDocument();
+	});
+
 	it("shows the set's total cost", async () => {
 		await render(KeycapSetDetails, props());
 

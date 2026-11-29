@@ -81,6 +81,11 @@ export const keycapSetFields: SearchField<KeycapSet>[] = [
 	{ tag: 'profile', description: 'Profile, e.g. Cherry', values: (set) => [set.profile] },
 	{ tag: 'material', description: 'Material, e.g. PBT', values: (set) => [set.material] },
 	{
+		tag: 'legends',
+		description: 'How the legends are made, e.g. Doubleshot',
+		values: (set) => [set.legendMethod]
+	},
+	{
 		tag: 'kit',
 		description: 'A kit in the set',
 		values: (set) => set.kits?.map((kit) => kit.name) ?? []

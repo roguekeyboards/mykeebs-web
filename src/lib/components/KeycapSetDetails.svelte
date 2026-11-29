@@ -22,6 +22,7 @@
 		showPrice: boolean;
 	} = $props();
 
+	const legends = $derived(set.legendMethod === 'Blank' ? 'Blank legends' : set.legendMethod);
 	const totalCost = $derived(showPrice ? formatPrice(set.totalCost, set.currency) : undefined);
 </script>
 
@@ -29,9 +30,9 @@
 	<span class="header-controls-room" aria-hidden="true"></span>
 	<h2 class="heading-lg text-2xl break-words">{set.name}</h2>
 	<p class="text-muted">{set.brand}</p>
-	{#if set.profile || set.material}
+	{#if set.profile || set.material || set.legendMethod}
 		<p class="text-faint mt-1 font-mono text-sm">
-			{[set.profile, set.material].filter(Boolean).join(' · ')}
+			{[set.profile, set.material, legends].filter(Boolean).join(' · ')}
 		</p>
 	{/if}
 	{#if set.notes}
