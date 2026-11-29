@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.12.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.11.1...v0.12.0) (2026-11-29)
+
+
+### Features
+
+* add deskmats to collections ([#284](https://github.com/roguekeyboards/mykeebs-web/issues/284)) ([e132e87](https://github.com/roguekeyboards/mykeebs-web/commit/e132e8780dc8e498b1aa90194a507d9bb08cede3))
+
 ## [0.11.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.11.0...v0.11.1) (2026-11-28)
 
 
