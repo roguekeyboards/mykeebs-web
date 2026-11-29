@@ -26,33 +26,34 @@
 	let name = $state(seed?.name ?? '');
 	let profile = $state(seed?.profile ?? '');
 	let material = $state(seed?.material ?? '');
+	let legendMethod = $state(seed?.legendMethod ?? '');
 	let notes = $state(seed?.notes ?? '');
 	let visibility = $state<Visibility>(seed?.visibility ?? Visibility.Private);
 
 	let profiles = $state<string[]>([]);
 	let materials = $state<string[]>([]);
+	let legendMethods = $state<string[]>([]);
 
 	function optionsWith(loaded: string[], current: string): string[] {
 		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
 	}
 
 	$effect(() => {
-		Promise.all([
-			lookupsApi.getLookup({ category: 'keycap_profile' }),
-			lookupsApi.getLookup({ category: 'keycap_material' })
-		])
-			.then(([profileLookup, materialLookup]) => {
-				profiles = profileLookup.values;
-				materials = materialLookup.values;
-			})
-			// Lookups only populate suggestions; the fields work without them.
-			.catch(() => {});
+		const load = (category: string, set: (values: string[]) => void) =>
+			lookupsApi
+				.getLookup({ category })
+				.then((lookup) => set(lookup.values))
+				.catch((err) => console.error(`getLookup ${category} failed`, err));
+		load('keycap_profile', (values) => (profiles = values));
+		load('keycap_material', (values) => (materials = values));
+		load('keycap_legend_method', (values) => (legendMethods = values));
 	});
 
 	const initialBrand = seed?.brand ?? '';
 	const initialName = seed?.name ?? '';
 	const initialProfile = seed?.profile ?? '';
 	const initialMaterial = seed?.material ?? '';
+	const initialLegendMethod = seed?.legendMethod ?? '';
 	const initialNotes = seed?.notes ?? '';
 	const initialVisibility = seed?.visibility ?? Visibility.Private;
 
@@ -62,6 +63,7 @@
 			name !== initialName ||
 			profile !== initialProfile ||
 			material !== initialMaterial ||
+			legendMethod !== initialLegendMethod ||
 			notes !== initialNotes ||
 			visibility !== initialVisibility
 		);
@@ -92,6 +94,7 @@
 			name: name.trim(),
 			profile: profile.trim() || undefined,
 			material: material.trim() || undefined,
+			legendMethod: legendMethod.trim() || undefined,
 			notes: notes.trim() || undefined,
 			visibility
 		};
@@ -109,8 +112,8 @@
 		<VisibilityPicker bind:value={visibility} />
 	</fieldset>
 
-	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		<label class="flex flex-col gap-1.5">
+	<div class="grid grid-cols-1 gap-4 sm:grid-cols-6">
+		<label class="flex flex-col gap-1.5 sm:col-span-3">
 			<span class="field-label">
 				Brand <span aria-hidden="true" style="color: var(--danger)">*</span>
 			</span>
@@ -127,7 +130,7 @@
 			/>
 		</label>
 
-		<label class="flex flex-col gap-1.5">
+		<label class="flex flex-col gap-1.5 sm:col-span-3">
 			<span class="field-label">
 				Name <span aria-hidden="true" style="color: var(--danger)">*</span>
 			</span>
@@ -143,7 +146,7 @@
 			/>
 		</label>
 
-		<label class="flex flex-col gap-1.5">
+		<label class="flex flex-col gap-1.5 sm:col-span-2">
 			<span class="field-label">Profile</span>
 			<select name="profile" class="field-select w-full" bind:value={profile}>
 				<option value="">—</option>
@@ -153,11 +156,21 @@
 			</select>
 		</label>
 
-		<label class="flex flex-col gap-1.5">
+		<label class="flex flex-col gap-1.5 sm:col-span-2">
 			<span class="field-label">Material</span>
 			<select name="material" class="field-select w-full" bind:value={material}>
 				<option value="">—</option>
 				{#each optionsWith(materials, material) as value (value)}
+					<option {value}>{value}</option>
+				{/each}
+			</select>
+		</label>
+
+		<label class="flex flex-col gap-1.5 sm:col-span-2">
+			<span class="field-label">Legends</span>
+			<select name="legendMethod" class="field-select w-full" bind:value={legendMethod}>
+				<option value="">—</option>
+				{#each optionsWith(legendMethods, legendMethod) as value (value)}
 					<option {value}>{value}</option>
 				{/each}
 			</select>
