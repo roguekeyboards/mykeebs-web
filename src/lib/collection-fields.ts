@@ -1,4 +1,10 @@
-import type { ECPart, Keyboard, KeycapSet, Switch } from '@roguekeyboards/mykeebs-api-client';
+import type {
+	Deskmat,
+	ECPart,
+	Keyboard,
+	KeycapSet,
+	Switch
+} from '@roguekeyboards/mykeebs-api-client';
 import { ecPartMaterial, ecPartTypeLabel } from '#lib/ec-parts.js';
 import { atLeast, yesOrNo, type SearchField } from '#lib/collection-filter.js';
 import type { KeyboardBuildGroup } from '#lib/build-groups.js';
@@ -91,6 +97,19 @@ export const keycapSetFields: SearchField<KeycapSet>[] = [
 		values: (set) => [set.available ? 'yes' : 'no'],
 		matches: (set, value) => yesOrNo(value) === set.available
 	}
+];
+
+export const deskmatFields: SearchField<Deskmat>[] = [
+	{ tag: 'name', description: "The deskmat's name", values: (mat) => [mat.name] },
+	{ tag: 'brand', description: 'Who makes the deskmat', values: (mat) => [mat.brand] },
+	{ tag: 'material', description: 'Material, e.g. Cloth', values: (mat) => [mat.material] },
+	{
+		tag: 'keycaps',
+		description: 'The keycap set it matches',
+		values: (mat) => [mat.keycapSet?.name]
+	},
+	{ tag: 'vendor', description: 'Where it was bought', values: (mat) => [mat.purchase?.vendor] },
+	{ tag: 'status', description: 'Order status', values: (mat) => [mat.purchase?.orderStatus] }
 ];
 
 export const buildFields: SearchField<KeyboardBuildGroup>[] = [

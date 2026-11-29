@@ -4,6 +4,7 @@ import { Visibility } from '@roguekeyboards/mykeebs-api-client';
 import KeyboardDetails from './KeyboardDetails.svelte';
 import SwitchDetails from './SwitchDetails.svelte';
 import ECPartDetails from './ECPartDetails.svelte';
+import DeskmatDetails from './DeskmatDetails.svelte';
 import KeycapSetDetails from './KeycapSetDetails.svelte';
 import BuildDetails from './BuildDetails.svelte';
 import '../../routes/layout.css';
@@ -47,6 +48,27 @@ describe('spec lists hold only dt and dd in each row', () => {
 				totalCost: 250,
 				currency: 'USD'
 			},
+			onImageClick: vi.fn(),
+			showPrice: true
+		});
+
+		expect(invalidSpecRows()).toEqual([]);
+	});
+
+	it('deskmat details', async () => {
+		await render(DeskmatDetails, {
+			deskmat: {
+				id: 'd',
+				brand: 'GMK',
+				name: 'Olivia',
+				widthMm: 900,
+				heightMm: 400,
+				thicknessMm: 4,
+				material: 'Cloth',
+				stitchedEdges: true,
+				purchase
+			},
+			username: 'rogue.serenity',
 			onImageClick: vi.fn(),
 			showPrice: true
 		});

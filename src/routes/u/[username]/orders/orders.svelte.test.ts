@@ -1,7 +1,13 @@
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { ecPartsApi, keyboardsApi, keycapSetsApi, switchesApi } from '#lib/api/client.js';
+import {
+	deskmatsApi,
+	ecPartsApi,
+	keyboardsApi,
+	keycapSetsApi,
+	switchesApi
+} from '#lib/api/client.js';
 import { quarterOptions } from '#lib/estimated-delivery.js';
 import { todayDateInput } from '#lib/format.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
@@ -11,7 +17,8 @@ vi.mock('#lib/api/client.js', () => ({
 	keyboardsApi: { listKeyboards: vi.fn() },
 	keycapSetsApi: { listKeycapSets: vi.fn() },
 	switchesApi: { listSwitches: vi.fn() },
-	ecPartsApi: { listECParts: vi.fn() }
+	ecPartsApi: { listECParts: vi.fn() },
+	deskmatsApi: { listDeskmats: vi.fn() }
 }));
 
 const [thisQuarter, nextQuarter] = quarterOptions(todayDateInput());
@@ -74,6 +81,22 @@ beforeEach(() => {
 		]
 	});
 	vi.mocked(ecPartsApi.listECParts).mockResolvedValue({ items: [] });
+	vi.mocked(deskmatsApi.listDeskmats).mockResolvedValue({
+		items: [
+			{
+				id: 'mat-1',
+				brand: 'Kono',
+				name: 'Botanical Deskpad',
+				material: 'Cloth',
+				purchase: {
+					orderStatus: 'Ordered',
+					price: 30,
+					currency: 'USD',
+					estimatedDeliveryDate: new Date(thisQuarter.value)
+				}
+			}
+		]
+	});
 });
 
 const section = (title: string) => page.getByRole('region', { name: title });
@@ -92,13 +115,16 @@ describe('orders page', () => {
 		await expect
 			.element(section('No estimate').getByRole('link', { name: /HMX Aperol/ }))
 			.toHaveAttribute('href', '/u/rogue.serenity/switches?open=sw-1');
+		await expect
+			.element(section(thisQuarter.label).getByRole('link', { name: /Kono Botanical Deskpad/ }))
+			.toHaveAttribute('href', '/u/rogue.serenity/deskmats?open=mat-1');
 		await expect.element(page.getByText('Agar')).not.toBeInTheDocument();
 	});
 
 	it('counts and totals the orders', async () => {
 		await render(WithUserContext, { component: OrdersPage });
 
-		await expect.element(page.getByText('$770.00')).toBeInTheDocument();
+		await expect.element(page.getByText('$800.00')).toBeInTheDocument();
 		await expect
 			.element(section(nextQuarter.label).getByText('1 order · $600.00'))
 			.toBeInTheDocument();
@@ -117,6 +143,7 @@ describe('orders page', () => {
 		vi.mocked(keyboardsApi.listKeyboards).mockResolvedValue({ items: [] });
 		vi.mocked(keycapSetsApi.listKeycapSets).mockResolvedValue({ items: [] });
 		vi.mocked(switchesApi.listSwitches).mockResolvedValue({ items: [] });
+		vi.mocked(deskmatsApi.listDeskmats).mockResolvedValue({ items: [] });
 
 		await render(WithUserContext, { component: OrdersPage });
 

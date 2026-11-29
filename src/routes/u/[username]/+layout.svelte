@@ -98,6 +98,10 @@
 						label: 'Keycap Sets'
 					},
 					{
+						href: resolve('/u/[username]/deskmats', { username: view.profile.username }),
+						label: 'Deskmats'
+					},
+					{
 						href: resolve('/u/[username]/builds', { username: view.profile.username }),
 						label: 'Builds'
 					},
@@ -124,6 +128,7 @@
 			{ route: '/u/[username]/switches', username, label: 'Switches' },
 			{ route: '/u/[username]/ec-parts', username, label: 'EC Parts' },
 			{ route: '/u/[username]/keycap-sets', username, label: 'Keycap Sets' },
+			{ route: '/u/[username]/deskmats', username, label: 'Deskmats' },
 			{ route: '/u/[username]/builds', username, label: 'Builds' },
 			...(isOwnProfile
 				? [{ route: '/u/[username]/orders' as const, username, label: 'Orders' }]
@@ -167,7 +172,7 @@
 		</div>
 
 		<div class="mt-6 hidden border-b pb-2 md:block" style="border-color: var(--border)">
-			<nav class="app-nav" aria-label="Profile">
+			<nav class="app-nav profile-tabs" aria-label="Profile">
 				{#each subNavItems as item (item.href)}
 					{@const active = isProfileTabActive(
 						page.url.pathname,

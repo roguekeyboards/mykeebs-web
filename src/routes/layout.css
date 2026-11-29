@@ -105,6 +105,13 @@ main {
 		transform 80ms ease;
 }
 
+@media (width < 64rem) {
+	.profile-tabs .nav-key {
+		font-size: 0.875rem;
+		padding: 0.5rem 0.6rem;
+	}
+}
+
 .nav-key:hover {
 	color: var(--text);
 	background: var(--surface-hover);

@@ -3,6 +3,7 @@
 	import { fetchAllPages } from '#lib/pagination.js';
 	import {
 		buildsApi,
+		deskmatsApi,
 		ecPartsApi,
 		keyboardsApi,
 		switchesApi,
@@ -44,14 +45,15 @@
 	async function loadCounts(userId: string) {
 		countsLoading = true;
 		try {
-			const [keyboards, switches, ecParts, keycapSets, builds] = await Promise.all([
+			const [keyboards, switches, ecParts, keycapSets, deskmats, builds] = await Promise.all([
 				fetchAllPages((request) => keyboardsApi.listKeyboards({ userId, ...request })),
 				fetchAllPages((request) => switchesApi.listSwitches({ userId, ...request })),
 				fetchAllPages((request) => ecPartsApi.listECParts({ userId, ...request })),
 				fetchAllPages((request) => keycapSetsApi.listKeycapSets({ userId, ...request })),
+				fetchAllPages((request) => deskmatsApi.listDeskmats({ userId, ...request })),
 				fetchAllPages((request) => buildsApi.listBuilds({ userId, ...request }))
 			]);
-			stats = collectionStats({ keyboards, switches, ecParts, keycapSets, builds });
+			stats = collectionStats({ keyboards, switches, ecParts, keycapSets, deskmats, builds });
 		} catch {
 			stats = null;
 		} finally {
@@ -71,7 +73,9 @@
 	const currency = $derived(stats?.currency);
 
 	const grandTotal = $derived(
-		totals ? totals.keyboards + totals.switches + totals.ecParts + totals.keycapSets : null
+		totals
+			? totals.keyboards + totals.switches + totals.ecParts + totals.keycapSets + totals.deskmats
+			: null
 	);
 
 	const statTiles = $derived(
@@ -100,6 +104,12 @@
 						value: counts.keycapSets,
 						price: totals?.keycapSets,
 						href: resolve('/u/[username]/keycap-sets', { username: userContext.username })
+					},
+					{
+						label: 'Deskmats',
+						value: counts.deskmats,
+						price: totals?.deskmats,
+						href: resolve('/u/[username]/deskmats', { username: userContext.username })
 					},
 					{
 						label: 'Builds',
@@ -169,15 +179,15 @@
 		</div>
 	</div>
 	{#if countsLoading && !counts}
-		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-			{#each [0, 1, 2, 3, 4] as i (i)}
+		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+			{#each [0, 1, 2, 3, 4, 5] as i (i)}
 				<div class="kc-card p-4">
 					<p class="text-faint font-mono text-xs">&nbsp;</p>
 				</div>
 			{/each}
 		</div>
 	{:else if counts}
-		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
 			{#each statTiles as tile (tile.label)}
 				<a href={tile.href} class="kc-card block p-4">
 					<p class="section-label mb-1">{tile.label}</p>

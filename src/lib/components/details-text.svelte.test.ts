@@ -7,6 +7,7 @@ import KeycapKitDetails from './KeycapKitDetails.svelte';
 import KeycapSetDetails from './KeycapSetDetails.svelte';
 import SwitchDetails from './SwitchDetails.svelte';
 import ECPartDetails from './ECPartDetails.svelte';
+import DeskmatDetails from './DeskmatDetails.svelte';
 import DetailsInModal from './test-support/DetailsInModal.svelte';
 import '../../routes/layout.css';
 
@@ -81,6 +82,24 @@ const CASES = [
 		}
 	],
 	[
+		'deskmat',
+		DeskmatDetails,
+		{
+			deskmat: {
+				id: 'd',
+				brand: 'GMK',
+				name: LONG_NAME,
+				notes: NOTES,
+				material: LONG_VALUE,
+				keycapSet: { id: 'set', brand: 'GMK', name: LONG_VALUE },
+				images: [{ imageId: 'i', url: IMAGE }]
+			},
+			username: 'rogue.serenity',
+			onImageClick: noop,
+			showPrice: true
+		}
+	],
+	[
 		'build',
 		BuildDetails,
 		{
@@ -104,6 +123,7 @@ function withName(props: (typeof CASES)[number][2], name: string): Record<string
 	if ('sw' in props) return { ...props, sw: { ...props.sw, name } };
 	if ('part' in props) return { ...props, part: { ...props.part, name } };
 	if ('set' in props) return { ...props, set: { ...props.set, name } };
+	if ('deskmat' in props) return { ...props, deskmat: { ...props.deskmat, name } };
 	return { ...props, build: { ...props.build, keyboard: { ...props.build.keyboard, name } } };
 }
 

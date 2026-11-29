@@ -43,6 +43,18 @@ vi.mock('#lib/api/client.js', () => {
 			})
 		},
 		keycapSetsApi: { listKeycapSets: empty },
+		deskmatsApi: {
+			listDeskmats: async () => ({
+				items: [
+					{
+						id: 'd',
+						brand: 'GMK',
+						name: 'Olivia',
+						purchase: { orderStatus: 'Delivered', price: 25, currency: 'USD' }
+					}
+				]
+			})
+		},
 		buildsApi: { listBuilds: empty }
 	};
 });
@@ -53,7 +65,15 @@ it('counts EC parts in their own tile and in the total spent', async () => {
 	const tile = page.getByRole('link', { name: /EC Parts/ });
 	await expect.element(tile).toHaveAttribute('href', '/u/rogue.serenity/ec-parts');
 	await expect.element(tile).toMatchTextContent(/EC Parts\s*2\s*\$60\.00/);
-	await expect.element(page.getByText(/^Total spent:/)).toMatchTextContent('$100.00');
+	await expect.element(page.getByText(/^Total spent:/)).toMatchTextContent('$125.00');
+});
+
+it('counts deskmats in their own tile, priced from their purchase', async () => {
+	await render(WithUserContext, { component: OverviewPage });
+
+	const tile = page.getByRole('link', { name: /Deskmats/ });
+	await expect.element(tile).toHaveAttribute('href', '/u/rogue.serenity/deskmats');
+	await expect.element(tile).toMatchTextContent(/Deskmats\s*1\s*\$25\.00/);
 });
 
 it('restores the status filter from the address', async () => {

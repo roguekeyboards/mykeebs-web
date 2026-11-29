@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import { ecPartsApi, keyboardsApi, keycapSetsApi, switchesApi } from '#lib/api/client.js';
+	import {
+		deskmatsApi,
+		ecPartsApi,
+		keyboardsApi,
+		keycapSetsApi,
+		switchesApi
+	} from '#lib/api/client.js';
 	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import { formatEstimate } from '#lib/estimated-delivery.js';
 	import { formatDate, formatPrice, todayDateInput } from '#lib/format.js';
@@ -27,15 +33,16 @@
 		const token = ++loadToken;
 		loadFailed = false;
 		try {
-			const [keyboards, keycapSets, switches, ecParts] = await Promise.all([
+			const [keyboards, keycapSets, switches, ecParts, deskmats] = await Promise.all([
 				fetchAllPages((request) => keyboardsApi.listKeyboards({ userId, ...request })),
 				fetchAllPages((request) => keycapSetsApi.listKeycapSets({ userId, ...request })),
 				fetchAllPages((request) => switchesApi.listSwitches({ userId, ...request })),
-				fetchAllPages((request) => ecPartsApi.listECParts({ userId, ...request }))
+				fetchAllPages((request) => ecPartsApi.listECParts({ userId, ...request })),
+				fetchAllPages((request) => deskmatsApi.listDeskmats({ userId, ...request }))
 			]);
 			if (token !== loadToken) return;
 			sections = sectionsByQuarter(
-				ordersAwaitingDelivery({ keyboards, keycapSets, switches, ecParts }),
+				ordersAwaitingDelivery({ keyboards, keycapSets, switches, ecParts, deskmats }),
 				today
 			);
 		} catch {
@@ -64,7 +71,8 @@
 		pcb: '/u/[username]/keyboards',
 		keycaps: '/u/[username]/keycap-sets',
 		switches: '/u/[username]/switches',
-		'ec-parts': '/u/[username]/ec-parts'
+		'ec-parts': '/u/[username]/ec-parts',
+		deskmat: '/u/[username]/deskmats'
 	} as const;
 
 	function orderHref(order: Order): string {
