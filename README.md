@@ -45,7 +45,8 @@ Produces a static build in `/build` (adapter-static), using the public values co
 file. Preview it with `npm run preview`.
 
 Every merge to `main` deploys to https://jay.mykeebs.dev: Cloudflare Workers Builds runs the build
-and `wrangler deploy`, serving `build/` as the static-assets Worker `mykeebs-dev` (`wrangler.jsonc`).
+and `wrangler deploy`, serving `build/` as the static-assets Worker `mykeebs-dev` (`wrangler.jsonc`), with
+`src/worker.ts` in front of `/u/*` to add link-preview tags.
 `mise run deploy-dev` deploys the current branch there by hand, until the next merge replaces it.
 
 Prod at https://mykeebs.info deploys on a release. release-please keeps a release PR open; merging
