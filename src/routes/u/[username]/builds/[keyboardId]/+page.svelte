@@ -2,6 +2,7 @@
 	import { pageTitle } from '#lib/page-title.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
+	import { replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type {
 		Build,
@@ -33,6 +34,8 @@
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import BuildDetails from '#lib/components/BuildDetails.svelte';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
+	import ShareButton from '#lib/components/ShareButton.svelte';
+	import UnavailableItemNotice from '#lib/components/UnavailableItemNotice.svelte';
 	import BuildForm from '#lib/components/BuildForm.svelte';
 	import KeyboardDetails from '#lib/components/KeyboardDetails.svelte';
 	import SwitchDetails from '#lib/components/SwitchDetails.svelte';
@@ -74,12 +77,14 @@
 	let loadToken = 0;
 	let shownKey = '';
 	let refreshFailed = $state(false);
+	let missingBuild = $state(false);
 
 	async function load(userId: string, kId: string) {
 		const token = ++loadToken;
 		const key = `${userId}/${kId}`;
+		const firstShow = key !== shownKey;
 		refreshFailed = false;
-		if (key !== shownKey) {
+		if (firstShow) {
 			shownKey = '';
 			view = { status: 'loading' };
 		}
@@ -92,11 +97,24 @@
 			builds.sort(newestFirst);
 			view = { status: 'ready', keyboard, builds };
 			shownKey = key;
+			if (firstShow) openRequestedBuild(builds);
 		} catch {
 			if (token !== loadToken) return;
 			if (key === shownKey) refreshFailed = true;
 			else view = { status: 'error', message: 'Could not load builds for this keyboard.' };
 		}
+	}
+
+	function openRequestedBuild(builds: Build[]) {
+		missingBuild = false;
+		const buildId = page.url.searchParams.get('open');
+		if (buildId === null) return;
+		const url = new URL(page.url.href);
+		url.searchParams.delete('open');
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, query only
+		replaceState(url, page.state);
+		if (builds.some((build) => build.id === buildId)) openBuild(buildId);
+		else missingBuild = true;
 	}
 
 	$effect(() => {
@@ -417,6 +435,9 @@
 {:else}
 	{@const { keyboard, builds } = view}
 	{@const headerImageUrl = primaryImageUrl(keyboard?.images)}
+	{#if missingBuild}
+		<UnavailableItemNotice noun="build" onDismiss={() => (missingBuild = false)} />
+	{/if}
 	{#if refreshFailed}
 		<p class="px-4 pb-4 text-center text-sm" role="alert" style="color: var(--danger)">
 			Could not refresh this list, so it may be out of date.
@@ -503,6 +524,11 @@
 	{#snippet headerExtra()}
 		{#if selectedBuild && formMode.mode !== 'edit'}
 			<VisibilityBadge visibility={selectedBuild.visibility} />
+			<ShareButton
+				id={selectedBuild.id}
+				title="{selectedBuild.keyboard.name} build"
+				visibility={selectedBuild.visibility}
+			/>
 		{/if}
 	{/snippet}
 	{#if detailLoading}
