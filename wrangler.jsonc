@@ -3,15 +3,20 @@
 	"name": "mykeebs-dev",
 	"account_id": "9b74b720ce36ddde284a16e292014b49",
 	"compatibility_date": "2026-08-19",
+	"main": "src/worker.ts",
 	"assets": {
 		"directory": "./build",
-		"not_found_handling": "single-page-application"
+		"binding": "ASSETS",
+		"not_found_handling": "single-page-application",
+		"run_worker_first": ["/u/*"]
 	},
+	"vars": { "PUBLIC_MYKEEBS_API_BASE_PATH": "https://jay.api.mykeebs.dev" },
 	"env": {
 		"production": {
 			"name": "mykeebs-prod",
 			"workers_dev": false,
 			"preview_urls": false,
+			"vars": { "PUBLIC_MYKEEBS_API_BASE_PATH": "https://api.mykeebs.info" },
 			"routes": [{ "pattern": "mykeebs.info", "custom_domain": true }]
 		}
 	}

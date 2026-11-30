@@ -57,7 +57,8 @@ Name new test files to match whichever project they belong in. Run a single file
   are in `static/_headers`, which Workers static assets apply to every response.
 - Node is pinned in `mise.toml`. `.node-version` mirrors it for Cloudflare's build, and Renovate
   updates both, plus `@types/node`, in one grouped PR.
-- This is a pure SPA (`adapter-static`, no server routes) — but `vite dev` and `svelte-check` still
+- This is an SPA (`adapter-static`, no server routes; only `src/worker.ts` runs server-side, to add
+  link-preview tags) — but `vite dev` and `svelte-check` still
   perform SSR of the initial render. Code that touches `window`/`document` outside of `onMount` (or
   an equivalent client-only guard) will crash server-side even though it never actually runs on a
   server in production.
