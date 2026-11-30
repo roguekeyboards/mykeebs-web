@@ -244,6 +244,13 @@ describe('withPreview', () => {
 		expect(html).toContain('<meta name="twitter:card" content="summary" />');
 	});
 
+	it("doesn't treat $ in user text as a replacement pattern", () => {
+		const html = withPreview(shell, { title: "Cost $' here", description: '$&' }, url);
+		expect(html).toContain("<title>Cost $' here · mykeebs</title>");
+		expect(html).toContain('<meta property="og:description" content="$&amp;" />');
+		expect(html.match(/<body>/g)).toHaveLength(1);
+	});
+
 	it('escapes user text', () => {
 		const html = withPreview(shell, { title: '"><script>x</script>', description: 'a & b' }, url);
 		expect(html).not.toContain('<script>');

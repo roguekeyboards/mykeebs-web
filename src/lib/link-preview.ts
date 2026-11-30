@@ -207,5 +207,5 @@ export function withPreview(html: string, preview: LinkPreview, url: URL): strin
 		...(preview.image ? [meta('property', 'og:image', preview.image)] : []),
 		meta('name', 'twitter:card', preview.image ? 'summary_large_image' : 'summary')
 	];
-	return html.replace('</head>', `${tags.join('')}</head>`);
+	return html.replace('</head>', () => `${tags.join('')}</head>`);
 }
