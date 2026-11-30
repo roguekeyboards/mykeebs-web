@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.14.0...v0.14.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* run svelte-kit sync on install with the committed dev env ([#306](https://github.com/roguekeyboards/mykeebs-web/issues/306)) ([434ffb5](https://github.com/roguekeyboards/mykeebs-web/commit/434ffb5641a7512256d3c836aa04b370fa43f7fc))
+
 ## [0.14.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.13.0...v0.14.0) (2026-11-30)
 
 
