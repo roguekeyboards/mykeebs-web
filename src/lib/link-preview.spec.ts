@@ -232,7 +232,7 @@ describe('withPreview', () => {
 		expect(html).toContain('<meta property="og:description" content="Lubed" />');
 		expect(html).toContain('<meta property="og:image" content="https://img/1" />');
 		expect(html).toContain(
-			`<meta property="og:url" content="${url.href.replace('&', '&amp;')}" />`
+			`<meta property="og:url" content="${url.href.replaceAll('&', '&amp;')}" />`
 		);
 		expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
 		expect(html).toMatch(/<\/head><body>/);
