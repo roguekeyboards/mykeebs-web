@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.13.0...v0.14.0) (2026-11-30)
+
+
+### Features
+
+* add link preview cards for profiles, builds and shared items ([#295](https://github.com/roguekeyboards/mykeebs-web/issues/295)) ([e6e9aaf](https://github.com/roguekeyboards/mykeebs-web/commit/e6e9aaf0e96cdd5052e909a304d7c16f1d3a8909))
+
 ## [0.13.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.12.0...v0.13.0) (2026-11-30)
 
 
