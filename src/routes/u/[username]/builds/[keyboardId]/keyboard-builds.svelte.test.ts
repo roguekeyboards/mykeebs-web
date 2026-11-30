@@ -104,7 +104,8 @@ async function openCurrent() {
 beforeEach(() => {
 	vi.clearAllMocks();
 	location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1');
-	builds.listBuilds.mockResolvedValue({ items: [older, undated, current] });
+	// A card thumbnail that fails to load refetches its build, even after the test that showed it has ended.
+	builds.listBuilds.mockResolvedValue({ items: [older, undated, { ...current, images: [] }] });
 	builds.getBuild.mockResolvedValue(current);
 	vi.mocked(keyboardsApi.getKeyboard).mockResolvedValue(neo65);
 });
@@ -286,7 +287,6 @@ describe('keyboard builds page', () => {
 		});
 
 		it("doesn't reopen the linked build when the list reloads", async () => {
-			builds.listBuilds.mockResolvedValue({ items: [older, { ...current, images: [] }] });
 			location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1?open=b-new');
 			await renderPage();
 			await expect.element(dialog().getByRole('button', { name: 'Delete' })).toBeInTheDocument();
