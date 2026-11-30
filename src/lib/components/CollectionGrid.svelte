@@ -12,7 +12,7 @@
 		type SearchField
 	} from '#lib/collection-filter.js';
 	import CollectionSearch from './CollectionSearch.svelte';
-	import PageNotice from './PageNotice.svelte';
+	import UnavailableItemNotice from './UnavailableItemNotice.svelte';
 	import { syncViewWithUrl } from '#lib/url-view.svelte.js';
 	import { sortSlug, type View } from '#lib/view-params.js';
 	import type { Snippet } from 'svelte';
@@ -174,9 +174,7 @@
 		</p>
 	{/if}
 	{#if missingItem}
-		<PageNotice onDismiss={() => (missingItem = false)}>
-			That item isn't available. It may be private, or it may have been deleted.
-		</PageNotice>
+		<UnavailableItemNotice noun="item" onDismiss={() => (missingItem = false)} />
 	{/if}
 	{#if getOrderStatus}
 		<div class="mt-4 flex justify-center px-4">

@@ -14,6 +14,7 @@ import {
 	keycapSetsApi,
 	switchesApi
 } from '#lib/api/client.js';
+import { replaceState } from '$app/navigation';
 import { STALE_REFS_MESSAGE } from '#lib/build-refs.js';
 import { deferred, openDialogs, settled } from '#lib/components/test-support/deferred.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
@@ -24,9 +25,20 @@ vi.mock('#lib/image-resize.js', () => ({
 		new File([file], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' })
 }));
 
-vi.mock('$app/state', () => ({
-	page: { params: { username: 'rogue.serenity', keyboardId: 'kb-1' } }
+const location = vi.hoisted(() => ({
+	url: new URL('http://localhost/u/rogue.serenity/builds/kb-1')
 }));
+
+vi.mock('$app/state', () => ({
+	page: {
+		params: { username: 'rogue.serenity', keyboardId: 'kb-1' },
+		get url() {
+			return location.url;
+		},
+		state: {}
+	}
+}));
+vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
 vi.mock('#lib/api/client.js', () => ({
 	buildsApi: {
 		listBuilds: vi.fn(),
@@ -91,6 +103,7 @@ async function openCurrent() {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1');
 	builds.listBuilds.mockResolvedValue({ items: [older, undated, current] });
 	builds.getBuild.mockResolvedValue(current);
 	vi.mocked(keyboardsApi.getKeyboard).mockResolvedValue(neo65);
@@ -225,6 +238,65 @@ describe('keyboard builds page', () => {
 
 			await expect.element(page.getByRole('button', { name: 'Zoom in' })).toBeInTheDocument();
 			await expect.element(page.getByText('Photo 2 of 2')).toBeInTheDocument();
+		});
+	});
+
+	describe('sharing a build', () => {
+		it('copies a link that opens it', async () => {
+			const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+			await renderPage(false);
+			await openCurrent();
+
+			await dialog().getByRole('button', { name: 'Share link to Neo65 Cu build' }).click();
+
+			expect(writeText).toHaveBeenCalledWith(
+				'http://localhost/u/rogue.serenity/builds/kb-1?open=b-new'
+			);
+		});
+
+		it('has no share button for a private build', async () => {
+			builds.getBuild.mockResolvedValue({ ...current, visibility: Visibility.Private });
+			await renderPage();
+			await openCurrent();
+
+			await expect
+				.element(dialog().getByRole('button', { name: /Share link/ }))
+				.not.toBeInTheDocument();
+		});
+
+		it('opens the linked build and drops the request from the address', async () => {
+			location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1?open=b-new');
+			await renderPage(false);
+
+			await expect.element(dialog().getByRole('button', { name: /Ding Ding/ })).toBeInTheDocument();
+			expect(builds.getBuild).toHaveBeenCalledWith({ userId: 'user-1', buildId: 'b-new' });
+			const [url] = vi.mocked(replaceState).mock.calls[0];
+			expect(String(url)).toBe('http://localhost/u/rogue.serenity/builds/kb-1');
+		});
+
+		it('says so when the linked build is not there', async () => {
+			location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1?open=gone');
+			await renderPage(false);
+
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: "That build isn't available" }))
+				.toBeInTheDocument();
+			expect(builds.getBuild).not.toHaveBeenCalled();
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		});
+
+		it("doesn't reopen the linked build when the list reloads", async () => {
+			builds.listBuilds.mockResolvedValue({ items: [older, { ...current, images: [] }] });
+			location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1?open=b-new');
+			await renderPage();
+			await expect.element(dialog().getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+
+			await dialog().getByRole('button', { name: 'Delete' }).click();
+			await dialog().getByRole('button', { name: 'Confirm delete' }).click();
+
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+			expect(builds.listBuilds).toHaveBeenCalledTimes(2);
+			expect(builds.getBuild).toHaveBeenCalledTimes(1);
 		});
 	});
 
@@ -585,7 +657,7 @@ describe('keyboard builds page', () => {
 		});
 
 		it.each([
-			['keyboard', /Neo65 Cu/, () => vi.mocked(keyboardsApi.getKeyboard), neo65],
+			['keyboard', /^Neo65 Cu/, () => vi.mocked(keyboardsApi.getKeyboard), neo65],
 			[
 				'switch',
 				/Ding Ding/,
@@ -621,7 +693,7 @@ describe('keyboard builds page', () => {
 			await openCurrent();
 
 			await dialog()
-				.getByRole('button', { name: /Neo65 Cu/ })
+				.getByRole('button', { name: /^Neo65 Cu/ })
 				.click();
 
 			await expect
