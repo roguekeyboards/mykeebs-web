@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.13.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.12.0...v0.13.0) (2026-11-30)
+
+
+### Features
+
+* add share links for builds ([#294](https://github.com/roguekeyboards/mykeebs-web/issues/294)) ([2d6a362](https://github.com/roguekeyboards/mykeebs-web/commit/2d6a3625a49f4e130153e65a39279a23d4012940))
+* record keycap legend method separately from material ([#292](https://github.com/roguekeyboards/mykeebs-web/issues/292)) ([ac263be](https://github.com/roguekeyboards/mykeebs-web/commit/ac263bea98d98da5022d6144a3d81f3ea8c80154))
+
 ## [0.12.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.11.1...v0.12.0) (2026-11-29)
 
 
