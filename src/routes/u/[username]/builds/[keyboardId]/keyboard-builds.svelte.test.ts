@@ -75,7 +75,7 @@ const current = build('b-new', '2026-06-30', {
 	currency: 'USD',
 	switches: [
 		{
-			_switch: { id: 'sw-1', brand: 'Keygeek', name: 'Ding Ding', type: 'Linear' },
+			_switch: { id: 'sw-1', brand: 'Keygeek', name: 'Ding Ding', type: 'Linear', modded: false },
 			count: 67
 		}
 	],

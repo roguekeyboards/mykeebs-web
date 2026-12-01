@@ -111,7 +111,10 @@ describe('linkPreview', () => {
 		vi.mocked(api.builds.getBuild).mockResolvedValue(
 			build('b-1', '2026-06-30', {
 				switches: [
-					{ _switch: { id: 's', brand: 'HMX', name: 'Cloud', type: 'Linear' }, count: 70 }
+					{
+						_switch: { id: 's', brand: 'HMX', name: 'Cloud', type: 'Linear', modded: false },
+						count: 70
+					}
 				],
 				keycapSets: [{ id: 'k', brand: 'GMK', name: 'Fremen', kits: [] }]
 			})

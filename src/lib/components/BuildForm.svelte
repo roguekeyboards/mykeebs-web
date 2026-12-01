@@ -16,7 +16,8 @@
 		ECPart,
 		Keyboard,
 		KeycapSet,
-		Switch
+		Switch,
+		SwitchMods
 	} from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import VisibilityPicker from './VisibilityPicker.svelte';
@@ -33,6 +34,8 @@
 	import { pcbLabel, plateLabel } from '#lib/keyboard-parts.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import ItemPicker, { type ItemPickerCache } from '#lib/components/ItemPicker.svelte';
+	import ModdedIcon from '#lib/components/ModdedIcon.svelte';
+	import { isModded, modsSummary } from '#lib/switch-mods.js';
 	import { X } from '@lucide/svelte';
 	import { toDateInput, todayDateInput } from '#lib/format.js';
 	import { limitNotice, MAX_IMAGES, takeWithinLimit } from '#lib/image-limit.js';
@@ -198,7 +201,14 @@
 	});
 
 	type CountedKind = 'switch' | 'ecPart';
-	type CountedEntry = { id: string; count: number; label: string; imageUrl?: string };
+	type CountedEntry = {
+		id: string;
+		count: number;
+		label: string;
+		imageUrl?: string;
+		modded?: boolean;
+		modsSummary?: string;
+	};
 	const partLabel = (part: { name: string; brand: string }) => `${part.name} (${part.brand})`;
 
 	let switchEntries = $state<CountedEntry[]>(
@@ -206,7 +216,8 @@
 			id: entry._switch.id,
 			count: entry.count,
 			label: partLabel(entry._switch),
-			imageUrl: entry._switch.imageUrl
+			imageUrl: entry._switch.imageUrl,
+			modded: entry._switch.modded
 		}))
 	);
 	let ecPartEntries = $state<CountedEntry[]>(
@@ -234,7 +245,8 @@
 	function addCounted(
 		kind: CountedKind,
 		item: { id?: string; name: string; brand: string },
-		imageUrl?: string
+		imageUrl?: string,
+		mods?: SwitchMods
 	) {
 		const id = item.id ?? '';
 		const entries = entriesOf(kind);
@@ -242,7 +254,17 @@
 		if (existing) {
 			existing.count += 1;
 		} else {
-			setEntries(kind, [...entries, { id, count: 1, label: partLabel(item), imageUrl }]);
+			setEntries(kind, [
+				...entries,
+				{
+					id,
+					count: 1,
+					label: partLabel(item),
+					imageUrl,
+					modded: isModded(mods),
+					modsSummary: modsSummary(mods)
+				}
+			]);
 		}
 		countedPickerOpen = null;
 		focusCountKey = `${kind}:${id}`;
@@ -829,6 +851,12 @@
 		{@render countedSection('switch', 'Switches', staleRefs?.switchIds)}
 	{/if}
 
+	{#snippet switchModdedBadge(sw: Switch)}
+		{#if isModded(sw.mods)}
+			<ModdedIcon summary={modsSummary(sw.mods)} />
+		{/if}
+	{/snippet}
+
 	{#snippet countedSection(kind: CountedKind, heading: string, staleIds: Set<string> | undefined)}
 		{@const entries = entriesOf(kind)}
 		<div class="flex flex-col gap-1.5">
@@ -853,7 +881,12 @@
 								/>
 							{/if}
 							<div class="min-w-0 flex-1">
-								<p class="truncate text-sm">{entry.label}</p>
+								<div class="flex items-center gap-1.5">
+									<p class="truncate text-sm">{entry.label}</p>
+									{#if entry.modded}
+										<ModdedIcon summary={entry.modsSummary} />
+									{/if}
+								</div>
 								{#if stale}
 									{@render staleNote()}
 								{/if}
@@ -892,8 +925,9 @@
 						getSublabel={(sw) => sw.brand}
 						getImageUrl={(sw) => sw.image?.url}
 						placeholder="Search switches…"
+						labelBadge={switchModdedBadge}
 						cache={switchPickerCache}
-						onPick={(sw) => addCounted('switch', sw, sw.image?.url)}
+						onPick={(sw) => addCounted('switch', sw, sw.image?.url, sw.mods)}
 						onCancel={closeCountedPicker}
 					/>
 				{:else}

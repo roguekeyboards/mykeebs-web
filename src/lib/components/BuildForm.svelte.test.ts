@@ -42,8 +42,14 @@ const build: Build = {
 	keyboard: { id: 'kb', brand: 'Bowl', name: 'Manta' },
 	buildType: 'MX',
 	switches: [
-		{ _switch: { id: 'sw-a', brand: 'HMX', name: 'Aperol', type: 'Linear' }, count: 70 },
-		{ _switch: { id: 'sw-b', brand: 'Gateron', name: 'Oil King', type: 'Linear' }, count: 4 }
+		{
+			_switch: { id: 'sw-a', brand: 'HMX', name: 'Aperol', type: 'Linear', modded: false },
+			count: 70
+		},
+		{
+			_switch: { id: 'sw-b', brand: 'Gateron', name: 'Oil King', type: 'Linear', modded: false },
+			count: 4
+		}
 	],
 	keycapSets: [
 		{
@@ -719,5 +725,57 @@ describe('BuildForm.svelte EC builds', () => {
 		await expect
 			.element(page.getByRole('listitem').filter({ hasText: 'Silicone domes' }))
 			.toMatchTextContent(NOTE);
+	});
+});
+
+describe('BuildForm.svelte modded switches', () => {
+	it('marks modded switches in the picker and in the chosen switches', async () => {
+		vi.mocked(switchesApi.listSwitches).mockResolvedValueOnce({
+			items: [
+				{ id: 'sw-a', brand: 'HMX', name: 'Aperol', type: 'Linear', availableQuantity: 0 },
+				{
+					id: 'sw-m',
+					brand: 'HMX',
+					name: 'Aperol',
+					type: 'Linear',
+					availableQuantity: 0,
+					mods: { stem: { lube: '205g0' } }
+				}
+			]
+		});
+		await render(BuildFormWithUser, {
+			formProps: {
+				initial: {
+					...build,
+					switches: [
+						{ ...build.switches![1], _switch: { ...build.switches![1]._switch, modded: true } }
+					]
+				},
+				saving: false,
+				error: null,
+				staleRefs: null,
+				onSubmit: vi.fn(),
+				onCancel: vi.fn()
+			}
+		});
+
+		await expect
+			.element(page.getByRole('listitem').filter({ hasText: 'Oil King' }).getByTitle('Modded'))
+			.toBeInTheDocument();
+
+		await page.getByRole('button', { name: '+ Add switch' }).click();
+		const options = page.getByRole('option', { name: /Aperol/ });
+		await expect.element(options.nth(0)).not.toMatchTextContent('Modded');
+		await expect.element(options.nth(1)).toMatchTextContent('Modded: Stem lubed 205g0');
+		await options.nth(1).click();
+
+		await expect
+			.element(
+				page
+					.getByRole('listitem')
+					.filter({ hasText: 'Aperol' })
+					.getByTitle('Modded: Stem lubed 205g0')
+			)
+			.toBeInTheDocument();
 	});
 });

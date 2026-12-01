@@ -74,7 +74,7 @@ describe('builds page', () => {
 	});
 
 	it("finds a keyboard by a past build's switches, with a filter or plain text", async () => {
-		const yogurt = { id: 'sw-y', brand: 'HMX', name: 'Yogurt S', type: 'Linear' };
+		const yogurt = { id: 'sw-y', brand: 'HMX', name: 'Yogurt S', type: 'Linear', modded: false };
 		const pastBuild: Build = {
 			...mantaBuild,
 			id: 'b-0',

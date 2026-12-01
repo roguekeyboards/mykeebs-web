@@ -209,6 +209,17 @@ describe('SwitchForm.svelte', () => {
 		});
 	});
 
+	it('keeps the mods of a modded switch, which it has no fields for', async () => {
+		const mods = { stem: { lube: '205g0' }, film: { brand: 'Deskeys', thickness: 0.125 } };
+		const { onSubmit } = await renderForm({ initial: { ...sw, mods } });
+
+		await expect.element(page.getByText('Film', { exact: false })).not.toBeInTheDocument();
+		await page.getByLabelText('Notes').fill('Lubed.');
+		await submit('Save changes');
+
+		expect(submitted(onSubmit)[0].mods).toEqual(mods);
+	});
+
 	it('keeps every purchase of a restocked switch and adds another', async () => {
 		const restock = { vendor: 'NovelKeys', quantity: 20, orderStatus: 'Ordered' };
 		const { onSubmit } = await renderForm({
