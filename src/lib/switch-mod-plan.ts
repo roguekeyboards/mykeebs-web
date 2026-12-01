@@ -44,7 +44,7 @@ export function modPlan(sw: Switch, counts: ReadonlyMap<number, number>): ModPla
 	});
 	if (split.length === 0) return { kind: 'none' };
 	const everything = purchases.every(
-		({ index, purchase, unavailable }) => !unavailable && counts.get(index) === purchase.quantity
+		({ index, purchase, unavailable }) => unavailable || counts.get(index) === purchase.quantity
 	);
 	if (everything) return { kind: 'update' };
 	return { kind: 'split', purchases: split, total: split.reduce((sum, p) => sum + p.count, 0) };

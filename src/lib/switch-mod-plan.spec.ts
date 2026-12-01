@@ -64,17 +64,18 @@ describe('switch mod plan', () => {
 		expect(modPlan(yellows, counts(70, 19))).toMatchObject({ kind: 'split', total: 89 });
 	});
 
-	it('splits when an undelivered purchase stays behind', () => {
+	it('updates the switch when every delivered switch is taken, whatever is still on order', () => {
 		const sw: Switch = {
 			...yellows,
-			purchases: [yellows.purchases![0], { quantity: 20, orderStatus: 'Ordered' }]
+			purchases: [
+				yellows.purchases![0],
+				{ quantity: 20, orderStatus: 'Ordered' },
+				{ orderStatus: 'Delivered' }
+			]
 		};
 
-		expect(modPlan(sw, counts(70))).toEqual({
-			kind: 'split',
-			purchases: [{ purchase: 0, count: 70 }],
-			total: 70
-		});
+		expect(modPlan(sw, counts(70))).toEqual({ kind: 'update' });
+		expect(modPlan(sw, counts(69))).toMatchObject({ kind: 'split', total: 69 });
 	});
 
 	it('does nothing when nothing is taken', () => {

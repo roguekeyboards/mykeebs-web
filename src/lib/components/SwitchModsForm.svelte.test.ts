@@ -171,6 +171,24 @@ describe('SwitchModsForm.svelte', () => {
 		);
 	});
 
+	it('updates the switch, purchases on order included, when every delivered switch is taken', async () => {
+		const { onSubmit } = await renderForm({
+			...yellows,
+			purchases: [
+				...yellows.purchases!,
+				{ vendor: 'NovelKeys', quantity: 90, orderStatus: 'Shipped' }
+			]
+		});
+
+		await expect
+			.element(status())
+			.toHaveTextContent('Saves these mods on this switch, including the ones not delivered yet.');
+		await page.getByLabelText('Stem lube').selectOptions('105');
+		await save();
+
+		expect(onSubmit).toHaveBeenCalledWith({ kind: 'update' }, { stem: { lube: '105' } });
+	});
+
 	it('warns that an update rewrites older builds too', async () => {
 		await renderForm(yellows, Promise.resolve([oldBuild, rebuild, currentBuild]));
 

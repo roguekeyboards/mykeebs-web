@@ -165,7 +165,9 @@
 		{/if}
 		<p class="text-muted text-sm" role="status">
 			{#if plan.kind === 'update'}
-				Saves these mods on this switch.
+				Saves these mods on this switch{available.length < purchases.length
+					? ', including the ones not delivered yet'
+					: ''}.
 			{:else if plan.kind === 'split'}
 				Splits {plan.total} off into a new switch with these mods.
 			{/if}
