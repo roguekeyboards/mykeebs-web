@@ -790,7 +790,7 @@ describe('switches page mods', () => {
 			.toHaveTextContent('Purchase 1 is not Delivered.');
 	});
 
-	it('reloads the switch when it changed underneath the split', async () => {
+	it('reloads the switch when it changed underneath the split, keeping the mods entered', async () => {
 		api.splitSwitch.mockRejectedValue(problem(409, { title: 'Conflict' }));
 		api.getSwitch.mockResolvedValue({
 			...delivered,
@@ -809,6 +809,7 @@ describe('switches page mods', () => {
 				'This switch changed while you were modding it. Check the counts and save again.'
 			);
 		await expect.element(dialog().getByLabelText('How many?')).toHaveValue(30);
+		await expect.element(dialog().getByLabelText('Stem lube')).toHaveValue('205g0');
 		expect(api.getSwitch).toHaveBeenCalledWith({ userId: 'user-1', switchId: 'sw-1' });
 	});
 

@@ -16,6 +16,7 @@
 
 	let {
 		sw,
+		pendingMods,
 		loadBuilds,
 		saving,
 		error,
@@ -23,6 +24,7 @@
 		onCancel
 	}: {
 		sw: Switch;
+		pendingMods?: SwitchMods;
 		loadBuilds: () => Promise<Build[]>;
 		saving: boolean;
 		error: string | null;
@@ -38,7 +40,7 @@
 	let counts = $state<Record<number, number | null>>(
 		Object.fromEntries(available.map((p) => [p.index, p.purchase.quantity ?? 0]))
 	);
-	let draft = $state(modsDraft(seed.mods));
+	let draft = $state(modsDraft(untrack(() => pendingMods) ?? seed.mods));
 
 	const initialCounts = JSON.stringify(counts);
 	const initialMods = JSON.stringify(modsFromDraft(modsDraft(seed.mods)) ?? null);

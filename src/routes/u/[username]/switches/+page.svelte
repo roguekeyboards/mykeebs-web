@@ -45,7 +45,7 @@
 		| { mode: 'view'; sw: SwitchModel }
 		| { mode: 'create' }
 		| { mode: 'edit'; sw: SwitchModel }
-		| { mode: 'mods'; sw: SwitchModel; attempt: number }
+		| { mode: 'mods'; sw: SwitchModel; attempt: number; pendingMods?: SwitchMods }
 		| { mode: 'closed' };
 
 	let modal = $state<ModalState>({ mode: 'closed' });
@@ -198,7 +198,7 @@
 				const fresh = await switchesApi.getSwitch({ userId, switchId: sw.id }).catch(() => null);
 				await grid?.refresh().catch(() => {});
 				if (fresh && modal.mode === 'mods' && modal.sw.id === sw.id)
-					modal = { mode: 'mods', sw: fresh, attempt: modal.attempt + 1 };
+					modal = { mode: 'mods', sw: fresh, attempt: modal.attempt + 1, pendingMods: mods ?? {} };
 			}
 			saveError = failure.message;
 		} finally {
@@ -436,6 +436,7 @@
 		{#key modal.attempt}
 			<SwitchModsForm
 				{sw}
+				pendingMods={modal.pendingMods}
 				{loadBuilds}
 				{saving}
 				error={saveError}
