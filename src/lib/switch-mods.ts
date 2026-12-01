@@ -89,9 +89,16 @@ export function modsSummary(mods: SwitchMods | undefined): string | undefined {
 	return parts.length ? parts.join(', ') : undefined;
 }
 
+const anySet = (group: object | undefined) =>
+	group != null && Object.values(group).some((value) => value != null && value !== '');
+
 export function modSearchValues(mods: SwitchMods | undefined): string[] {
 	const { film, stem, spring } = mods ?? {};
 	return [
+		anySet(film) ? 'film' : undefined,
+		anySet(stem) ? 'stem' : undefined,
+		anySet(spring) ? 'spring' : undefined,
+		stem?.lube || spring?.lube ? 'lube' : undefined,
 		film?.brand,
 		film?.material,
 		mm(film?.thickness),

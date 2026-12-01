@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SwitchMods } from '@roguekeyboards/mykeebs-api-client';
-import { isModded, modsDraft, modsFromDraft, modsSummary } from './switch-mods';
+import { isModded, modSearchValues, modsDraft, modsFromDraft, modsSummary } from './switch-mods';
 
 const full: SwitchMods = {
 	film: { brand: 'Deskeys', material: 'PC', thickness: 0.125 },
@@ -45,5 +45,17 @@ describe('switch mods', () => {
 			'Lubed 205g0, 62g spring'
 		);
 		expect(modsSummary({})).toBeUndefined();
+	});
+
+	it('searches by the kind of mod as well as its details', () => {
+		expect(modSearchValues({ stem: { lube: '205g0' }, film: { thickness: 0.125 } })).toEqual([
+			'film',
+			'stem',
+			'lube',
+			'0.125mm',
+			'205g0'
+		]);
+		expect(modSearchValues({ spring: { actuation: 62 }, stem: {} })).toEqual(['spring', '62g']);
+		expect(modSearchValues(undefined)).toEqual([]);
 	});
 });

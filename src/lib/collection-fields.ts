@@ -54,7 +54,7 @@ export const switchFields: SearchField<Switch>[] = [
 	},
 	{
 		tag: 'mod',
-		description: 'Any mod: lube, film, stem or spring',
+		description: 'A kind of mod (lube, film, stem, spring) or any detail, e.g. 205g0',
 		values: (sw) => modSearchValues(sw.mods)
 	},
 	{

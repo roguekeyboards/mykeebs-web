@@ -18,7 +18,7 @@ import {
 	keycapSetFields,
 	switchFields
 } from './collection-fields';
-import type { SearchField } from './collection-filter';
+import { filterByFields, type SearchField } from './collection-filter';
 
 function valuesByTag<T>(fields: SearchField<T>[], item: T) {
 	return Object.fromEntries(fields.map((field) => [field.tag, field.values(item)]));
@@ -90,6 +90,10 @@ describe('collection fields', () => {
 		};
 
 		expect(mod.values(sw)).toEqual([
+			'film',
+			'stem',
+			'spring',
+			'lube',
 			'TX',
 			'PC',
 			'0.125mm',
@@ -100,6 +104,16 @@ describe('collection fields', () => {
 			'68g',
 			'105'
 		]);
+		expect(
+			filterByFields(
+				[sw, { ...sw, id: 'sw-5', mods: { film: { thickness: 0.15 } } }],
+				switchFields,
+				[
+					{ tag: 'mod', value: 'lube' },
+					{ tag: 'mod', value: 'film' }
+				]
+			).map((item) => item.id)
+		).toEqual(['sw-4']);
 	});
 
 	it('keeps switches by whether they are modded', () => {
