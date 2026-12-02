@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.14.1...v0.15.0) (2026-12-02)
+
+
+### Features
+
+* record switch mods and split a modded batch ([#312](https://github.com/roguekeyboards/mykeebs-web/issues/312)) ([5f719b3](https://github.com/roguekeyboards/mykeebs-web/commit/5f719b382b4fec961dddca98cc56a7d0cb0bb29a))
+
 ## [0.14.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.14.0...v0.14.1) (2026-11-30)
 
 
