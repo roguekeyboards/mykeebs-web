@@ -1,0 +1,52 @@
+name: Set up Chromium
+description: Installs Playwright's Chromium and its system packages, cached by Playwright version and runner image.
+
+runs:
+  using: composite
+  steps:
+    - name: Read Playwright and runner image versions
+      id: versions
+      shell: bash
+      run: |
+        echo "playwright=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+        echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright browsers
+      id: browser-cache
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.versions.outputs.playwright }}
+
+    # /var/cache/apt/archives is root-owned, so the cache can't restore into it directly.
+    - name: Cache system packages
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/apt-archives
+        key: apt-${{ steps.versions.outputs.image }}-playwright-${{ steps.versions.outputs.playwright }}
+        restore-keys: apt-
+
+    - name: Restore system packages
+      shell: bash
+      run: |
+        shopt -s nullglob
+        debs=(~/apt-archives/*.deb)
+        if (( ${#debs[@]} )); then sudo cp "${debs[@]}" /var/cache/apt/archives/; fi
+
+    - name: Install Chromium
+      if: steps.browser-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: npx playwright install --with-deps chromium
+
+    - name: Install Chromium system packages
+      if: steps.browser-cache.outputs.cache-hit == 'true'
+      shell: bash
+      run: npx playwright install-deps chromium
+
+    - name: Keep system packages
+      shell: bash
+      run: |
+        shopt -s nullglob
+        rm -rf ~/apt-archives && mkdir ~/apt-archives
+        debs=(/var/cache/apt/archives/*.deb)
+        if (( ${#debs[@]} )); then cp "${debs[@]}" ~/apt-archives/; fi
