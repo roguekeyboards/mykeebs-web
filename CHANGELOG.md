@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.15.0...v0.15.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* stack order rows on narrow screens instead of squeezing the name ([#315](https://github.com/roguekeyboards/mykeebs-web/issues/315)) ([b300d74](https://github.com/roguekeyboards/mykeebs-web/commit/b300d74e9e84d75e1d379e40686bb5371d2001d5))
+
 ## [0.15.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.14.1...v0.15.0) (2026-12-02)
 
 
