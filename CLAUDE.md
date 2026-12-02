@@ -29,7 +29,7 @@ Installing/updating `@roguekeyboards/mykeebs-api-client` requires a GitHub Packa
 
 ## Workflow
 
-`main` is protected by a ruleset: no direct pushes. Every change goes on a branch (`<type>/<topic>`) and through a PR with a Conventional Commits title (`feat`/`fix`/`chore`/`ci`/`docs`/`test`/`refactor`/`build`), which the `PR Title` check enforces. `Lint`, `Typecheck`, `Test` and `Build` (`.github/workflows/ci.yml`) must pass, plus CodeQL. Merges are squash-only, so the PR title becomes the commit message on `main`; put `Closes #N` in the PR body.
+`main` is protected by a ruleset: no direct pushes. Every change goes on a branch (`<type>/<topic>`) and through a PR with a Conventional Commits title (`feat`/`fix`/`chore`/`ci`/`docs`/`test`/`refactor`/`build`), which the `PR Title` check enforces. `Lint`, `Typecheck`, `Test` and `Build` (`.github/workflows/ci.yml`) must pass, plus CodeQL. CI runs only on PRs, and a PR can only restore caches saved by itself or by `main`, so `warm-cache.yml` runs the shared setup on every push to `main` to save the npm, mise, Playwright browser and Chromium system-package caches (`.github/actions/setup` and `.github/actions/chromium`). Merges are squash-only, so the PR title becomes the commit message on `main`; put `Closes #N` in the PR body.
 
 Renovate (`renovate.json`, run nightly by `.github/workflows/renovate.yml`) opens dependency PRs and automerges everything but major updates once checks pass. Majors wait on the Dependency Dashboard issue. npm updates wait until the release is 3 days old (`security:minimumReleaseAgeNpm`), except our own `@roguekeyboards/*` packages. Lock file maintenance isn't covered by that wait. It's pinned to npm 11 (`constraints`) because npm 12 wrongly refuses some registry tarballs.
 
