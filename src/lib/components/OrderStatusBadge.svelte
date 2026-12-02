@@ -16,5 +16,7 @@
 	{#if Icon}
 		<Icon class="h-3.5 w-3.5 shrink-0" />
 	{/if}
-	{#if showLabel}<span>{status}</span>{:else}<span class="sr-only">{status}</span>{/if}
+	{#if showLabel}<span class="status-badge-label">{status}</span>{:else}<span class="sr-only">
+			{status}
+		</span>{/if}
 </span>

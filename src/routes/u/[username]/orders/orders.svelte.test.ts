@@ -1,5 +1,5 @@
 import { page } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import {
 	deskmatsApi,
@@ -12,6 +12,7 @@ import { quarterOptions } from '#lib/estimated-delivery.js';
 import { todayDateInput } from '#lib/format.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import OrdersPage from './+page.svelte';
+import '../../../layout.css';
 
 vi.mock('#lib/api/client.js', () => ({
 	keyboardsApi: { listKeyboards: vi.fn() },
@@ -148,5 +149,105 @@ describe('orders page', () => {
 		await render(WithUserContext, { component: OrdersPage });
 
 		await expect.element(page.getByText('Nothing on order.')).toBeInTheDocument();
+	});
+
+	describe('layout', () => {
+		const row = (name: RegExp) => page.getByRole('link', { name });
+		const box = (el: Element) => el.getBoundingClientRect();
+
+		beforeEach(() => {
+			vi.mocked(keycapSetsApi.listKeycapSets).mockResolvedValue({
+				items: [
+					{
+						id: 'set-2',
+						brand: 'GMK',
+						available: false,
+						name: 'Selene',
+						kits: [
+							'Base',
+							'Spacebars',
+							'Extension',
+							'Novelties',
+							'Alphas',
+							'Modifiers',
+							'Accents',
+							'Numpad'
+						].map((name, i) => ({
+							kitId: name,
+							name,
+							purchase: {
+								orderStatus: i === 0 ? 'Shipped' : 'Ordered',
+								vendor: i === 0 ? 'NovelKeys' : 'Unikeys',
+								price: 15432,
+								currency: 'MXN',
+								orderDate: new Date('2026-09-30'),
+								estimatedDeliveryDate: new Date('2027-02-14')
+							}
+						}))
+					}
+				]
+			});
+		});
+
+		afterEach(async () => {
+			await page.viewport(414, 896);
+		});
+
+		function expectRowFits(link: Element) {
+			const fits = box(link);
+			for (const cell of link.children) {
+				expect(box(cell).left).toBeGreaterThanOrEqual(fits.left);
+				expect(box(cell).right).toBeLessThanOrEqual(fits.right + 0.5);
+			}
+			expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
+			const price = link.querySelector('.area-price')!;
+			expect(price.scrollWidth).toBeLessThanOrEqual(price.clientWidth);
+		}
+
+		it('keeps every column in one row on a wide screen', async () => {
+			await page.viewport(1280, 900);
+			await render(WithUserContext, { component: OrdersPage });
+
+			const link = row(/GMK Selene/).element();
+			const middles = [...link.children].map((cell) => box(cell).top + box(cell).height / 2);
+			expect(Math.max(...middles) - Math.min(...middles)).toBeLessThan(2);
+			expectRowFits(link);
+			const detail = page.getByText(/^Kits: Base, Spacebars/).element();
+			expect(detail.scrollWidth).toBeLessThanOrEqual(detail.clientWidth);
+		});
+
+		it('stacks a row on a tablet so the name keeps its width and the price stays in view', async () => {
+			await page.viewport(820, 1180);
+			await render(WithUserContext, { component: OrdersPage });
+
+			const link = row(/GMK Selene/).element();
+			expectRowFits(link);
+			const name = page.getByText('GMK Selene').element();
+			expect(box(name).width).toBeGreaterThan(200);
+			const detail = page.getByText(/^Kits: Base, Spacebars/).element();
+			expect(box(detail).height).toBeLessThan(2 * parseFloat(getComputedStyle(detail).lineHeight));
+			await expect.element(row(/GMK Selene/).getByText('Shipped')).toBeVisible();
+		});
+
+		it('shows only the status icons on a phone, still naming each status', async () => {
+			await page.viewport(320, 640);
+			await render(WithUserContext, { component: OrdersPage });
+
+			const link = row(/GMK Selene/).element();
+			expectRowFits(link);
+			for (const status of ['Shipped', 'Ordered']) {
+				const label = row(/GMK Selene/)
+					.getByText(status, { exact: true })
+					.element();
+				expect(box(label).width).toBeLessThanOrEqual(1);
+			}
+			const statuses = link.querySelector('.area-status')!;
+			for (const badge of statuses.children) {
+				expect(box(badge).right).toBeLessThanOrEqual(
+					box(link.querySelector('.area-ordered')!).left
+				);
+			}
+			await expect.element(row(/Shipped.*Ordered/)).toBeInTheDocument();
+		});
 	});
 });

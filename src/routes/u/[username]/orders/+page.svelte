@@ -159,39 +159,43 @@
 					</div>
 					<span class="text-muted font-mono text-sm">{sectionSummary(section)}</span>
 				</div>
-				<ul class="overflow-x-auto">
+				<ul class="order-list">
 					{#each section.orders as order (order.key)}
 						{@const late = isLate(order, today)}
 						<li>
 							<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
 							<a
 								href={orderHref(order)}
-								class="order-row grid min-w-[52rem] items-center gap-4 rounded-lg px-3 py-3"
+								class="order-row grid items-center gap-x-4 gap-y-1 rounded-lg px-3 py-3"
 							>
-								<span class="text-faint text-xs tracking-wider uppercase">
+								<span class="area-kind text-faint text-xs tracking-wider uppercase">
 									{ORDER_KIND_LABELS[order.kind]}
 								</span>
-								<span class="flex min-w-0 flex-col">
+								<span class="area-name flex min-w-0 flex-col">
 									<span class="truncate font-semibold">{order.name}</span>
 									{#if order.detail}
 										<span class="text-muted text-sm">{order.detail}</span>
 									{/if}
 								</span>
-								<span class="text-muted truncate text-sm">{order.purchase.vendor ?? ''}</span>
-								<span class="flex flex-wrap gap-1">
+								<span class="area-vendor text-muted truncate text-sm">
+									{order.purchase.vendor ?? ''}
+								</span>
+								<span class="area-status flex flex-wrap gap-1">
 									{#each order.statuses as status (status)}
 										<OrderStatusBadge {status} showLabel />
 									{/each}
 								</span>
-								<span class="text-muted text-sm">{formatDate(order.purchase.orderDate) ?? ''}</span>
+								<span class="area-ordered text-muted text-sm whitespace-nowrap">
+									{formatDate(order.purchase.orderDate) ?? ''}
+								</span>
 								<span
-									class="font-mono text-sm"
+									class="area-est font-mono text-sm whitespace-nowrap"
 									style:color={late ? 'var(--danger)' : undefined}
 									title={late ? 'Past its estimate' : undefined}
 								>
 									{formatEstimate(order.purchase.estimatedDeliveryDate) ?? '—'}
 								</span>
-								<span class="text-right font-mono text-sm">
+								<span class="area-price text-right font-mono text-sm whitespace-nowrap">
 									{showPrice
 										? (formatPrice(order.purchase.price, order.purchase.currency) ?? '')
 										: ''}
@@ -207,12 +211,70 @@
 {/if}
 
 <style>
+	.order-list {
+		container-type: inline-size;
+	}
 	.order-row {
-		grid-template-columns: 6rem minmax(0, 1fr) 9rem 7.5rem 7.5rem 8rem 6.5rem;
+		grid-template-columns: 6rem minmax(0, 1fr) 9rem 7.5rem 7.5rem 8rem minmax(6.5rem, max-content);
+		grid-template-areas: 'kind name vendor status ordered est price';
 		color: var(--text);
 		border-bottom: 1px solid var(--surface);
 	}
 	.order-row:hover {
 		background: var(--surface-hover);
+	}
+	.area-kind {
+		grid-area: kind;
+	}
+	.area-name {
+		grid-area: name;
+	}
+	.area-vendor {
+		grid-area: vendor;
+	}
+	.area-status {
+		grid-area: status;
+	}
+	.area-ordered {
+		grid-area: ordered;
+	}
+	.area-est {
+		grid-area: est;
+	}
+	.area-price {
+		grid-area: price;
+	}
+	@container (max-width: 64rem) {
+		.order-row {
+			grid-template-columns: 6rem minmax(0, 1fr) auto auto auto;
+			grid-template-areas:
+				'kind name name name vendor'
+				'status status ordered est price';
+		}
+		.area-vendor {
+			max-width: 10rem;
+			justify-self: end;
+			text-align: right;
+		}
+	}
+	@container (max-width: 32rem) {
+		.order-row {
+			grid-template-columns: minmax(0, 1fr) auto auto;
+			grid-template-areas:
+				'kind vendor vendor'
+				'name name price'
+				'status ordered est';
+		}
+		.order-row :global(.status-badge) {
+			padding: 0.2rem 0.4rem;
+		}
+		.order-row :global(.status-badge-label) {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
 	}
 </style>
