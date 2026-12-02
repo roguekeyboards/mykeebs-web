@@ -281,6 +281,7 @@
 						totalTravel
 					}
 				: undefined,
+			mods: seed?.mods,
 			purchases: bulkPurchaseInputs(purchases),
 			notes: notes.trim() || undefined,
 			visibility

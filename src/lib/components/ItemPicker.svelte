@@ -5,7 +5,7 @@
 </script>
 
 <script lang="ts" generics="T">
-	import { untrack } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { fetchAllPages, type PageRequest } from '#lib/pagination.js';
 	let {
 		userId,
@@ -14,6 +14,7 @@
 		getLabel,
 		getSublabel,
 		getImageUrl,
+		labelBadge,
 		placeholder = 'Search…',
 		onPick,
 		onCancel,
@@ -31,6 +32,7 @@
 		getLabel: (item: T) => string | undefined;
 		getSublabel?: (item: T) => string | undefined;
 		getImageUrl?: (item: T) => string | undefined;
+		labelBadge?: Snippet<[T]>;
 		placeholder?: string;
 		onPick: (item: T) => void;
 		onCancel?: () => void;
@@ -207,7 +209,10 @@
 						/>
 					{/if}
 					<div class="min-w-0">
-						<p class="truncate text-sm font-medium">{getLabel(item)}</p>
+						<div class="flex items-center gap-1.5">
+							<p class="truncate text-sm font-medium">{getLabel(item)}</p>
+							{@render labelBadge?.(item)}
+						</div>
 						{#if getSublabel?.(item)}
 							<p class="text-muted truncate text-xs">{getSublabel(item)}</p>
 						{/if}

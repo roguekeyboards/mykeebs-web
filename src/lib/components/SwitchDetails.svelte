@@ -4,6 +4,7 @@
 	import { isPending } from '#lib/image-moderation.js';
 	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
 	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import { isModded } from '#lib/switch-mods.js';
 
 	let {
 		sw,
@@ -131,6 +132,73 @@
 					<div class="spec-row">
 						<dt>Total travel</dt>
 						<dd>{sw.spring.totalTravel}mm</dd>
+					</div>
+				{/if}
+			</dl>
+		</div>
+	{/if}
+
+	{#if isModded(sw.mods)}
+		{@const film = sw.mods?.film}
+		{@const stem = sw.mods?.stem}
+		{@const spring = sw.mods?.spring}
+		<div>
+			<h3 class="section-label">Mods</h3>
+			<dl class="spec-list">
+				{#if film?.brand || film?.material || film?.thickness != null}
+					<div class="spec-row">
+						<dt>Film</dt>
+						<dd>
+							{[
+								film.brand,
+								film.material,
+								film.thickness != null ? `${film.thickness}mm` : undefined
+							]
+								.filter(Boolean)
+								.join(' · ')}
+						</dd>
+					</div>
+				{/if}
+				{#if stem?.name || stem?.material}
+					<div class="spec-row">
+						<dt>Stem</dt>
+						<dd>{[stem.name, stem.material].filter(Boolean).join(' · ')}</dd>
+					</div>
+				{/if}
+				{#if stem?.lube}
+					<div class="spec-row">
+						<dt>Stem lube</dt>
+						<dd>{stem.lube}</dd>
+					</div>
+				{/if}
+				{#if spring?.name || spring?.material}
+					<div class="spec-row">
+						<dt>Spring</dt>
+						<dd>{[spring.name, spring.material].filter(Boolean).join(' · ')}</dd>
+					</div>
+				{/if}
+				{#if spring?.actuation != null}
+					<div class="spec-row">
+						<dt>Spring actuation</dt>
+						<dd>{spring.actuation}g</dd>
+					</div>
+				{/if}
+				{#if spring?.bottomOut != null}
+					<div class="spec-row">
+						<dt>Spring bottom-out</dt>
+						<dd>{spring.bottomOut}g</dd>
+					</div>
+				{/if}
+				{#if spring?.length != null}
+					<div class="spec-row">
+						<dt>Spring length</dt>
+						<dd>{spring.length}mm</dd>
+					</div>
+				{/if}
+				{#if spring?.lube}
+					<div class="spec-row">
+						<dt>Spring lube</dt>
+						<dd>{spring.lube}</dd>
 					</div>
 				{/if}
 			</dl>

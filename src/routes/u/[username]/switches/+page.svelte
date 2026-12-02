@@ -3,7 +3,11 @@
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import { SvelteSet } from 'svelte/reactivity';
-	import type { Switch as SwitchModel, SwitchInput } from '@roguekeyboards/mykeebs-api-client';
+	import type {
+		Switch as SwitchModel,
+		SwitchInput,
+		SwitchMods
+	} from '@roguekeyboards/mykeebs-api-client';
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { switchesApi, buildsApi } from '#lib/api/client.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImage } from '#lib/stale-images.js';
@@ -23,6 +27,16 @@
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import SwitchDetails from '#lib/components/SwitchDetails.svelte';
 	import SwitchForm from '#lib/components/SwitchForm.svelte';
+	import SwitchModsForm from '#lib/components/SwitchModsForm.svelte';
+	import ModdedIcon from '#lib/components/ModdedIcon.svelte';
+	import { isModded, modsSummary } from '#lib/switch-mods.js';
+	import {
+		canMod,
+		modSaveFailure,
+		switchInputWithMods,
+		type ModPlan
+	} from '#lib/switch-mod-plan.js';
+	import { fetchAllPages } from '#lib/pagination.js';
 
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
@@ -31,6 +45,7 @@
 		| { mode: 'view'; sw: SwitchModel }
 		| { mode: 'create' }
 		| { mode: 'edit'; sw: SwitchModel }
+		| { mode: 'mods'; sw: SwitchModel; attempt: number; pendingMods?: SwitchMods }
 		| { mode: 'closed' };
 
 	let modal = $state<ModalState>({ mode: 'closed' });
@@ -136,6 +151,56 @@
 				console.error('updateSwitch failed', err);
 			}
 			saveError = 'Could not save your changes.';
+		} finally {
+			saving = false;
+		}
+	}
+
+	function openMods(sw: SwitchModel) {
+		saveError = null;
+		modal = { mode: 'mods', sw, attempt: 0 };
+	}
+
+	function loadBuilds() {
+		return fetchAllPages((request) =>
+			buildsApi.listBuilds({ userId: userContext.userId, ...request })
+		);
+	}
+
+	async function handleMods(
+		sw: SwitchModel,
+		plan: Exclude<ModPlan, { kind: 'none' }>,
+		mods: SwitchMods | undefined
+	) {
+		const userId = userContext.userId;
+		if (!userId) return;
+
+		saving = true;
+		saveError = null;
+		try {
+			const saved =
+				plan.kind === 'update'
+					? await switchesApi.updateSwitch({
+							userId,
+							switchId: sw.id,
+							switchInput: switchInputWithMods(sw, mods)
+						})
+					: await switchesApi.splitSwitch({
+							userId,
+							switchId: sw.id,
+							switchSplitInput: { purchases: plan.purchases, mods: mods ?? {} }
+						});
+			await grid?.refresh().catch(() => {});
+			if (modal.mode === 'mods' && modal.sw.id === sw.id) openSwitch(saved);
+		} catch (err) {
+			const failure = await modSaveFailure(err);
+			if (failure.conflict) {
+				const fresh = await switchesApi.getSwitch({ userId, switchId: sw.id }).catch(() => null);
+				await grid?.refresh().catch(() => {});
+				if (fresh && modal.mode === 'mods' && modal.sw.id === sw.id)
+					modal = { mode: 'mods', sw: fresh, attempt: modal.attempt + 1, pendingMods: mods ?? {} };
+			}
+			saveError = failure.message;
 		} finally {
 			saving = false;
 		}
@@ -263,7 +328,12 @@
 				/>
 			{/if}
 			<div class="min-w-0 flex-1">
-				<h2 class="heading-lg truncate text-lg" title={sw.name}>{sw.name}</h2>
+				<div class="flex items-center gap-1.5">
+					<h2 class="heading-lg truncate text-lg" title={sw.name}>{sw.name}</h2>
+					{#if isModded(sw.mods)}
+						<ModdedIcon summary={modsSummary(sw.mods)} />
+					{/if}
+				</div>
 				<p class="text-muted truncate text-sm" title={sw.brand}>{sw.brand}</p>
 				{#if sw.type}
 					<p class="text-faint font-mono text-xs">{sw.type}</p>
@@ -314,6 +384,9 @@
 				style="border-color: var(--border)"
 			>
 				<button type="button" class="btn" onclick={() => openEdit(sw)}>Edit</button>
+				{#if canMod(sw)}
+					<button type="button" class="btn" onclick={() => openMods(sw)}>Mods…</button>
+				{/if}
 				{#if blockingBuilds}
 					<DeleteBlocked builds={blockingBuilds} onCancel={() => (blockingBuilds = null)} />
 				{:else if confirmingDelete}
@@ -358,6 +431,23 @@
 			onCancel={closeModal}
 			bind:this={form}
 		/>
+	{:else if modal.mode === 'mods'}
+		{@const sw = modal.sw}
+		{#key modal.attempt}
+			<SwitchModsForm
+				{sw}
+				pendingMods={modal.pendingMods}
+				{loadBuilds}
+				{saving}
+				error={saveError}
+				onSubmit={(plan, mods) => handleMods(sw, plan, mods)}
+				onCancel={() => {
+					saveError = null;
+					modal = { mode: 'view', sw };
+				}}
+				bind:this={form}
+			/>
+		{/key}
 	{:else if modal.mode === 'edit'}
 		{@const sw = modal.sw}
 		<SwitchForm

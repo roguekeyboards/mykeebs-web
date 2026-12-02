@@ -1,4 +1,5 @@
 <script lang="ts">
+	import ModdedIcon from '#lib/components/ModdedIcon.svelte';
 	import type { Build } from '@roguekeyboards/mykeebs-api-client';
 	import { formatDate, formatPrice } from '#lib/format.js';
 	import { pcbLabel, plateLabel } from '#lib/keyboard-parts.js';
@@ -166,6 +167,9 @@
 							<span class="font-mono">
 								{entry.count}x {entry._switch.name} ({entry._switch.brand})
 							</span>
+							{#if entry._switch.modded}
+								<ModdedIcon />
+							{/if}
 						</button>
 					</li>
 				{/each}

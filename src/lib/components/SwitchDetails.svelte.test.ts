@@ -103,3 +103,43 @@ describe('SwitchDetails.svelte spring length', () => {
 		await expect.element(page.getByText('Spring length')).not.toBeInTheDocument();
 	});
 });
+
+describe('SwitchDetails.svelte mods', () => {
+	it('lists the mods apart from the switch as bought', async () => {
+		await render(SwitchDetails, {
+			sw: {
+				...sw(FRESH),
+				force: { actuation: 35 },
+				mods: {
+					film: { brand: 'Deskeys', material: 'PC', thickness: 0.125 },
+					stem: { lube: '205g0' },
+					spring: { name: 'TX', actuation: 63.5, length: 22 }
+				}
+			},
+			onImageClick: vi.fn(),
+			showPrice: true
+		});
+
+		await expect.element(page.getByRole('heading', { name: 'Mods' })).toBeInTheDocument();
+		const definition = (term: string) =>
+			[...document.querySelectorAll('dt')]
+				.find((dt) => dt.textContent?.trim() === term)
+				?.nextElementSibling?.textContent?.trim();
+		expect(definition('Film')).toBe('Deskeys · PC · 0.125mm');
+		expect(definition('Stem lube')).toBe('205g0');
+		expect(definition('Spring')).toBe('TX');
+		expect(definition('Spring actuation')).toBe('63.5g');
+		expect(definition('Spring length')).toBe('22mm');
+		expect(definition('Actuation force')).toBe('35g');
+	});
+
+	it('leaves out the Mods section for a stock switch', async () => {
+		await render(SwitchDetails, {
+			sw: { ...sw(FRESH), mods: { stem: {} } },
+			onImageClick: vi.fn(),
+			showPrice: true
+		});
+
+		await expect.element(page.getByRole('heading', { name: 'Mods' })).not.toBeInTheDocument();
+	});
+});

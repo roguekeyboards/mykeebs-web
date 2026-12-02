@@ -8,7 +8,12 @@ const build: Build = {
 	id: 'b',
 	keyboard: { id: 'kb', brand: 'Bowl', name: 'Manta' },
 	buildType: 'MX',
-	switches: [{ _switch: { id: 'sw', brand: 'HMX', name: 'Aperol', type: 'Linear' }, count: 70 }],
+	switches: [
+		{
+			_switch: { id: 'sw', brand: 'HMX', name: 'Aperol', type: 'Linear', modded: false },
+			count: 70
+		}
+	],
 	keycapSets: [
 		{
 			id: 'set-w',
@@ -43,6 +48,29 @@ async function renderDetails() {
 }
 
 describe('BuildDetails.svelte', () => {
+	it('marks a modded switch, and only that one', async () => {
+		const stock = build.switches![0];
+		await render(BuildDetails, {
+			build: {
+				...build,
+				switches: [stock, { _switch: { ...stock._switch, id: 'sw-m', modded: true }, count: 10 }]
+			},
+			onKeyboardClick: vi.fn(),
+			onSwitchClick: vi.fn(),
+			onECPartClick: vi.fn(),
+			onKeycapKitClick: vi.fn(),
+			onImageClick: vi.fn(),
+			showPrice: true
+		});
+
+		await expect
+			.element(page.getByRole('button', { name: '10x Aperol (HMX) Modded' }))
+			.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('button', { name: '70x Aperol (HMX)', exact: true }))
+			.toBeInTheDocument();
+	});
+
 	it("lists each set's kits, with sets in name order", async () => {
 		await renderDetails();
 

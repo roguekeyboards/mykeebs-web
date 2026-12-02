@@ -8,6 +8,7 @@ import type {
 import { ecPartMaterial, ecPartTypeLabel } from '#lib/ec-parts.js';
 import { atLeast, yesOrNo, type SearchField } from '#lib/collection-filter.js';
 import type { KeyboardBuildGroup } from '#lib/build-groups.js';
+import { isModded, modSearchValues } from '#lib/switch-mods.js';
 
 export const keyboardFields: SearchField<Keyboard>[] = [
 	{ tag: 'name', description: "The keyboard's name", values: (kb) => [kb.name] },
@@ -44,6 +45,17 @@ export const switchFields: SearchField<Switch>[] = [
 		tag: 'status',
 		description: 'Order status',
 		values: (sw) => sw.purchases?.map((p) => p.orderStatus) ?? []
+	},
+	{
+		tag: 'modded',
+		description: 'Modded: yes or no',
+		values: (sw) => [isModded(sw.mods) ? 'yes' : 'no'],
+		matches: (sw, value) => yesOrNo(value) === isModded(sw.mods)
+	},
+	{
+		tag: 'mod',
+		description: 'A kind of mod (lube, film, stem, spring) or any detail, e.g. 205g0',
+		values: (sw) => modSearchValues(sw.mods)
 	},
 	{
 		tag: 'available',

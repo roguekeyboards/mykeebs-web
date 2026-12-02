@@ -18,7 +18,7 @@ import {
 	keycapSetFields,
 	switchFields
 } from './collection-fields';
-import type { SearchField } from './collection-filter';
+import { filterByFields, type SearchField } from './collection-filter';
 
 function valuesByTag<T>(fields: SearchField<T>[], item: T) {
 	return Object.fromEntries(fields.map((field) => [field.tag, field.values(item)]));
@@ -68,8 +68,69 @@ describe('collection fields', () => {
 			stem: ['POM'],
 			vendor: ['Divinikey'],
 			status: ['Ordered'],
+			modded: ['no'],
+			mod: [],
 			available: []
 		});
+	});
+
+	it("reads a switch's mods, with units on the numbers", () => {
+		const mod = switchFields.find((field) => field.tag === 'mod')!;
+		const sw: Switch = {
+			id: 'sw-4',
+			brand: 'Gateron',
+			availableQuantity: 0,
+			name: 'Yellow',
+			type: 'Linear',
+			mods: {
+				film: { brand: 'TX', material: 'PC', thickness: 0.125 },
+				stem: { lube: '205g0' },
+				spring: { name: 'TX', actuation: 63.5, bottomOut: 68, length: 22, lube: '105' }
+			}
+		};
+
+		expect(mod.values(sw)).toEqual([
+			'film',
+			'stem',
+			'spring',
+			'lube',
+			'TX',
+			'PC',
+			'0.125mm',
+			'205g0',
+			'TX',
+			'22mm',
+			'63.5g',
+			'68g',
+			'105'
+		]);
+		expect(
+			filterByFields(
+				[sw, { ...sw, id: 'sw-5', mods: { film: { thickness: 0.15 } } }],
+				switchFields,
+				[
+					{ tag: 'mod', value: 'lube' },
+					{ tag: 'mod', value: 'film' }
+				]
+			).map((item) => item.id)
+		).toEqual(['sw-4']);
+	});
+
+	it('keeps switches by whether they are modded', () => {
+		const modded = switchFields.find((field) => field.tag === 'modded')!;
+		const stock: Switch = {
+			id: 'sw-5',
+			brand: 'HMX',
+			name: 'Aperol',
+			type: 'Linear',
+			availableQuantity: 0
+		};
+		const lubed: Switch = { ...stock, mods: { stem: { lube: '205g0' } } };
+
+		expect(modded.matches?.(lubed, 'yes')).toBe(true);
+		expect(modded.matches?.(lubed, 'no')).toBe(false);
+		expect(modded.matches?.(stock, 'no')).toBe(true);
+		expect(modded.matches?.({ ...stock, mods: { stem: {} } }, 'yes')).toBe(false);
 	});
 
 	it('keeps switches with at least the asked-for number free', () => {
@@ -186,7 +247,16 @@ describe('collection fields', () => {
 			keyboard: { id: 'kb-1', brand: 'NyxKeys', name: 'Athena' },
 			buildType: 'MX',
 			switches: [
-				{ _switch: { id: 'sw-1', brand: 'Gateron', name: 'Oil King', type: 'Linear' }, count: 70 }
+				{
+					_switch: {
+						id: 'sw-1',
+						brand: 'Gateron',
+						name: 'Oil King',
+						type: 'Linear',
+						modded: false
+					},
+					count: 70
+				}
 			],
 			keycapSets: [{ id: 'set-1', brand: 'GMK', name: 'Olivia', kits: [] }]
 		};
@@ -195,7 +265,10 @@ describe('collection fields', () => {
 			keyboard: current.keyboard,
 			buildType: 'MX',
 			switches: [
-				{ _switch: { id: 'sw-2', brand: 'HMX', name: 'Yogurt S', type: 'Linear' }, count: 68 }
+				{
+					_switch: { id: 'sw-2', brand: 'HMX', name: 'Yogurt S', type: 'Linear', modded: false },
+					count: 68
+				}
 			]
 		};
 		const ec: Build = {

@@ -32,12 +32,18 @@ vi.mock('#lib/api/client.js', () => ({
 		updateSwitch: vi.fn(),
 		deleteSwitch: vi.fn(),
 		setSwitchImage: vi.fn(),
-		deleteSwitchImage: vi.fn()
+		deleteSwitchImage: vi.fn(),
+		splitSwitch: vi.fn()
 	},
-	buildsApi: { getBuild: vi.fn() },
+	buildsApi: { getBuild: vi.fn(), listBuilds: vi.fn(async () => ({ items: [] })) },
 	lookupsApi: {
 		getLookup: vi.fn(async ({ category }: { category: string }) => ({
-			values: category === 'switch_type' ? ['Linear', 'Tactile'] : []
+			values:
+				category === 'switch_type'
+					? ['Linear', 'Tactile']
+					: category === 'switch_lube'
+						? ['205g0']
+						: []
 		}))
 	}
 }));
@@ -674,5 +680,147 @@ describe('switches page image moderation', () => {
 
 		await expect.element(dialog().getByTitle('Pending review')).not.toBeInTheDocument();
 		expect(api.getSwitch).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('switches page mods', () => {
+	const delivered: Switch = {
+		...aperol,
+		availableQuantity: 90,
+		purchases: [{ vendor: 'Divinikey', quantity: 90, orderStatus: 'Delivered' }]
+	};
+
+	function problem(status: number, body: object): ResponseError {
+		return new ResponseError(
+			new Response(JSON.stringify({ status, ...body }), {
+				status,
+				headers: { 'Content-Type': 'application/problem+json' }
+			})
+		);
+	}
+
+	async function openMods() {
+		await openAperol();
+		await dialog().getByRole('button', { name: 'Mods…' }).click();
+		await expect
+			.element(dialog().getByRole('heading', { name: 'Mods for Aperol' }))
+			.toBeInTheDocument();
+	}
+
+	beforeEach(() => {
+		api.listSwitches.mockResolvedValue({ items: [delivered] });
+		api.getSwitch.mockResolvedValue(delivered);
+	});
+
+	it('offers Mods… only to the owner, and only once some are delivered', async () => {
+		api.listSwitches.mockResolvedValue({
+			items: [{ ...delivered, purchases: [{ quantity: 90, orderStatus: 'Shipped' }] }]
+		});
+		await renderPage();
+		await openAperol();
+		await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+		await expect.element(dialog().getByRole('button', { name: 'Mods…' })).not.toBeInTheDocument();
+	});
+
+	it('hides Mods… from visitors', async () => {
+		await renderPage(false);
+		await openAperol();
+		await expect.element(dialog().getByRole('button', { name: 'Mods…' })).not.toBeInTheDocument();
+	});
+
+	it('saves mods on the switch itself when all of them were modded', async () => {
+		const modded = { ...delivered, mods: { stem: { lube: '205g0' } } };
+		api.updateSwitch.mockResolvedValue(modded);
+		await renderPage();
+		await openMods();
+
+		await dialog().getByLabelText('Stem lube').selectOptions('205g0');
+		await dialog().getByRole('button', { name: 'Save mods' }).click();
+
+		await expect.element(page.getByRole('dialog', { name: 'Aperol' })).toBeInTheDocument();
+		await expect.element(dialog().getByRole('heading', { name: 'Mods' })).toBeInTheDocument();
+		expect(api.updateSwitch).toHaveBeenCalledWith({
+			userId: 'user-1',
+			switchId: 'sw-1',
+			switchInput: expect.objectContaining({
+				name: 'Aperol',
+				mods: { stem: { lube: '205g0' } },
+				purchases: delivered.purchases
+			})
+		});
+		expect(api.splitSwitch).not.toHaveBeenCalled();
+	});
+
+	it('splits some off into a new switch and opens it', async () => {
+		const copy: Switch = { ...delivered, id: 'sw-2', mods: { stem: { lube: '205g0' } } };
+		api.splitSwitch.mockResolvedValue(copy);
+		await renderPage();
+		await openMods();
+
+		await dialog().getByLabelText('How many?').fill('60');
+		await dialog().getByLabelText('Stem lube').selectOptions('205g0');
+		api.listSwitches.mockResolvedValue({ items: [delivered, copy] });
+		await dialog().getByRole('button', { name: 'Save mods' }).click();
+
+		await expect.element(dialog().getByRole('heading', { name: 'Mods' })).toBeInTheDocument();
+		expect(api.splitSwitch).toHaveBeenCalledWith({
+			userId: 'user-1',
+			switchId: 'sw-1',
+			switchSplitInput: {
+				purchases: [{ purchase: 0, count: 60 }],
+				mods: { stem: { lube: '205g0' } }
+			}
+		});
+		await expect.element(page.getByRole('button', { name: /Aperol/ }).nth(1)).toBeInTheDocument();
+	});
+
+	it('shows why mykeebs-api refused a split', async () => {
+		api.splitSwitch.mockRejectedValue(
+			problem(422, { title: 'Invalid split', detail: 'Purchase 1 is not Delivered.' })
+		);
+		await renderPage();
+		await openMods();
+
+		await dialog().getByLabelText('How many?').fill('60');
+		await dialog().getByLabelText('Stem lube').selectOptions('205g0');
+		await dialog().getByRole('button', { name: 'Save mods' }).click();
+
+		await expect
+			.element(dialog().getByRole('alert'))
+			.toHaveTextContent('Purchase 1 is not Delivered.');
+	});
+
+	it('reloads the switch when it changed underneath the split, keeping the mods entered', async () => {
+		api.splitSwitch.mockRejectedValue(problem(409, { title: 'Conflict' }));
+		api.getSwitch.mockResolvedValue({
+			...delivered,
+			purchases: [{ vendor: 'Divinikey', quantity: 30, orderStatus: 'Delivered' }]
+		});
+		await renderPage();
+		await openMods();
+
+		await dialog().getByLabelText('How many?').fill('60');
+		await dialog().getByLabelText('Stem lube').selectOptions('205g0');
+		await dialog().getByRole('button', { name: 'Save mods' }).click();
+
+		await expect
+			.element(dialog().getByRole('alert'))
+			.toHaveTextContent(
+				'This switch changed while you were modding it. Check the counts and save again.'
+			);
+		await expect.element(dialog().getByLabelText('How many?')).toHaveValue(30);
+		await expect.element(dialog().getByLabelText('Stem lube')).toHaveValue('205g0');
+		expect(api.getSwitch).toHaveBeenCalledWith({ userId: 'user-1', switchId: 'sw-1' });
+	});
+
+	it('marks a modded switch on its card', async () => {
+		api.listSwitches.mockResolvedValue({
+			items: [delivered, { ...delivered, id: 'sw-2', mods: { stem: { lube: '205g0' } } }]
+		});
+		await renderPage(false);
+
+		const cards = page.getByRole('button', { name: /Aperol/ });
+		await expect.element(cards.nth(1).getByTitle('Modded: Stem lubed 205g0')).toBeInTheDocument();
+		await expect.element(cards.nth(0).getByTitle(/Modded/)).not.toBeInTheDocument();
 	});
 });
