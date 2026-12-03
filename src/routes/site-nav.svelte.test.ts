@@ -13,16 +13,24 @@ vi.mock('$app/state', async () => {
 	return { page: appPage };
 });
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+const { auth, profile } = vi.hoisted(() => ({
+	auth: {
+		status: 'signed-out',
+		user: null as { id: string } | null,
+		signInFailed: false
+	},
+	profile: { status: 'ready', data: { username: 'jay' } as { username: string } | undefined }
+}));
 vi.mock('#lib/auth/auth.svelte.js', () => ({
 	initAuth: vi.fn(async () => {}),
 	dismissSignInFailure: vi.fn(),
 	signIn: vi.fn(),
 	signOut: vi.fn(),
-	auth: { status: 'signed-out', user: null, signInFailed: false }
+	auth
 }));
 vi.mock('#lib/profile/profile.svelte.js', () => ({
 	initProfile: vi.fn(),
-	profile: { status: 'ready', data: { username: 'jay' } }
+	profile
 }));
 vi.mock('#lib/api/client.js', () => ({
 	profilesApi: { getProfile: vi.fn(), listProfiles: vi.fn() }
@@ -128,6 +136,96 @@ describe('site navigation', () => {
 
 		await expectCurrent('Profile', ['Builds'], TABS);
 		await expect.element(current('My Collection', 'Main')).toHaveAttribute('aria-current', 'page');
+	});
+});
+
+describe('the site header', () => {
+	const LONGEST_USERNAME = 'a'.repeat(32);
+
+	afterEach(async () => {
+		Object.assign(auth, { status: 'signed-out', user: null, signInFailed: false });
+		Object.assign(profile, { status: 'ready', data: { username: 'jay' } });
+		await page.viewport(414, 896);
+	});
+
+	function signInAs(username: string) {
+		Object.assign(auth, { status: 'signed-in', user: { id: `id-${username}` } });
+		Object.assign(profile, { status: 'ready', data: { username } });
+	}
+
+	function signOutOfApp() {
+		Object.assign(auth, { status: 'signed-out', user: null });
+		Object.assign(profile, { status: 'idle', data: undefined });
+	}
+
+	const box = (locator: { element(): Element }) =>
+		(locator.element() as HTMLElement).getBoundingClientRect();
+
+	async function expectOneRowInsideViewport(account: ReturnType<typeof page.getByRole>) {
+		const main = page.getByRole('navigation', { name: 'Main' });
+		await expect.element(account).toBeVisible();
+		const links = main.getByRole('link').all();
+		const row = box(links[0]);
+		for (const locator of [...links, page.getByRole('searchbox'), account]) {
+			const { top, bottom } = box(locator);
+			const middle = (top + bottom) / 2;
+			expect(middle).toBeGreaterThan(row.top);
+			expect(middle).toBeLessThan(row.bottom);
+		}
+		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+	}
+
+	it.each([
+		[768, 'rogue.serenity'],
+		[860, 'rogue.serenity'],
+		[768, LONGEST_USERNAME],
+		[1024, LONGEST_USERNAME]
+	])('stays on one row at %ipx signed in as %s', async (width, username) => {
+		await page.viewport(width, 768);
+		signInAs(username);
+		goTo('/discover');
+
+		await render(RootWithProfile);
+
+		await expectOneRowInsideViewport(page.getByRole('button', { name: username }));
+	});
+
+	it('stays on one row at 768px signed out', async () => {
+		await page.viewport(768, 768);
+		signOutOfApp();
+		goTo('/discover');
+
+		await render(RootWithProfile);
+
+		await expectOneRowInsideViewport(page.getByRole('button', { name: 'Sign in' }));
+	});
+
+	it.each([390, 768, 1000])(
+		'shows only the avatar at %ipx, naming the account for screen readers',
+		async (width) => {
+			await page.viewport(width, 768);
+			signInAs('rogue.serenity');
+			goTo('/discover');
+
+			await render(RootWithProfile);
+
+			const account = page.getByRole('button', { name: 'rogue.serenity' });
+			await expect.element(account).toBeVisible();
+			expect(box(account.getByText('rogue.serenity')).width).toBeLessThanOrEqual(1);
+		}
+	);
+
+	it('shows the longest username in full from 1024px', async () => {
+		await page.viewport(1024, 768);
+		signInAs(LONGEST_USERNAME);
+		goTo('/discover');
+
+		await render(RootWithProfile);
+
+		const name = page.getByRole('button', { name: LONGEST_USERNAME }).getByText(LONGEST_USERNAME);
+		await expect.element(name).toBeVisible();
+		const element = name.element() as HTMLElement;
+		expect(element.scrollWidth).toBeLessThanOrEqual(element.clientWidth);
 	});
 });
 
