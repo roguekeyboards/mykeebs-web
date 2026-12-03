@@ -68,7 +68,7 @@
 		<img src={mark} alt="mykeebs" class="sm:hidden" />
 		<img src={logo} alt="mykeebs" class="hidden sm:block" />
 	</div>
-	<div class="hidden md:block">
+	<div class="hidden shrink-0 md:block">
 		<nav class="app-nav" aria-label="Main">
 			{#each navItems as item (item.href)}
 				{@const active = isAtOrUnder(page.url.pathname, item.activeUnder)}

@@ -921,11 +921,16 @@ select:focus-visible {
 	white-space: nowrap;
 }
 
-/* On a phone the avatar alone identifies the account, and the full name is
-   in the menu it opens. */
-@media (width < 25rem) {
+/* On a phone, and at tablet widths where the full header would not fit on
+   one row, the avatar alone identifies the account; the full name is in the
+   menu it opens. */
+@media (width < 25rem), (48rem <= width < 64rem) {
 	.profile-trigger-name {
-		display: none;
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
 
 	.profile-trigger {
