@@ -229,6 +229,16 @@ describe('orders page', () => {
 			await expect.element(row(/GMK Selene/).getByText('Shipped')).toBeVisible();
 		});
 
+		it('keeps a section title on one line on a phone, moving its note below', async () => {
+			await page.viewport(320, 640);
+			await render(WithUserContext, { component: OrdersPage });
+
+			const title = page.getByRole('heading', { name: 'No estimate' }).element();
+			const note = page.getByText('ordered, with no expected date yet').element();
+			expect(box(title).height).toBeLessThan(2 * parseFloat(getComputedStyle(title).lineHeight));
+			expect(box(note).top).toBeGreaterThanOrEqual(box(title).bottom);
+		});
+
 		it('shows only the status icons on a phone, still naming each status', async () => {
 			await page.viewport(320, 640);
 			await render(WithUserContext, { component: OrdersPage });
