@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.16.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.15.2...v0.16.0) (2026-12-03)
+
+
+### Features
+
+* add artisans from a keycap set ([#330](https://github.com/roguekeyboards/mykeebs-web/issues/330)) ([70a2c51](https://github.com/roguekeyboards/mykeebs-web/commit/70a2c5118e3cf31c9d2fb26e6316d789dbdb0773))
+* add artisans to builds ([#331](https://github.com/roguekeyboards/mykeebs-web/issues/331)) ([64d3826](https://github.com/roguekeyboards/mykeebs-web/commit/64d3826f256ebc0bebcfd7bba3fb6b129069a9b9))
+* artisans collection page ([#328](https://github.com/roguekeyboards/mykeebs-web/issues/328)) ([009aa87](https://github.com/roguekeyboards/mykeebs-web/commit/009aa878d299343fb4f630d1577b3f90b8a113c0))
+
 ## [0.15.2](https://github.com/roguekeyboards/mykeebs-web/compare/v0.15.1...v0.15.2) (2026-12-03)
 
 
