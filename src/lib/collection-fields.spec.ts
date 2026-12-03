@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	ECPartType,
 	Visibility,
+	type Artisan,
 	type Build,
 	type Deskmat,
 	type ECPart,
@@ -11,6 +12,7 @@ import {
 } from '@roguekeyboards/mykeebs-api-client';
 import type { KeyboardBuildGroup } from './build-groups';
 import {
+	artisanFields,
 	buildFields,
 	deskmatFields,
 	ecPartFields,
@@ -317,6 +319,35 @@ describe('collection fields', () => {
 			keycaps: ['Olivia'],
 			vendor: ['NovelKeys'],
 			status: ['Shipped']
+		});
+	});
+
+	it('reads an artisan, including the keycap set it goes with', () => {
+		const artisan: Artisan = {
+			id: 'a-1',
+			maker: 'Jelly Key',
+			name: 'Koi',
+			colorway: 'Ocean',
+			size: '1U',
+			profile: 'SA',
+			row: 'R1',
+			material: 'Resin',
+			keycapSet: { id: 'set-1', brand: 'GMK', name: 'Olivia' },
+			purchase: { vendor: 'Jelly Key', orderStatus: 'Ordered' },
+			visibility: Visibility.Public
+		};
+
+		expect(valuesByTag(artisanFields, artisan)).toEqual({
+			name: ['Koi'],
+			maker: ['Jelly Key'],
+			colorway: ['Ocean'],
+			size: ['1U'],
+			profile: ['SA'],
+			row: ['R1'],
+			material: ['Resin'],
+			keycaps: ['Olivia'],
+			vendor: ['Jelly Key'],
+			status: ['Ordered']
 		});
 	});
 

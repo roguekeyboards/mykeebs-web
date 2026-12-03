@@ -1,4 +1,5 @@
 import type {
+	Artisan,
 	Deskmat,
 	ECPart,
 	Keyboard,
@@ -127,6 +128,31 @@ export const deskmatFields: SearchField<Deskmat>[] = [
 	},
 	{ tag: 'vendor', description: 'Where it was bought', values: (mat) => [mat.purchase?.vendor] },
 	{ tag: 'status', description: 'Order status', values: (mat) => [mat.purchase?.orderStatus] }
+];
+
+export const artisanFields: SearchField<Artisan>[] = [
+	{ tag: 'name', description: "The artisan's name", values: (artisan) => [artisan.name] },
+	{ tag: 'maker', description: 'Who made the artisan', values: (artisan) => [artisan.maker] },
+	{ tag: 'colorway', description: 'Colorway', values: (artisan) => [artisan.colorway] },
+	{ tag: 'size', description: 'Size, e.g. 1U', values: (artisan) => [artisan.size] },
+	{ tag: 'profile', description: 'Profile, e.g. SA', values: (artisan) => [artisan.profile] },
+	{ tag: 'row', description: 'Row, e.g. R1', values: (artisan) => [artisan.row] },
+	{ tag: 'material', description: 'Material, e.g. Resin', values: (artisan) => [artisan.material] },
+	{
+		tag: 'keycaps',
+		description: 'The keycap set it goes with',
+		values: (artisan) => [artisan.keycapSet?.name]
+	},
+	{
+		tag: 'vendor',
+		description: 'Where it was bought',
+		values: (artisan) => [artisan.purchase?.vendor]
+	},
+	{
+		tag: 'status',
+		description: 'Order status',
+		values: (artisan) => [artisan.purchase?.orderStatus]
+	}
 ];
 
 export const buildFields: SearchField<KeyboardBuildGroup>[] = [

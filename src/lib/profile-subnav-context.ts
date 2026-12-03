@@ -9,6 +9,7 @@ export type ProfileSubNavItem = {
 		| '/u/[username]/switches'
 		| '/u/[username]/ec-parts'
 		| '/u/[username]/keycap-sets'
+		| '/u/[username]/artisans'
 		| '/u/[username]/deskmats'
 		| '/u/[username]/builds'
 		| '/u/[username]/orders';

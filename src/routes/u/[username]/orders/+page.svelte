@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import {
+		artisansApi,
 		deskmatsApi,
 		ecPartsApi,
 		keyboardsApi,
@@ -33,16 +34,17 @@
 		const token = ++loadToken;
 		loadFailed = false;
 		try {
-			const [keyboards, keycapSets, switches, ecParts, deskmats] = await Promise.all([
+			const [keyboards, keycapSets, switches, ecParts, artisans, deskmats] = await Promise.all([
 				fetchAllPages((request) => keyboardsApi.listKeyboards({ userId, ...request })),
 				fetchAllPages((request) => keycapSetsApi.listKeycapSets({ userId, ...request })),
 				fetchAllPages((request) => switchesApi.listSwitches({ userId, ...request })),
 				fetchAllPages((request) => ecPartsApi.listECParts({ userId, ...request })),
+				fetchAllPages((request) => artisansApi.listArtisans({ userId, ...request })),
 				fetchAllPages((request) => deskmatsApi.listDeskmats({ userId, ...request }))
 			]);
 			if (token !== loadToken) return;
 			sections = sectionsByQuarter(
-				ordersAwaitingDelivery({ keyboards, keycapSets, switches, ecParts, deskmats }),
+				ordersAwaitingDelivery({ keyboards, keycapSets, switches, ecParts, artisans, deskmats }),
 				today
 			);
 		} catch {
@@ -72,6 +74,7 @@
 		keycaps: '/u/[username]/keycap-sets',
 		switches: '/u/[username]/switches',
 		'ec-parts': '/u/[username]/ec-parts',
+		artisan: '/u/[username]/artisans',
 		deskmat: '/u/[username]/deskmats'
 	} as const;
 

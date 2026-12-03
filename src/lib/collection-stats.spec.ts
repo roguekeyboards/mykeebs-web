@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	Visibility,
+	type Artisan,
 	type Deskmat,
 	type ECPart,
 	type Keyboard,
@@ -44,6 +45,10 @@ function set(purchase: Pick<KeycapSet, 'orderStatus' | 'totalCost' | 'currency'>
 	return { id: 'c', brand: 'GMK', available: false, name: 'Olivia', ...purchase };
 }
 
+function artisan(purchase?: Artisan['purchase']): Artisan {
+	return { id: 'a', maker: 'Jelly Key', name: 'Koi', visibility: Visibility.Public, purchase };
+}
+
 function mat(purchase?: Deskmat['purchase']): Deskmat {
 	return { id: 'd', brand: 'GMK', name: 'Olivia', visibility: Visibility.Public, purchase };
 }
@@ -53,6 +58,7 @@ const empty = {
 	switches: [],
 	ecParts: [],
 	keycapSets: [],
+	artisans: [],
 	deskmats: [],
 	builds: []
 };
@@ -97,6 +103,23 @@ describe('collectionStats', () => {
 			deskmats: [mat({ orderStatus: 'Cancelled', price: 40, currency: 'USD' })]
 		});
 		expect(stats.deskmats).toEqual([{ status: 'Cancelled', price: undefined }]);
+	});
+
+	it("reads an artisan's status and price from its purchase, leaving a cancelled one's out", () => {
+		const stats = collectionStats({
+			...empty,
+			artisans: [
+				artisan({ orderStatus: 'Ordered', price: 90, currency: 'EUR' }),
+				artisan({ orderStatus: 'Cancelled', price: 40 }),
+				artisan()
+			]
+		});
+		expect(stats.artisans).toEqual([
+			{ status: 'Ordered', price: 90 },
+			{ status: 'Cancelled', price: undefined },
+			{ status: '', price: undefined }
+		]);
+		expect(stats.currency).toBe('EUR');
 	});
 
 	it('reads a keyboard price from its total cost, parts included', () => {
@@ -158,6 +181,10 @@ describe('countsFor and totalsFor', () => {
 			ec({ orderStatus: 'Ordered', price: 15, currency: 'USD' })
 		],
 		keycapSets: [set({ orderStatus: 'Delivered', totalCost: 120, currency: 'USD' })],
+		artisans: [
+			artisan({ orderStatus: 'Delivered', price: 80, currency: 'USD' }),
+			artisan({ orderStatus: 'Ordered', price: 45, currency: 'USD' })
+		],
 		deskmats: [
 			mat({ orderStatus: 'Delivered', price: 35, currency: 'USD' }),
 			mat({ orderStatus: 'Planned', price: 25, currency: 'USD' })
@@ -179,6 +206,7 @@ describe('countsFor and totalsFor', () => {
 			switches: 2,
 			ecParts: 2,
 			keycapSets: 1,
+			artisans: 2,
 			deskmats: 2,
 			builds: 1
 		});
@@ -187,6 +215,7 @@ describe('countsFor and totalsFor', () => {
 			switches: 50,
 			ecParts: 75,
 			keycapSets: 120,
+			artisans: 125,
 			deskmats: 60,
 			builds: 400
 		});
@@ -198,6 +227,7 @@ describe('countsFor and totalsFor', () => {
 			switches: 1,
 			ecParts: 1,
 			keycapSets: 1,
+			artisans: 1,
 			deskmats: 1,
 			builds: 0
 		});
@@ -206,6 +236,7 @@ describe('countsFor and totalsFor', () => {
 			switches: 30,
 			ecParts: 60,
 			keycapSets: 120,
+			artisans: 80,
 			deskmats: 35,
 			builds: 0
 		});

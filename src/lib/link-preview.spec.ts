@@ -71,6 +71,15 @@ function apis(): PreviewApis {
 				]
 			}))
 		},
+		artisans: {
+			getArtisan: vi.fn(async () => ({
+				id: 'art-1',
+				maker: 'Jelly Key',
+				name: 'Koi',
+				notes: 'Hand-poured resin.',
+				image: approved('https://img/koi')
+			}))
+		},
 		deskmats: { getDeskmat: vi.fn() }
 	} as unknown as PreviewApis;
 }
@@ -159,6 +168,14 @@ describe('linkPreview', () => {
 			title: 'HMX Cloud',
 			description: "Switch in @rogue.serenity's collection",
 			image: 'https://img/sw'
+		});
+	});
+
+	it('describes a shared artisan by its maker and name, with its photo', async () => {
+		expect(await preview('/u/rogue.serenity/artisans?open=art-1')).toEqual({
+			title: 'Jelly Key Koi',
+			description: 'Hand-poured resin.',
+			image: 'https://img/koi'
 		});
 	});
 

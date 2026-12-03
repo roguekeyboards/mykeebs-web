@@ -43,6 +43,18 @@ vi.mock('#lib/api/client.js', () => {
 			})
 		},
 		keycapSetsApi: { listKeycapSets: empty },
+		artisansApi: {
+			listArtisans: async () => ({
+				items: [
+					{
+						id: 'a',
+						maker: 'Jelly Key',
+						name: 'Koi',
+						purchase: { orderStatus: 'Ordered', price: 90, currency: 'USD' }
+					}
+				]
+			})
+		},
 		deskmatsApi: {
 			listDeskmats: async () => ({
 				items: [
@@ -65,7 +77,7 @@ it('counts EC parts in their own tile and in the total spent', async () => {
 	const tile = page.getByRole('link', { name: /EC Parts/ });
 	await expect.element(tile).toHaveAttribute('href', '/u/rogue.serenity/ec-parts');
 	await expect.element(tile).toMatchTextContent(/EC Parts\s*2\s*\$60\.00/);
-	await expect.element(page.getByText(/^Total spent:/)).toMatchTextContent('$125.00');
+	await expect.element(page.getByText(/^Total spent:/)).toMatchTextContent('$215.00');
 });
 
 it('counts deskmats in their own tile, priced from their purchase', async () => {
@@ -74,6 +86,14 @@ it('counts deskmats in their own tile, priced from their purchase', async () => 
 	const tile = page.getByRole('link', { name: /Deskmats/ });
 	await expect.element(tile).toHaveAttribute('href', '/u/rogue.serenity/deskmats');
 	await expect.element(tile).toMatchTextContent(/Deskmats\s*1\s*\$25\.00/);
+});
+
+it('counts artisans in their own tile, priced from their purchase', async () => {
+	await render(WithUserContext, { component: OverviewPage });
+
+	const tile = page.getByRole('link', { name: /Artisans/ });
+	await expect.element(tile).toHaveAttribute('href', '/u/rogue.serenity/artisans');
+	await expect.element(tile).toMatchTextContent(/Artisans\s*1\s*\$90\.00/);
 });
 
 it('restores the status filter from the address', async () => {
@@ -86,4 +106,15 @@ it('restores the status filter from the address', async () => {
 	await expect
 		.element(page.getByRole('link', { name: /EC Parts/ }))
 		.toMatchTextContent(/EC Parts\s*1\s/);
+});
+
+it('gives the last tile a row of its own, so seven tiles leave no gap', async () => {
+	await render(WithUserContext, { component: OverviewPage });
+
+	const builds = page.getByRole('link', { name: /Builds/ });
+	await expect.element(builds).toBeInTheDocument();
+	const tile = builds.element() as HTMLElement;
+	expect(tile.getBoundingClientRect().width).toBe(
+		tile.parentElement!.getBoundingClientRect().width
+	);
 });

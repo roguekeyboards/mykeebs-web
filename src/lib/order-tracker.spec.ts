@@ -2,7 +2,14 @@ import { describe, expect, it } from 'vitest';
 import { ECPartType, Visibility, type Keyboard } from '@roguekeyboards/mykeebs-api-client';
 import { isLate, ordersAwaitingDelivery, sectionsByQuarter, type Order } from './order-tracker';
 
-const empty = { keyboards: [], keycapSets: [], switches: [], ecParts: [], deskmats: [] };
+const empty = {
+	keyboards: [],
+	keycapSets: [],
+	switches: [],
+	ecParts: [],
+	artisans: [],
+	deskmats: []
+};
 
 const keyboard: Keyboard = {
 	id: 'kb-1',
@@ -177,6 +184,25 @@ describe('ordersAwaitingDelivery', () => {
 
 		expect(orders.map((o) => [o.kind, o.key, o.itemId, o.name, o.detail])).toEqual([
 			['deskmat', 'deskmat-d-1', 'd-1', 'GMK Olivia d-1', 'Cloth']
+		]);
+	});
+
+	it("lists an artisan's purchase while it is on its way", () => {
+		const artisan = (id: string, orderStatus?: string) => ({
+			id,
+			maker: 'Jelly Key',
+			name: `Koi ${id}`,
+			colorway: 'Ocean',
+			visibility: Visibility.Private,
+			purchase: orderStatus ? { orderStatus } : undefined
+		});
+		const orders = ordersAwaitingDelivery({
+			...empty,
+			artisans: [artisan('a-1', 'Ordered'), artisan('a-2', 'Delivered'), artisan('a-3')]
+		});
+
+		expect(orders.map((o) => [o.kind, o.key, o.itemId, o.name, o.detail])).toEqual([
+			['artisan', 'artisan-a-1', 'a-1', 'Jelly Key Koi a-1', 'Ocean']
 		]);
 	});
 });

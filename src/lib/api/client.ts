@@ -1,5 +1,6 @@
 import {
 	Configuration,
+	ArtisansApi,
 	BuildsApi,
 	DeskmatsApi,
 	EcPartsApi,
@@ -19,6 +20,7 @@ const configuration = new Configuration({
 	middleware: [retryWhenThrottled()]
 });
 
+export const artisansApi = new ArtisansApi(configuration);
 export const buildsApi = new BuildsApi(configuration);
 export const deskmatsApi = new DeskmatsApi(configuration);
 export const ecPartsApi = new EcPartsApi(configuration);
