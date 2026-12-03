@@ -124,6 +124,7 @@ describe('spec lists hold only dt and dd in each row', () => {
 			failedImages: new Set<string>(),
 			onImageError: vi.fn(),
 			onKitClick: vi.fn(),
+			username: 'rogue.serenity',
 			showPrice: true
 		});
 

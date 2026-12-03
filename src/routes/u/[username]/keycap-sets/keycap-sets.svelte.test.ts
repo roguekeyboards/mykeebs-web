@@ -2,7 +2,7 @@ import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { ImageStatus, ResponseError, type KeycapSet } from '@roguekeyboards/mykeebs-api-client';
-import { buildsApi, keycapSetsApi } from '#lib/api/client.js';
+import { artisansApi, buildsApi, keycapSetsApi } from '#lib/api/client.js';
 import { deferred, openDialogs, settled } from '#lib/components/test-support/deferred.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import KeycapSetsPage from './+page.svelte';
@@ -27,6 +27,7 @@ vi.mock('#lib/api/client.js', () => ({
 		setKeycapKitImage: vi.fn(),
 		deleteKeycapKitImage: vi.fn()
 	},
+	artisansApi: { listArtisans: vi.fn(), createArtisan: vi.fn(), setArtisanImage: vi.fn() },
 	buildsApi: { getBuild: vi.fn() },
 	lookupsApi: { getLookup: vi.fn(async () => ({ values: [] })) }
 }));
@@ -77,6 +78,7 @@ beforeEach(() => {
 	vi.clearAllMocks();
 	api.listKeycapSets.mockResolvedValue({ items: [olivia] });
 	api.getKeycapSet.mockResolvedValue(olivia);
+	vi.mocked(artisansApi.listArtisans).mockResolvedValue({ items: [] });
 });
 
 describe('keycap sets page', () => {
@@ -928,5 +930,126 @@ describe('keycap sets page image moderation', () => {
 			.element(dialog().getByRole('img', { name: 'Photo removed by moderation: Explicit' }))
 			.toBeInTheDocument();
 		expect(api.getKeycapSet).toHaveBeenCalledTimes(1);
+	});
+
+	describe('artisans', () => {
+		const koi = { id: 'art-1', maker: 'Jelly Key', name: 'Koi', colorway: 'Ocean' };
+
+		it("lists the set's artisans, each linking to it", async () => {
+			vi.mocked(artisansApi.listArtisans).mockResolvedValue({ items: [koi] });
+			await renderPage(false);
+			await openOlivia();
+
+			await expect
+				.element(dialog().getByRole('link', { name: /Koi/ }))
+				.toHaveAttribute('href', '/u/rogue.serenity/artisans?open=art-1');
+			expect(artisansApi.listArtisans).toHaveBeenCalledWith(
+				expect.objectContaining({ userId: 'user-1', keycapSetId: 'set-1' })
+			);
+		});
+
+		it('adds an artisan with the set already picked, then lists it', async () => {
+			vi.mocked(artisansApi.createArtisan).mockResolvedValue({ ...koi, keycapSet: olivia });
+			await renderPage();
+			await openOlivia();
+			await expect.element(dialog().getByText('No artisans recorded for this set.')).toBeVisible();
+
+			vi.mocked(artisansApi.listArtisans).mockResolvedValue({ items: [koi] });
+			await dialog().getByRole('button', { name: '+ Add artisan' }).click();
+			await expect.element(dialog().getByRole('heading', { name: 'Add artisan' })).toBeVisible();
+			await dialog().getByLabelText('Maker', { exact: false }).fill('Jelly Key');
+			await dialog().getByLabelText('Name', { exact: false }).fill('Koi');
+			await dialog().getByRole('button', { name: 'Add artisan' }).click();
+
+			await expect.element(dialog().getByRole('link', { name: /Koi/ })).toBeInTheDocument();
+			expect(artisansApi.createArtisan).toHaveBeenCalledWith({
+				userId: 'user-1',
+				artisanInput: expect.objectContaining({ maker: 'Jelly Key', keycapSetId: 'set-1' })
+			});
+		});
+
+		it('keeps the form open and says so when the create fails', async () => {
+			vi.mocked(artisansApi.createArtisan).mockRejectedValue(new Error('network'));
+			await renderPage();
+			await openOlivia();
+
+			await dialog().getByRole('button', { name: '+ Add artisan' }).click();
+			await dialog().getByLabelText('Maker', { exact: false }).fill('Jelly Key');
+			await dialog().getByLabelText('Name', { exact: false }).fill('Koi');
+			await dialog().getByRole('button', { name: 'Add artisan' }).click();
+
+			await expect
+				.element(dialog().getByRole('alert').filter({ hasText: 'Could not create this artisan.' }))
+				.toBeInTheDocument();
+			await expect.element(dialog().getByRole('heading', { name: 'Add artisan' })).toBeVisible();
+		});
+
+		it('says in the set when the photo was not added', async () => {
+			vi.mocked(artisansApi.createArtisan).mockResolvedValue(koi);
+			vi.mocked(artisansApi.setArtisanImage).mockRejectedValue(new Error('network'));
+			await renderPage();
+			await openOlivia();
+
+			await dialog().getByRole('button', { name: '+ Add artisan' }).click();
+			await dialog().getByLabelText('Maker', { exact: false }).fill('Jelly Key');
+			await dialog().getByLabelText('Name', { exact: false }).fill('Koi');
+			await userEvent.upload(
+				page.elementLocator(dialog().element().querySelector('input[type="file"]')!),
+				new File(['png'], 'koi.png', { type: 'image/png' })
+			);
+			await dialog().getByRole('button', { name: 'Add artisan' }).click();
+
+			await expect
+				.element(
+					page
+						.getByRole('alert')
+						.filter({ hasText: "The artisan was added, but its photo wasn't." })
+				)
+				.toBeInTheDocument();
+			await expect
+				.element(page.getByRole('heading', { name: 'Add artisan' }))
+				.not.toBeInTheDocument();
+		});
+
+		it('keeps a late photo failure out of a set opened since', async () => {
+			const created = deferred<typeof koi>();
+			vi.mocked(artisansApi.createArtisan).mockReturnValue(created.promise as never);
+			vi.mocked(artisansApi.setArtisanImage).mockRejectedValue(new Error('network'));
+			const nord: KeycapSet = { id: 'set-2', brand: 'SWG', name: 'Nord', available: false };
+			api.listKeycapSets.mockResolvedValue({ items: [olivia, nord] });
+			await renderPage();
+			await openOlivia();
+
+			await dialog().getByRole('button', { name: '+ Add artisan' }).click();
+			await dialog().getByLabelText('Maker', { exact: false }).fill('Jelly Key');
+			await dialog().getByLabelText('Name', { exact: false }).fill('Koi');
+			await userEvent.upload(
+				page.elementLocator(dialog().element().querySelector('input[type="file"]')!),
+				new File(['png'], 'koi.png', { type: 'image/png' })
+			);
+			await dialog().getByRole('button', { name: 'Add artisan' }).click();
+			await page.getByRole('dialog').first().getByRole('button', { name: 'Close' }).click();
+			await vi.waitFor(() => expect(openDialogs()).toBe(0));
+			await page.getByRole('button', { name: /Nord/ }).click();
+			await expect.element(dialog().getByRole('heading', { name: 'Nord' })).toBeVisible();
+
+			created.resolve(koi);
+			await vi.waitFor(() => expect(artisansApi.setArtisanImage).toHaveBeenCalled());
+			await settled();
+
+			await expect
+				.element(page.getByText("The artisan was added, but its photo wasn't.", { exact: false }))
+				.not.toBeInTheDocument();
+		});
+
+		it('offers visitors no way to add one, and hides the section when there are none', async () => {
+			await renderPage(false);
+			await openOlivia();
+
+			await expect.element(dialog().getByText('Artisans')).not.toBeInTheDocument();
+			await expect
+				.element(dialog().getByRole('button', { name: '+ Add artisan' }))
+				.not.toBeInTheDocument();
+		});
 	});
 });

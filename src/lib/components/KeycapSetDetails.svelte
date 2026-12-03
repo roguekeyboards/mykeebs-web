@@ -1,5 +1,7 @@
 <script lang="ts">
-	import type { KeycapKit, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
+	import type { Artisan, KeycapKit, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
+	import { resolve } from '$app/paths';
+	import { SvelteSet } from 'svelte/reactivity';
 	import OrderStatusBadge from './OrderStatusBadge.svelte';
 	import { formatPrice } from '#lib/format.js';
 	import { isPending } from '#lib/image-moderation.js';
@@ -12,6 +14,10 @@
 		onImageError,
 		onKitClick,
 		onAddKit,
+		username,
+		artisans,
+		artisansFailed = false,
+		onAddArtisan,
 		showPrice
 	}: {
 		set: KeycapSet;
@@ -19,11 +25,17 @@
 		onImageError: (url: string) => void;
 		onKitClick: (kit: KeycapKit) => void;
 		onAddKit?: () => void;
+		username: string;
+		artisans?: Artisan[];
+		artisansFailed?: boolean;
+		onAddArtisan?: () => void;
 		showPrice: boolean;
 	} = $props();
 
 	const legends = $derived(set.legendMethod === 'Blank' ? 'Blank legends' : set.legendMethod);
 	const totalCost = $derived(showPrice ? formatPrice(set.totalCost, set.currency) : undefined);
+	const failedArtisanImages = new SvelteSet<string>();
+	const showArtisans = $derived(onAddArtisan !== undefined || (artisans?.length ?? 0) > 0);
 </script>
 
 <div>
@@ -106,4 +118,58 @@
 	</div>
 {:else}
 	<p class="text-muted mt-3 text-sm">No kits recorded for this set.</p>
+{/if}
+
+{#if showArtisans}
+	<div class="mt-6 flex items-center justify-between">
+		<h3 class="section-label">Artisans</h3>
+		{#if onAddArtisan}
+			<button type="button" class="btn" onclick={onAddArtisan}>+ Add artisan</button>
+		{/if}
+	</div>
+
+	{#if artisansFailed}
+		<p class="mt-3 text-sm" role="alert" style="color: var(--danger)">
+			Could not load this set's artisans.
+		</p>
+	{:else if artisans && artisans.length > 0}
+		<ul class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+			{#each artisans as artisan (artisan.id)}
+				{@const imageUrl = artisan.image?.url}
+				{@const byline = [artisan.maker, artisan.colorway].filter(Boolean).join(' · ')}
+				<li>
+					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
+					<a
+						href="{resolve('/u/[username]/artisans', { username })}?open={encodeURIComponent(
+							artisan.id
+						)}"
+						class="kc-card flex items-center gap-3 p-2"
+					>
+						<!-- eslint-enable svelte/no-navigation-without-resolve -->
+						{#if imageUrl && !failedArtisanImages.has(imageUrl)}
+							<span class="relative shrink-0">
+								<img
+									src={imageUrl}
+									alt=""
+									class="kc-thumb h-12 w-12 object-contain"
+									loading="lazy"
+									decoding="async"
+									onerror={() => failedArtisanImages.add(imageUrl)}
+								/>
+								{#if isPending(artisan.image)}
+									<PendingReviewBadge />
+								{/if}
+							</span>
+						{/if}
+						<span class="min-w-0">
+							<span class="block truncate font-semibold" title={artisan.name}>{artisan.name}</span>
+							<span class="text-muted block truncate text-sm" title={byline}>{byline}</span>
+						</span>
+					</a>
+				</li>
+			{/each}
+		</ul>
+	{:else if artisans}
+		<p class="text-muted mt-3 text-sm">No artisans recorded for this set.</p>
+	{/if}
 {/if}
