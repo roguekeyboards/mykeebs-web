@@ -1,7 +1,7 @@
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { ImageStatus, type KeycapSet } from '@roguekeyboards/mykeebs-api-client';
+import { ImageStatus, type Artisan, type KeycapSet } from '@roguekeyboards/mykeebs-api-client';
 import KeycapSetDetails from './KeycapSetDetails.svelte';
 
 const BROKEN = 'data:image/png;base64,bm90IGFuIGltYWdl';
@@ -27,6 +27,7 @@ function props(overrides: Partial<KeycapSet> = {}, showPrice = true) {
 		failedImages: new Set<string>(),
 		onImageError: vi.fn(),
 		onKitClick: vi.fn(),
+		username: 'rogue.serenity',
 		showPrice
 	};
 }
@@ -113,5 +114,62 @@ describe('KeycapSetDetails.svelte image moderation', () => {
 			.element(page.getByRole('img', { name: 'Photo removed by moderation: Explicit' }))
 			.toBeInTheDocument();
 		await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
+	});
+
+	describe('artisans', () => {
+		const koi: Artisan = {
+			id: 'art 1',
+			maker: 'Jelly Key',
+			name: 'Koi',
+			colorway: 'Ocean',
+			image: { url: PIXEL }
+		};
+
+		it('lists each artisan with its maker and colorway, linking to it', async () => {
+			await render(KeycapSetDetails, { ...props(), artisans: [koi] });
+
+			const link = page.getByRole('link', { name: /Koi/ });
+			await expect.element(link).toHaveAttribute('href', '/u/rogue.serenity/artisans?open=art%201');
+			await expect.element(link).toMatchTextContent('Jelly Key · Ocean');
+		});
+
+		it('hides the section from visitors when the set has none', async () => {
+			await render(KeycapSetDetails, { ...props(), artisans: [] });
+
+			await expect.element(page.getByText('Kits')).toBeInTheDocument();
+			await expect.element(page.getByText('Artisans')).not.toBeInTheDocument();
+		});
+
+		it('shows the owner an empty section with a way to add one', async () => {
+			const onAddArtisan = vi.fn();
+			await render(KeycapSetDetails, { ...props(), artisans: [], onAddArtisan });
+
+			await expect.element(page.getByText('No artisans recorded for this set.')).toBeVisible();
+			await page.getByRole('button', { name: '+ Add artisan' }).click();
+			expect(onAddArtisan).toHaveBeenCalledOnce();
+		});
+
+		it('tells the owner, and only the owner, when the artisans could not be loaded', async () => {
+			const { rerender } = await render(KeycapSetDetails, { ...props(), artisansFailed: true });
+
+			await expect.element(page.getByText('Kits')).toBeInTheDocument();
+			await expect.element(page.getByText('Artisans')).not.toBeInTheDocument();
+
+			await rerender({ onAddArtisan: vi.fn() });
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: "Could not load this set's artisans." }))
+				.toBeInTheDocument();
+		});
+
+		it("marks an artisan's photo that is pending review", async () => {
+			await render(KeycapSetDetails, {
+				...props(),
+				artisans: [{ ...koi, image: { url: PIXEL, status: ImageStatus.Pending } }]
+			});
+
+			await expect
+				.element(page.getByRole('link', { name: /Koi/ }).getByTitle('Pending review'))
+				.toBeInTheDocument();
+		});
 	});
 });

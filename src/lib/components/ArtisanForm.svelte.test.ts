@@ -209,6 +209,18 @@ describe('ArtisanForm.svelte', () => {
 		});
 	});
 
+	it('starts on the keycap set it was given, without counting as an edit', async () => {
+		const { onSubmit } = await renderForm({ keycapSetId: 'set-1' });
+
+		await vi.waitFor(() => expect(optionsOf('Keycap set')).toContain('GMK Botanical'));
+		await expect.element(keycapSet()).toHaveValue('set-1');
+		await expect.element(dirty()).toHaveTextContent('false');
+		await fillRequired();
+		await submit();
+
+		expect(submitted(onSubmit)[0].keycapSetId).toBe('set-1');
+	});
+
 	it('unlinks the keycap set when None is picked', async () => {
 		const { onSubmit } = await renderForm({ initial: koi });
 

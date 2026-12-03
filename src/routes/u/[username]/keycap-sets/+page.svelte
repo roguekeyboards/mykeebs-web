@@ -2,14 +2,19 @@
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { untrack } from 'svelte';
 	import type {
+		Artisan,
+		ArtisanInput,
 		KeycapKit,
 		KeycapKitInput,
 		KeycapSet,
 		KeycapSetInput
 	} from '@roguekeyboards/mykeebs-api-client';
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
-	import { keycapSetsApi, buildsApi } from '#lib/api/client.js';
+	import { artisansApi, keycapSetsApi, buildsApi } from '#lib/api/client.js';
+	import { fetchAllPages } from '#lib/pagination.js';
+	import ArtisanForm from '#lib/components/ArtisanForm.svelte';
 	import { anyImageFailed, staleImageRefetcher, withFreshKitImages } from '#lib/stale-images.js';
 	import {
 		adjacentKitId,
@@ -53,6 +58,7 @@
 		| { mode: 'view'; kitId: string }
 		| { mode: 'create' }
 		| { mode: 'edit'; kitId: string }
+		| { mode: 'add-artisan'; keycapSetId: string }
 		| { mode: 'closed' };
 
 	let modal = $state<ModalState>({ mode: 'closed' });
@@ -108,6 +114,66 @@
 
 	function stepPhotoKit(index: number, delta: 1 | -1) {
 		showKit(photoKits[stepIndex(index, delta, photoKits.length)].kitId);
+	}
+
+	let setArtisans = $state<{ keycapSetId: string; artisans?: Artisan[]; failed: boolean } | null>(
+		null
+	);
+	let artisansLoad = 0;
+	const shownSetId = $derived(modal.mode === 'view' ? modal.set.id : null);
+
+	async function loadSetArtisans(keycapSetId: string) {
+		const token = ++artisansLoad;
+		const userId = userContext.userId;
+		try {
+			const artisans = await fetchAllPages((request) =>
+				artisansApi.listArtisans({ userId, keycapSetId, ...request })
+			);
+			if (token === artisansLoad) setArtisans = { keycapSetId, artisans, failed: false };
+		} catch {
+			if (token === artisansLoad) setArtisans = { keycapSetId, failed: true };
+		}
+	}
+
+	$effect(() => {
+		const keycapSetId = shownSetId;
+		if (keycapSetId) untrack(() => loadSetArtisans(keycapSetId));
+	});
+
+	function openAddArtisan(keycapSetId: string) {
+		kitNotice = null;
+		resetKitState();
+		kitModal = { mode: 'add-artisan', keycapSetId };
+	}
+
+	async function handleCreateArtisan(input: ArtisanInput, stagedImage?: File) {
+		const userId = userContext.userId;
+		if (kitModal.mode !== 'add-artisan' || !userId) return;
+		const keycapSetId = kitModal.keycapSetId;
+
+		kitSaving = true;
+		kitSaveError = null;
+		let artisan: Artisan;
+		try {
+			artisan = await artisansApi.createArtisan({ userId, artisanInput: input });
+		} catch {
+			kitSaveError = 'Could not create this artisan.';
+			kitSaving = false;
+			return;
+		}
+		try {
+			const photoFailure = await uploadEach(stagedImage ? [stagedImage] : [], (file) =>
+				uploadImage(file, (imageUploadRequest) =>
+					artisansApi.setArtisanImage({ userId, artisanId: artisan.id, imageUploadRequest })
+				)
+			);
+			await loadSetArtisans(keycapSetId);
+			if (modal.mode !== 'view' || modal.set.id !== keycapSetId) return;
+			if (kitModal.mode === 'add-artisan') closeKitModal();
+			kitNotice = stagedUploadOutcome('artisan', photoFailure, false).message;
+		} finally {
+			kitSaving = false;
+		}
 	}
 
 	let hasMultipleKits = $derived(modal.mode === 'view' ? (modal.set.kits?.length ?? 0) > 1 : false);
@@ -497,6 +563,10 @@
 			}}
 			onKitClick={openViewKit}
 			onAddKit={userContext.isOwnProfile ? openAddKit : undefined}
+			username={userContext.username}
+			artisans={setArtisans?.keycapSetId === set.id ? setArtisans.artisans : undefined}
+			artisansFailed={setArtisans?.keycapSetId === set.id && setArtisans.failed}
+			onAddArtisan={userContext.isOwnProfile ? () => openAddArtisan(set.id) : undefined}
 			{showPrice}
 		/>
 
@@ -587,7 +657,17 @@
 		{/if}
 	{/snippet}
 
-	{#if kitModal.mode === 'create'}
+	{#if kitModal.mode === 'add-artisan'}
+		<ArtisanForm
+			userId={userContext.userId}
+			keycapSetId={kitModal.keycapSetId}
+			saving={kitSaving}
+			error={kitSaveError}
+			onSubmit={handleCreateArtisan}
+			onCancel={closeKitModal}
+			bind:this={kitForm}
+		/>
+	{:else if kitModal.mode === 'create'}
 		<KeycapKitForm
 			saving={kitSaving}
 			error={kitSaveError}

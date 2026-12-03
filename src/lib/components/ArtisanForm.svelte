@@ -21,6 +21,7 @@
 	let {
 		userId,
 		initial,
+		keycapSetId: presetKeycapSetId,
 		saving,
 		error,
 		onSubmit,
@@ -30,6 +31,7 @@
 	}: {
 		userId: string;
 		initial?: Artisan;
+		keycapSetId?: string;
 		saving: boolean;
 		error: string | null;
 		onSubmit: (input: ArtisanInput, stagedImage?: File) => void;
@@ -48,7 +50,7 @@
 	let profile = $state(seed?.profile ?? '');
 	let row = $state(seed?.row ?? '');
 	let material = $state(seed?.material ?? '');
-	let keycapSetId = $state(seed?.keycapSet?.id ?? '');
+	let keycapSetId = $state(seed?.keycapSet?.id ?? untrack(() => presetKeycapSetId) ?? '');
 	let purchase = $state(purchaseDraft(seed?.purchase));
 	let notes = $state(seed?.notes ?? '');
 	let visibility = $state<Visibility>(seed?.visibility ?? Visibility.Private);

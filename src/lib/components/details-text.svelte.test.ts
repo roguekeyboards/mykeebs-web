@@ -78,6 +78,7 @@ const CASES = [
 			failedImages: new Set<string>(),
 			onImageError: noop,
 			onKitClick: noop,
+			username: 'rogue.serenity',
 			showPrice: true
 		}
 	],
