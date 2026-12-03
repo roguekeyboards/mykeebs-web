@@ -8,7 +8,13 @@ import {
 	Visibility,
 	type Build
 } from '@roguekeyboards/mykeebs-api-client';
-import { ecPartsApi, keyboardsApi, keycapSetsApi, switchesApi } from '#lib/api/client.js';
+import {
+	artisansApi,
+	ecPartsApi,
+	keyboardsApi,
+	keycapSetsApi,
+	switchesApi
+} from '#lib/api/client.js';
 import { kitKey, type StaleBuildRefs } from '#lib/build-refs.js';
 import { MAX_IMAGES } from '#lib/image-limit.js';
 import BuildFormWithUser from './test-support/BuildFormWithUser.svelte';
@@ -33,7 +39,8 @@ vi.mock('#lib/api/client.js', () => ({
 			]
 		}))
 	},
-	keycapSetsApi: { listKeycapSets: vi.fn(async () => ({ items: [] })) }
+	keycapSetsApi: { listKeycapSets: vi.fn(async () => ({ items: [] })) },
+	artisansApi: { listArtisans: vi.fn(async () => ({ items: [] })) }
 }));
 
 const build: Build = {
@@ -85,7 +92,8 @@ describe('BuildForm.svelte stale references', () => {
 			keyboardId: null,
 			switchIds: new Set(['sw-b']),
 			ecPartIds: new Set(),
-			kitKeys: new Set([kitKey('set-1', 'aesthetic')])
+			kitKeys: new Set([kitKey('set-1', 'aesthetic')]),
+			artisanIds: new Set()
 		});
 
 		const items = page.getByRole('listitem');
@@ -100,7 +108,8 @@ describe('BuildForm.svelte stale references', () => {
 			keyboardId: 'kb',
 			switchIds: new Set(),
 			ecPartIds: new Set(),
-			kitKeys: new Set()
+			kitKeys: new Set(),
+			artisanIds: new Set()
 		});
 
 		await expect.element(page.getByText(NOTE)).toBeInTheDocument();
@@ -111,7 +120,8 @@ describe('BuildForm.svelte stale references', () => {
 			keyboardId: 'replaced',
 			switchIds: new Set(),
 			ecPartIds: new Set(),
-			kitKeys: new Set()
+			kitKeys: new Set(),
+			artisanIds: new Set()
 		});
 
 		await expect.element(page.getByText('Manta')).toBeInTheDocument();
@@ -719,7 +729,8 @@ describe('BuildForm.svelte EC builds', () => {
 			keyboardId: null,
 			switchIds: new Set(),
 			ecPartIds: new Set(['ec-d']),
-			kitKeys: new Set()
+			kitKeys: new Set(),
+			artisanIds: new Set()
 		});
 
 		await expect
@@ -777,5 +788,219 @@ describe('BuildForm.svelte modded switches', () => {
 					.getByTitle('Modded: Stem lubed 205g0')
 			)
 			.toBeInTheDocument();
+	});
+});
+
+describe('BuildForm.svelte artisans', () => {
+	const koi = {
+		id: 'art-koi',
+		maker: 'Alpha Keycaps',
+		name: 'Koi',
+		colorway: 'Kohaku',
+		available: true,
+		visibility: Visibility.Private,
+		image: { imageId: 'i', url: 'https://img/koi.webp' }
+	};
+	const pond = {
+		id: 'art-pond',
+		maker: 'Jelly Key',
+		name: 'Zen Pond',
+		available: false,
+		visibility: Visibility.Private
+	};
+	const olivia = {
+		id: 'set-o',
+		brand: 'GMK',
+		name: 'Olivia',
+		available: true,
+		visibility: Visibility.Private,
+		kits: [
+			{ kitId: 'base', name: 'Base' },
+			{ kitId: 'novelties', name: 'Novelties' }
+		]
+	};
+
+	async function renderBuild(initial: Build, staleRefs: StaleBuildRefs | null = null) {
+		const onSubmit = vi.fn();
+		await render(BuildFormWithUser, {
+			formProps: { initial, saving: false, error: null, staleRefs, onSubmit, onCancel: vi.fn() }
+		});
+		return onSubmit;
+	}
+
+	async function pickOlivia() {
+		vi.mocked(keycapSetsApi.listKeycapSets).mockResolvedValueOnce({ items: [olivia] });
+		await page.getByRole('button', { name: '+ Add keycap kit' }).click();
+		await page.getByRole('option', { name: /Olivia/ }).click();
+	}
+
+	const save = () => page.getByRole('button', { name: 'Save changes' }).click();
+
+	it("lists a set's artisans under its kits, and saves them apart from the kits", async () => {
+		vi.mocked(artisansApi.listArtisans).mockResolvedValueOnce({ items: [koi, pond] });
+		const onSubmit = await renderBuild({ ...build, keycapSets: undefined });
+
+		await pickOlivia();
+
+		await vi.waitFor(() =>
+			expect(artisansApi.listArtisans).toHaveBeenCalledWith(
+				expect.objectContaining({ userId: 'user-1', keycapSetId: 'set-o' })
+			)
+		);
+		await expect.element(page.getByText('Artisans that go with "Olivia":')).toBeInTheDocument();
+		await expect
+			.element(page.getByRole('listitem').filter({ hasText: 'Alpha Keycaps · Kohaku' }))
+			.toMatchTextContent('Available');
+		await expect
+			.element(page.getByRole('listitem').filter({ hasText: 'Zen Pond' }))
+			.not.toMatchTextContent('Available');
+		await page.getByRole('checkbox', { name: 'Novelties' }).click();
+		await page.getByRole('checkbox', { name: /^Koi Alpha Keycaps · Kohaku/ }).click();
+		await page.getByRole('button', { name: 'Add selected' }).click();
+		await save();
+
+		await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		const [input] = onSubmit.mock.calls[0];
+		expect(input.keycapKits).toEqual([{ keycapSet: 'set-o', kit: 'novelties' }]);
+		expect(input.artisans).toEqual(new Set(['art-koi']));
+	});
+
+	it('adds only the checked artisans, even with no kit checked', async () => {
+		vi.mocked(artisansApi.listArtisans).mockResolvedValueOnce({ items: [koi, pond] });
+		const onSubmit = await renderBuild({ ...build, keycapSets: undefined });
+
+		await pickOlivia();
+		await page.getByRole('checkbox', { name: /Zen Pond/ }).click();
+		await page.getByRole('button', { name: 'Add selected' }).click();
+		await save();
+
+		await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		const [input] = onSubmit.mock.calls[0];
+		expect(input.keycapKits).toBeUndefined();
+		expect(input.artisans).toEqual(new Set(['art-pond']));
+	});
+
+	it("shows an artisan already on the build as added in the set's checklist", async () => {
+		vi.mocked(artisansApi.listArtisans).mockResolvedValueOnce({ items: [koi, pond] });
+		await renderBuild({
+			...build,
+			artisans: [{ id: 'art-koi', maker: 'Alpha Keycaps', name: 'Koi', colorway: 'Kohaku' }]
+		});
+
+		await pickOlivia();
+
+		const koiBox = page.getByRole('checkbox', { name: /Koi/ });
+		await expect.element(koiBox).toBeChecked();
+		await expect.element(koiBox).toBeDisabled();
+		await expect
+			.element(page.getByRole('listitem').filter({ hasText: 'Alpha Keycaps · Kohaku' }).first())
+			.toMatchTextContent('Added');
+	});
+
+	it("says so when a set's artisans can't be loaded, and still adds its kits", async () => {
+		vi.mocked(artisansApi.listArtisans).mockRejectedValueOnce(new Error('offline'));
+		const onSubmit = await renderBuild({ ...build, keycapSets: undefined });
+
+		await pickOlivia();
+
+		await expect
+			.element(page.getByRole('alert').filter({ hasText: "Could not load this set's artisans." }))
+			.toBeInTheDocument();
+		await page.getByRole('checkbox', { name: 'Base' }).click();
+		await page.getByRole('button', { name: 'Add selected' }).click();
+		await save();
+
+		await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		expect(onSubmit.mock.calls[0][0].keycapKits).toEqual([{ keycapSet: 'set-o', kit: 'base' }]);
+	});
+
+	it('picks any artisan from the Artisans field, marking the available ones', async () => {
+		vi.mocked(artisansApi.listArtisans).mockResolvedValueOnce({ items: [koi, pond] });
+		const onSubmit = await renderBuild(build);
+
+		await page.getByRole('button', { name: '+ Add artisan' }).click();
+		await vi.waitFor(() =>
+			expect(artisansApi.listArtisans).toHaveBeenCalledWith({
+				userId: 'user-1',
+				cursor: undefined,
+				limit: 100
+			})
+		);
+		await expect.element(page.getByRole('option', { name: /Koi/ })).toMatchTextContent('Available');
+		await expect
+			.element(page.getByRole('option', { name: /Zen Pond/ }))
+			.not.toMatchTextContent('Available');
+		await page.getByRole('option', { name: /Koi/ }).click();
+
+		await expect
+			.element(page.getByRole('button', { name: 'Remove Koi, Alpha Keycaps · Kohaku' }))
+			.toBeInTheDocument();
+		await save();
+
+		await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		expect(onSubmit.mock.calls[0][0].artisans).toEqual(new Set(['art-koi']));
+	});
+
+	it('keeps one entry for an artisan picked twice', async () => {
+		vi.mocked(artisansApi.listArtisans).mockResolvedValue({ items: [koi, pond] });
+		await renderBuild({
+			...build,
+			artisans: [{ id: 'art-koi', maker: 'Alpha Keycaps', name: 'Koi', colorway: 'Kohaku' }]
+		});
+
+		await page.getByRole('button', { name: '+ Add artisan' }).click();
+		await expect.element(page.getByRole('option', { name: /Koi/ })).toMatchTextContent('Added');
+		await expect
+			.element(page.getByRole('option', { name: /Zen Pond/ }))
+			.not.toMatchTextContent('Added');
+		await page.getByRole('option', { name: /Koi/ }).click();
+
+		await expect.element(page.getByRole('button', { name: /^Remove Koi/ })).toBeInTheDocument();
+		expect(page.getByRole('button', { name: /^Remove Koi/ }).elements()).toHaveLength(1);
+		vi.mocked(artisansApi.listArtisans).mockResolvedValue({ items: [] });
+	});
+
+	it('removes an artisan, and is dirty only once the artisans change', async () => {
+		const onSubmit = await renderBuild({
+			...build,
+			artisans: [
+				{ id: 'art-koi', maker: 'Alpha Keycaps', name: 'Koi', colorway: 'Kohaku' },
+				{ id: 'art-pond', maker: 'Jelly Key', name: 'Zen Pond' }
+			]
+		});
+
+		await expect.element(page.getByTestId('dirty')).toHaveTextContent('false');
+		await page.getByRole('button', { name: 'Remove Zen Pond, Jelly Key' }).click();
+		await expect.element(page.getByTestId('dirty')).toHaveTextContent('true');
+		await expect
+			.element(page.getByRole('button', { name: 'Remove Zen Pond, Jelly Key' }))
+			.not.toBeInTheDocument();
+		await save();
+
+		await vi.waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+		expect(onSubmit.mock.calls[0][0].artisans).toEqual(new Set(['art-koi']));
+	});
+
+	it('flags an artisan mykeebs-api rejected', async () => {
+		await renderBuild(
+			{
+				...build,
+				artisans: [
+					{ id: 'art-koi', maker: 'Alpha Keycaps', name: 'Koi' },
+					{ id: 'art-pond', maker: 'Jelly Key', name: 'Zen Pond' }
+				]
+			},
+			{
+				keyboardId: null,
+				switchIds: new Set(),
+				ecPartIds: new Set(),
+				kitKeys: new Set(),
+				artisanIds: new Set(['art-pond'])
+			}
+		);
+
+		const items = page.getByRole('listitem');
+		await expect.element(items.filter({ hasText: 'Zen Pond' })).toMatchTextContent(NOTE);
+		await expect.element(items.filter({ hasText: 'Koi' })).not.toHaveTextContent(NOTE);
 	});
 });

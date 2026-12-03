@@ -125,11 +125,12 @@ describe('linkPreview', () => {
 						count: 70
 					}
 				],
-				keycapSets: [{ id: 'k', brand: 'GMK', name: 'Fremen', kits: [] }]
+				keycapSets: [{ id: 'k', brand: 'GMK', name: 'Fremen', kits: [] }],
+				artisans: [{ id: 'a', maker: 'Jelly Key', name: 'Koi' }]
 			})
 		);
 		expect(await preview('/u/rogue.serenity/builds/kb-1?open=b-1', api)).toMatchObject({
-			description: 'HMX Cloud · GMK Fremen · Built Jun 30, 2026'
+			description: 'HMX Cloud · GMK Fremen · Jelly Key Koi · Built Jun 30, 2026'
 		});
 	});
 

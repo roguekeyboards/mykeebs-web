@@ -8,6 +8,7 @@ describe('artisanSpecs', () => {
 			artisanSpecs({
 				id: 'a-1',
 				maker: 'Jelly Key',
+				available: false,
 				name: 'Koi',
 				colorway: 'Ocean',
 				profile: 'SA',

@@ -260,7 +260,8 @@ describe('collection fields', () => {
 					count: 70
 				}
 			],
-			keycapSets: [{ id: 'set-1', brand: 'GMK', name: 'Olivia', kits: [] }]
+			keycapSets: [{ id: 'set-1', brand: 'GMK', name: 'Olivia', kits: [] }],
+			artisans: [{ id: 'a-1', maker: 'Jelly Key', name: 'Koi' }]
 		};
 		const past: Build = {
 			id: 'b-1',
@@ -297,7 +298,8 @@ describe('collection fields', () => {
 			switches: ['Oil King', 'Yogurt S'],
 			ec: ['Silicone domes'],
 			type: ['MX', 'MX', 'EC'],
-			keycaps: ['Olivia']
+			keycaps: ['Olivia'],
+			artisan: ['Koi']
 		});
 	});
 
@@ -326,6 +328,7 @@ describe('collection fields', () => {
 		const artisan: Artisan = {
 			id: 'a-1',
 			maker: 'Jelly Key',
+			available: false,
 			name: 'Koi',
 			colorway: 'Ocean',
 			size: '1U',
@@ -347,8 +350,25 @@ describe('collection fields', () => {
 			material: ['Resin'],
 			keycaps: ['Olivia'],
 			vendor: ['Jelly Key'],
-			status: ['Ordered']
+			status: ['Ordered'],
+			available: ['no']
 		});
+	});
+
+	it('finds artisans free for a new build', () => {
+		const available = artisanFields.find((field) => field.tag === 'available')!;
+		const free: Artisan = {
+			id: 'a-2',
+			maker: 'Jelly Key',
+			name: 'Koi',
+			available: true,
+			visibility: Visibility.Public
+		};
+		const used: Artisan = { ...free, available: false };
+
+		expect(available.matches?.(free, 'yes')).toBe(true);
+		expect(available.matches?.(free, 'no')).toBe(false);
+		expect(available.matches?.(used, 'no')).toBe(true);
 	});
 
 	it('gives nothing for fields an item leaves out', () => {

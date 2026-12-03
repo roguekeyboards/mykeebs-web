@@ -13,6 +13,7 @@
 		onSwitchClick,
 		onECPartClick,
 		onKeycapKitClick,
+		onArtisanClick,
 		onImageClick,
 		showPrice
 	}: {
@@ -21,6 +22,7 @@
 		onSwitchClick: (switchId: string) => void;
 		onECPartClick: (ecPartId: string) => void;
 		onKeycapKitClick: (keycapSetId: string, kitId: string) => void;
+		onArtisanClick: (artisanId: string) => void;
 		onImageClick: (index: number) => void;
 		showPrice: boolean;
 	} = $props();
@@ -31,6 +33,10 @@
 		[...(build.keycapSets ?? [])]
 			.sort((a, b) => a.name.localeCompare(b.name))
 			.flatMap((set) => set.kits.map((kit) => ({ set, kit })))
+	);
+
+	const sortedArtisans = $derived(
+		[...(build.artisans ?? [])].sort((a, b) => a.name.localeCompare(b.name))
 	);
 </script>
 
@@ -228,6 +234,37 @@
 								/>
 							{/if}
 							<span class="font-mono">{set.name} &mdash; {kit.name}</span>
+						</button>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
+
+	{#if sortedArtisans.length > 0}
+		<div>
+			<h3 class="section-label">Artisans</h3>
+			<ul class="space-y-2 text-sm">
+				{#each sortedArtisans as artisan (artisan.id)}
+					<li>
+						<button
+							type="button"
+							class="flex items-center gap-2 text-left hover:underline"
+							onclick={() => onArtisanClick(artisan.id)}
+						>
+							{#if artisan.imageUrl}
+								<img
+									src={artisan.imageUrl}
+									alt={artisan.name}
+									class="kc-thumb h-8 w-8 shrink-0 object-contain"
+									loading="lazy"
+									decoding="async"
+								/>
+							{/if}
+							<span class="font-mono">
+								{[artisan.name, artisan.colorway].filter(Boolean).join(' · ')}
+								<span class="text-muted">({artisan.maker})</span>
+							</span>
 						</button>
 					</li>
 				{/each}

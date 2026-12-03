@@ -147,6 +147,7 @@ describe('spec lists hold only dt and dd in each row', () => {
 			onSwitchClick: vi.fn(),
 			onECPartClick: vi.fn(),
 			onKeycapKitClick: vi.fn(),
+			onArtisanClick: vi.fn(),
 			onImageClick: vi.fn(),
 			showPrice: true
 		});

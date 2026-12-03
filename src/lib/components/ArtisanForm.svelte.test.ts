@@ -30,6 +30,7 @@ const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAA
 const koi: Artisan = {
 	id: 'a-1',
 	maker: 'Jelly Key',
+	available: false,
 	name: 'Koi',
 	colorway: 'Ocean',
 	size: '1U',

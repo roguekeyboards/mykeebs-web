@@ -40,6 +40,7 @@ async function renderDetails() {
 		onSwitchClick: vi.fn(),
 		onECPartClick: vi.fn(),
 		onKeycapKitClick: vi.fn(),
+		onArtisanClick: vi.fn(),
 		onImageClick: vi.fn(),
 		showPrice: true
 	};
@@ -59,6 +60,7 @@ describe('BuildDetails.svelte', () => {
 			onSwitchClick: vi.fn(),
 			onECPartClick: vi.fn(),
 			onKeycapKitClick: vi.fn(),
+			onArtisanClick: vi.fn(),
 			onImageClick: vi.fn(),
 			showPrice: true
 		});
@@ -78,6 +80,43 @@ describe('BuildDetails.svelte', () => {
 		await expect.element(kits.nth(0)).toHaveTextContent('Olivia — Base');
 		await expect.element(kits.nth(1)).toHaveTextContent('Olivia — Novelties');
 		await expect.element(kits.nth(2)).toHaveTextContent('WoB — Base');
+	});
+
+	it('lists artisans by name and opens one by id', async () => {
+		const props = {
+			build: {
+				...build,
+				artisans: [
+					{ id: 'a-2', maker: 'Jelly Key', name: 'Zen Pond', imageUrl: 'https://img/zen.webp' },
+					{ id: 'a-1', maker: 'Alpha Keycaps', name: 'Koi', colorway: 'Kohaku' }
+				]
+			},
+			onKeyboardClick: vi.fn(),
+			onSwitchClick: vi.fn(),
+			onECPartClick: vi.fn(),
+			onKeycapKitClick: vi.fn(),
+			onArtisanClick: vi.fn(),
+			onImageClick: vi.fn(),
+			showPrice: true
+		};
+		await render(BuildDetails, props);
+
+		await expect.element(page.getByRole('heading', { name: 'Artisans' })).toBeInTheDocument();
+		const artisans = page.getByRole('listitem').filter({ hasText: /Alpha Keycaps|Jelly Key/ });
+		await expect.element(artisans.nth(0)).toHaveTextContent('Koi · Kohaku (Alpha Keycaps)');
+		await expect.element(artisans.nth(1)).toHaveTextContent('Zen Pond (Jelly Key)');
+		await expect
+			.element(page.getByRole('img', { name: 'Zen Pond' }))
+			.toHaveAttribute('src', 'https://img/zen.webp');
+
+		await page.getByRole('button', { name: /Zen Pond/ }).click();
+		expect(props.onArtisanClick).toHaveBeenCalledWith('a-2');
+	});
+
+	it('has no Artisans section without artisans', async () => {
+		await renderDetails();
+
+		await expect.element(page.getByRole('heading', { name: 'Artisans' })).not.toBeInTheDocument();
 	});
 
 	it('opens a kit by its set and kit id', async () => {
@@ -109,6 +148,7 @@ describe('BuildDetails.svelte', () => {
 			onSwitchClick: vi.fn(),
 			onECPartClick: vi.fn(),
 			onKeycapKitClick: vi.fn(),
+			onArtisanClick: vi.fn(),
 			onImageClick: vi.fn(),
 			showPrice: true
 		});
@@ -133,6 +173,7 @@ describe('BuildDetails.svelte image moderation', () => {
 			onSwitchClick: vi.fn(),
 			onECPartClick: vi.fn(),
 			onKeycapKitClick: vi.fn(),
+			onArtisanClick: vi.fn(),
 			onImageClick,
 			showPrice: true
 		});
@@ -165,6 +206,7 @@ describe('BuildDetails.svelte EC builds', () => {
 			onSwitchClick: vi.fn(),
 			onECPartClick,
 			onKeycapKitClick: vi.fn(),
+			onArtisanClick: vi.fn(),
 			onImageClick: vi.fn(),
 			showPrice: true
 		});

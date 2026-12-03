@@ -191,6 +191,7 @@ describe('ordersAwaitingDelivery', () => {
 		const artisan = (id: string, orderStatus?: string) => ({
 			id,
 			maker: 'Jelly Key',
+			available: false,
 			name: `Koi ${id}`,
 			colorway: 'Ocean',
 			visibility: Visibility.Private,

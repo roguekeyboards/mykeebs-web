@@ -8,6 +8,7 @@ import {
 	type Build
 } from '@roguekeyboards/mykeebs-api-client';
 import {
+	artisansApi,
 	buildsApi,
 	ecPartsApi,
 	keyboardsApi,
@@ -52,6 +53,7 @@ vi.mock('#lib/api/client.js', () => ({
 	switchesApi: { getSwitch: vi.fn() },
 	ecPartsApi: { getECPart: vi.fn() },
 	keycapSetsApi: { getKeycapSet: vi.fn() },
+	artisansApi: { getArtisan: vi.fn() },
 	lookupsApi: { getLookup: vi.fn(async () => ({ values: [] })) }
 }));
 
@@ -82,6 +84,7 @@ const current = build('b-new', '2026-06-30', {
 	keycapSets: [
 		{ id: 'set-1', brand: 'GMK', name: 'Fremen', kits: [{ kitId: 'base', name: 'Base' }] }
 	],
+	artisans: [{ id: 'art-1', maker: 'Jelly Key', name: 'Koi', colorway: 'Ocean' }],
 	images: [
 		{ imageId: 'img-1', url: 'https://img.example/1.png' },
 		{ imageId: 'img-2', url: 'https://img.example/2.png' }
@@ -669,6 +672,12 @@ describe('keyboard builds page', () => {
 				/Fremen — Base/,
 				() => vi.mocked(keycapSetsApi.getKeycapSet),
 				{ id: 'set-1', brand: 'GMK', name: 'Fremen', kits: [{ kitId: 'base', name: 'Base' }] }
+			],
+			[
+				'artisan',
+				/Koi · Ocean/,
+				() => vi.mocked(artisansApi.getArtisan),
+				{ id: 'art-1', maker: 'Jelly Key', name: 'Koi' }
 			]
 		] as const)('keeps a %s closed when its response arrives late', async (_, name, api, item) => {
 			await renderPage();
@@ -771,6 +780,42 @@ describe('keyboard builds page', () => {
 				.click();
 
 			await expect.element(page.getByRole('dialog', { name: 'Base' })).toBeInTheDocument();
+		});
+
+		it('opens an artisan', async () => {
+			vi.mocked(artisansApi.getArtisan).mockResolvedValue({
+				id: 'art-1',
+				maker: 'Jelly Key',
+				name: 'Koi',
+				colorway: 'Ocean',
+				profile: 'SA',
+				available: false,
+				visibility: Visibility.Public
+			});
+			await renderPage();
+			await openCurrent();
+
+			await dialog()
+				.getByRole('button', { name: /Koi · Ocean/ })
+				.click();
+
+			const artisan = page.getByRole('dialog', { name: 'Koi' });
+			await expect.element(artisan).toBeInTheDocument();
+			await expect.element(artisan).toMatchTextContent('SA');
+			expect(artisansApi.getArtisan).toHaveBeenCalledWith({ userId: 'user-1', artisanId: 'art-1' });
+		});
+
+		it('says so when an artisan fails to load', async () => {
+			vi.mocked(artisansApi.getArtisan).mockRejectedValue(new Error('gone'));
+			await renderPage();
+			await openCurrent();
+
+			await dialog()
+				.getByRole('button', { name: /Koi · Ocean/ })
+				.click();
+
+			await expect.element(page.getByText('Could not load this artisan.')).toBeInTheDocument();
+			await expect.element(page.getByRole('dialog', { name: 'Artisan' })).toBeInTheDocument();
 		});
 
 		it('says so when a kit has since been deleted', async () => {

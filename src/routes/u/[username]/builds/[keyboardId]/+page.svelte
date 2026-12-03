@@ -5,6 +5,7 @@
 	import { replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type {
+		Artisan,
 		Build,
 		BuildInput,
 		ECPart,
@@ -15,6 +16,7 @@
 	} from '@roguekeyboards/mykeebs-api-client';
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import {
+		artisansApi,
 		buildsApi,
 		ecPartsApi,
 		keyboardsApi,
@@ -41,6 +43,7 @@
 	import SwitchDetails from '#lib/components/SwitchDetails.svelte';
 	import ECPartDetails from '#lib/components/ECPartDetails.svelte';
 	import KeycapKitDetails from '#lib/components/KeycapKitDetails.svelte';
+	import ArtisanDetails from '#lib/components/ArtisanDetails.svelte';
 
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
@@ -165,11 +168,17 @@
 	let kitDetailLoading = $state(false);
 	let kitViewerOpen = $state(false);
 
+	let artisanDetail = $state<Artisan | null>(null);
+	let artisanDetailError = $state<string | null>(null);
+	let artisanDetailLoading = $state(false);
+	let artisanViewerOpen = $state(false);
+
 	let detailToken = 0;
 	let keyboardDetailToken = 0;
 	let switchDetailToken = 0;
 	let ecPartDetailToken = 0;
 	let kitDetailToken = 0;
+	let artisanDetailToken = 0;
 
 	async function openBuild(buildId: string) {
 		const userId = userContext.userId;
@@ -398,6 +407,32 @@
 		kitViewerOpen = false;
 	}
 
+	async function openArtisanDetail(artisanId: string) {
+		const userId = userContext.userId;
+		if (!userId) return;
+
+		const token = ++artisanDetailToken;
+		artisanDetailError = null;
+		artisanDetailLoading = true;
+		artisanDetail = null;
+		try {
+			const artisan = await artisansApi.getArtisan({ userId, artisanId });
+			if (token === artisanDetailToken) artisanDetail = artisan;
+		} catch {
+			if (token === artisanDetailToken) artisanDetailError = 'Could not load this artisan.';
+		} finally {
+			if (token === artisanDetailToken) artisanDetailLoading = false;
+		}
+	}
+
+	function closeArtisanDetail() {
+		artisanDetailToken++;
+		artisanDetail = null;
+		artisanDetailError = null;
+		artisanDetailLoading = false;
+		artisanViewerOpen = false;
+	}
+
 	const anyNestedOpen = $derived(
 		keyboardDetailLoading ||
 			keyboardDetailError !== null ||
@@ -411,6 +446,9 @@
 			kitDetailLoading ||
 			kitDetailError !== null ||
 			kitDetail !== null ||
+			artisanDetailLoading ||
+			artisanDetailError !== null ||
+			artisanDetail !== null ||
 			galleryViewerOpen
 	);
 </script>
@@ -558,6 +596,7 @@
 			onSwitchClick={openSwitchDetail}
 			onECPartClick={openECPartDetail}
 			onKeycapKitClick={openKitDetail}
+			onArtisanClick={openArtisanDetail}
 			onImageClick={(index) => {
 				galleryIndex = index;
 				galleryViewerOpen = true;
@@ -752,5 +791,36 @@
 		src={kitDetail.image.url}
 		alt={kitDetail.name}
 		onClose={() => (kitViewerOpen = false)}
+	/>
+{/if}
+
+<Modal
+	open={artisanDetailLoading || artisanDetailError !== null || artisanDetail !== null}
+	label="Artisan"
+	onClose={closeArtisanDetail}
+	obscured={artisanViewerOpen}
+>
+	{#if artisanDetailLoading}
+		<p class="text-muted p-8 text-center text-lg" role="status">Loading&hellip;</p>
+	{:else if artisanDetailError}
+		<p class="p-8 text-center text-lg" role="alert" style="color: var(--danger)">
+			{artisanDetailError}
+		</p>
+	{:else if artisanDetail}
+		<ArtisanDetails
+			artisan={artisanDetail}
+			username={userContext.username}
+			onImageClick={() => (artisanViewerOpen = true)}
+			{showPrice}
+		/>
+	{/if}
+</Modal>
+
+{#if artisanDetail?.image?.url}
+	<ImageViewer
+		open={artisanViewerOpen}
+		src={artisanDetail.image.url}
+		alt={artisanDetail.name}
+		onClose={() => (artisanViewerOpen = false)}
 	/>
 {/if}

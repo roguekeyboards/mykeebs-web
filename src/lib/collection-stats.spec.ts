@@ -46,7 +46,14 @@ function set(purchase: Pick<KeycapSet, 'orderStatus' | 'totalCost' | 'currency'>
 }
 
 function artisan(purchase?: Artisan['purchase']): Artisan {
-	return { id: 'a', maker: 'Jelly Key', name: 'Koi', visibility: Visibility.Public, purchase };
+	return {
+		id: 'a',
+		maker: 'Jelly Key',
+		available: false,
+		name: 'Koi',
+		visibility: Visibility.Public,
+		purchase
+	};
 }
 
 function mat(purchase?: Deskmat['purchase']): Deskmat {

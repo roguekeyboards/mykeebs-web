@@ -113,6 +113,7 @@ const CASES = [
 			onKeyboardClick: noop,
 			onSwitchClick: noop,
 			onKeycapKitClick: noop,
+			onArtisanClick: noop,
 			onImageClick: noop,
 			showPrice: true
 		}

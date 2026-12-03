@@ -933,7 +933,13 @@ describe('keycap sets page image moderation', () => {
 	});
 
 	describe('artisans', () => {
-		const koi = { id: 'art-1', maker: 'Jelly Key', name: 'Koi', colorway: 'Ocean' };
+		const koi = {
+			id: 'art-1',
+			maker: 'Jelly Key',
+			available: false,
+			name: 'Koi',
+			colorway: 'Ocean'
+		};
 
 		it("lists the set's artisans, each linking to it", async () => {
 			vi.mocked(artisansApi.listArtisans).mockResolvedValue({ items: [koi] });

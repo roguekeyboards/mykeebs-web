@@ -7,7 +7,7 @@ import {
 	Visibility,
 	type Artisan
 } from '@roguekeyboards/mykeebs-api-client';
-import { artisansApi } from '#lib/api/client.js';
+import { artisansApi, buildsApi } from '#lib/api/client.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import { page as fakePage } from '#lib/components/test-support/fake-page.svelte.js';
 import ArtisansPage from './+page.svelte';
@@ -29,17 +29,28 @@ vi.mock('#lib/api/client.js', () => ({
 		setArtisanImage: vi.fn(),
 		deleteArtisanImage: vi.fn()
 	},
+	buildsApi: { getBuild: vi.fn() },
 	keycapSetsApi: { listKeycapSets: vi.fn(async () => ({ items: [] })) },
 	lookupsApi: { getLookup: vi.fn(async () => ({ values: [] })) }
 }));
 
 const api = vi.mocked(artisansApi);
 
+function conflict(blockingBuildIds?: string[]): ResponseError {
+	return new ResponseError(
+		new Response(JSON.stringify({ status: 409, blocking_build_ids: blockingBuildIds }), {
+			status: 409,
+			headers: { 'Content-Type': 'application/problem+json' }
+		})
+	);
+}
+
 const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 
 const koi: Artisan = {
 	id: 'art-1',
 	maker: 'Jelly Key',
+	available: false,
 	name: 'Koi',
 	colorway: 'Ocean',
 	profile: 'SA',
@@ -114,7 +125,10 @@ describe('artisans page', () => {
 
 	it('finds an artisan by its colorway', async () => {
 		api.listArtisans.mockResolvedValue({
-			items: [koi, { id: 'art-2', maker: 'Alpha', name: 'Ghost', colorway: 'Midnight' }]
+			items: [
+				koi,
+				{ id: 'art-2', maker: 'Alpha', available: false, name: 'Ghost', colorway: 'Midnight' }
+			]
 		});
 		fakePage.url = new URL('http://localhost/u/rogue.serenity/artisans?f=colorway:ocean');
 		await renderPage();
@@ -155,7 +169,12 @@ describe('artisans page', () => {
 		it('creates it, uploads the staged photo as WebP, and closes', async () => {
 			const fetchMock = vi.fn<typeof fetch>(async () => new Response(null, { status: 200 }));
 			vi.stubGlobal('fetch', fetchMock);
-			api.createArtisan.mockResolvedValue({ id: 'art-2', maker: 'Alpha', name: 'Ghost' });
+			api.createArtisan.mockResolvedValue({
+				id: 'art-2',
+				maker: 'Alpha',
+				available: false,
+				name: 'Ghost'
+			});
 			api.setArtisanImage.mockResolvedValue({ uploadUrl: 'https://bucket.example/a' } as never);
 			await renderPage();
 
@@ -184,8 +203,18 @@ describe('artisans page', () => {
 				'fetch',
 				vi.fn(async () => new Response(null, { status: 403 }))
 			);
-			api.createArtisan.mockResolvedValue({ id: 'art-2', maker: 'Alpha', name: 'Ghost' });
-			api.getArtisan.mockResolvedValue({ id: 'art-2', maker: 'Alpha', name: 'Ghost' });
+			api.createArtisan.mockResolvedValue({
+				id: 'art-2',
+				maker: 'Alpha',
+				available: false,
+				name: 'Ghost'
+			});
+			api.getArtisan.mockResolvedValue({
+				id: 'art-2',
+				maker: 'Alpha',
+				available: false,
+				name: 'Ghost'
+			});
 			api.setArtisanImage.mockResolvedValue({ uploadUrl: 'https://bucket.example/a' } as never);
 			await renderPage();
 
@@ -206,7 +235,12 @@ describe('artisans page', () => {
 		});
 
 		it('closes and says so when uploads are unavailable', async () => {
-			api.createArtisan.mockResolvedValue({ id: 'art-2', maker: 'Alpha', name: 'Ghost' });
+			api.createArtisan.mockResolvedValue({
+				id: 'art-2',
+				maker: 'Alpha',
+				available: false,
+				name: 'Ghost'
+			});
 			api.setArtisanImage.mockRejectedValue(
 				new ResponseError(
 					new Response(null, {
@@ -330,6 +364,43 @@ describe('artisans page', () => {
 
 			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 			expect(api.deleteArtisan).toHaveBeenCalledWith({ userId: 'user-1', artisanId: 'art-1' });
+		});
+
+		it('names the builds that still use it', async () => {
+			api.deleteArtisan.mockRejectedValue(conflict(['b-1']));
+			vi.mocked(buildsApi.getBuild).mockResolvedValue({
+				id: 'b-1',
+				keyboard: { id: 'kb-1', brand: 'Bowl', name: 'Manta' }
+			} as never);
+			await renderPage();
+			await openKoi();
+
+			await confirmDelete();
+
+			await expect
+				.element(
+					page
+						.getByRole('alert')
+						.filter({ hasText: 'Used in: Manta. Remove it from those builds first.' })
+				)
+				.toBeInTheDocument();
+			expect(buildsApi.getBuild).toHaveBeenCalledWith({ userId: 'user-1', buildId: 'b-1' });
+		});
+
+		it('says it is still used when mykeebs-api names no builds', async () => {
+			api.deleteArtisan.mockRejectedValue(conflict());
+			await renderPage();
+			await openKoi();
+
+			await confirmDelete();
+
+			await expect
+				.element(
+					page
+						.getByRole('alert')
+						.filter({ hasText: 'This artisan is still used by one or more builds.' })
+				)
+				.toBeInTheDocument();
 		});
 
 		it('says so when the delete fails', async () => {

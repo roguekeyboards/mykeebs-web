@@ -152,6 +152,12 @@ export const artisanFields: SearchField<Artisan>[] = [
 		tag: 'status',
 		description: 'Order status',
 		values: (artisan) => [artisan.purchase?.orderStatus]
+	},
+	{
+		tag: 'available',
+		description: 'Free for a new build: yes or no',
+		values: (artisan) => [artisan.available ? 'yes' : 'no'],
+		matches: (artisan, value) => yesOrNo(value) === artisan.available
 	}
 ];
 
@@ -183,5 +189,11 @@ export const buildFields: SearchField<KeyboardBuildGroup>[] = [
 		description: 'Keycap sets on any build of the keyboard',
 		values: (group) =>
 			group.builds.flatMap((build) => build.keycapSets?.map((set) => set.name) ?? [])
+	},
+	{
+		tag: 'artisan',
+		description: 'Artisans on any build of the keyboard',
+		values: (group) =>
+			group.builds.flatMap((build) => build.artisans?.map((artisan) => artisan.name) ?? [])
 	}
 ];
