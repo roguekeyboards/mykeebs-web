@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.2](https://github.com/roguekeyboards/mykeebs-web/compare/v0.15.1...v0.15.2) (2026-12-03)
+
+
+### Bug Fixes
+
+* keep orders section titles on one line on phones ([#319](https://github.com/roguekeyboards/mykeebs-web/issues/319)) ([268388f](https://github.com/roguekeyboards/mykeebs-web/commit/268388ff108e42edac75f7eafd79743025d87d94))
+
 ## [0.15.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.15.0...v0.15.1) (2026-12-02)
 
 
