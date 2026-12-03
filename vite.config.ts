@@ -4,8 +4,8 @@ import { defineConfig } from 'vitest/config';
 import { playwright } from '@vitest/browser-playwright';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
-import { brandIconsPlugin } from './src/lib/brand-icons';
-import { cspDirectives } from './src/lib/csp';
+import { brandIconsPlugin } from './src/lib/brand-icons.ts';
+import { cspDirectives } from './src/lib/csp.ts';
 
 export default defineConfig(({ mode }) => {
 	// SvelteKit's post-build analysis reloads this config with process.env.MODE, not --mode.
