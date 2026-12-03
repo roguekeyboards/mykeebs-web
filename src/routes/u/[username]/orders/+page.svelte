@@ -139,7 +139,7 @@
 					class="flex flex-wrap items-baseline justify-between gap-2 border-b pb-2"
 					style="border-color: var(--border)"
 				>
-					<div class="flex items-baseline gap-3">
+					<div class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
 						<h3
 							id="orders-{section.key}"
 							class="heading-lg text-xl"
