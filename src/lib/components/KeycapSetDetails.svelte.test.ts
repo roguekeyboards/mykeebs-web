@@ -120,6 +120,7 @@ describe('KeycapSetDetails.svelte image moderation', () => {
 		const koi: Artisan = {
 			id: 'art 1',
 			maker: 'Jelly Key',
+			available: false,
 			name: 'Koi',
 			colorway: 'Ocean',
 			image: { url: PIXEL }

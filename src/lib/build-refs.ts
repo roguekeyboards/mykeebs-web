@@ -6,6 +6,7 @@ export type StaleBuildRefs = {
 	switchIds: Set<string>;
 	ecPartIds: Set<string>;
 	kitKeys: Set<string>;
+	artisanIds: Set<string>;
 };
 
 export const STALE_REFS_MESSAGE =
@@ -21,6 +22,7 @@ export function kitKey(keycapSetId: string, kitId: string): string {
 const SWITCH_FIELD = /^switches\[(\d+)\]\.switch$/;
 const EC_PART_FIELD = /^ec_parts\[(\d+)\]\.ec_part$/;
 const KIT_FIELD = /^keycap_kits\[(\d+)\]\.(?:kit|keycap_set)$/;
+const ARTISAN_FIELD = /^artisans\[(\d+)\]$/;
 
 function entryAt<T>(pattern: RegExp, name: string, entries: T[] | undefined): T | undefined {
 	const index = pattern.exec(name)?.[1];
@@ -35,8 +37,10 @@ export function staleBuildRefs(
 		keyboardId: null,
 		switchIds: new Set(),
 		ecPartIds: new Set(),
-		kitKeys: new Set()
+		kitKeys: new Set(),
+		artisanIds: new Set()
 	};
+	const artisans = input.artisans ? [...input.artisans] : undefined;
 	for (const { name } of invalidParams) {
 		if (name === 'keyboard') {
 			refs.keyboardId = input.keyboard;
@@ -48,8 +52,14 @@ export function staleBuildRefs(
 		if (part) refs.ecPartIds.add(part.ecPart);
 		const kit = entryAt(KIT_FIELD, name, input.keycapKits);
 		if (kit) refs.kitKeys.add(kitKey(kit.keycapSet, kit.kit));
+		const artisan = entryAt(ARTISAN_FIELD, name, artisans);
+		if (artisan) refs.artisanIds.add(artisan);
 	}
-	return refs.keyboardId || refs.switchIds.size || refs.ecPartIds.size || refs.kitKeys.size
+	return refs.keyboardId ||
+		refs.switchIds.size ||
+		refs.ecPartIds.size ||
+		refs.kitKeys.size ||
+		refs.artisanIds.size
 		? refs
 		: null;
 }

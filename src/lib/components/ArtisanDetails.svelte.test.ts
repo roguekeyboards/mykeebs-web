@@ -9,6 +9,7 @@ const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAA
 const koi: Artisan = {
 	id: 'a-1',
 	maker: 'Jelly Key',
+	available: false,
 	name: 'Koi',
 	colorway: 'Ocean',
 	size: '1U',
@@ -63,7 +64,7 @@ describe('ArtisanDetails.svelte', () => {
 	});
 
 	it('leaves out what was never set', async () => {
-		await renderDetails({ id: 'a-2', maker: 'Alpha', name: 'Ghost' });
+		await renderDetails({ id: 'a-2', maker: 'Alpha', available: false, name: 'Ghost' });
 
 		await expect.element(page.getByRole('heading', { name: 'Ghost' })).toBeInTheDocument();
 		await expect.element(page.getByRole('link')).not.toBeInTheDocument();

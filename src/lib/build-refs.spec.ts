@@ -19,7 +19,8 @@ const input: BuildInput = {
 		{ keycapSet: 'set-1', kit: 'base' },
 		{ keycapSet: 'set-1', kit: 'novelties' },
 		{ keycapSet: 'set-2', kit: 'base' }
-	]
+	],
+	artisans: new Set(['art-a', 'art-b'])
 };
 
 function problem(status: number, body: unknown): ResponseError {
@@ -43,8 +44,15 @@ describe('staleBuildRefs', () => {
 			keyboardId: null,
 			switchIds: new Set(['sw-b']),
 			ecPartIds: new Set(),
-			kitKeys: new Set([kitKey('set-1', 'novelties'), kitKey('set-2', 'base')])
+			kitKeys: new Set([kitKey('set-1', 'novelties'), kitKey('set-2', 'base')]),
+			artisanIds: new Set()
 		});
+	});
+
+	it('flags stale artisans by the order they were sent in', () => {
+		expect(staleBuildRefs(input, [{ name: 'artisans[1]' }])?.artisanIds).toEqual(
+			new Set(['art-b'])
+		);
 	});
 
 	it("flags an EC build's stale parts", () => {
@@ -73,7 +81,9 @@ describe('staleBuildRefs', () => {
 				{ name: 'notes' },
 				{ name: 'switches[9].switch' },
 				{ name: 'ec_parts[0].ec_part' },
-				{ name: 'keycap_kits[9].kit' }
+				{ name: 'keycap_kits[9].kit' },
+				{ name: 'artisans[9]' },
+				{ name: 'artisans' }
 			])
 		).toBeNull();
 	});

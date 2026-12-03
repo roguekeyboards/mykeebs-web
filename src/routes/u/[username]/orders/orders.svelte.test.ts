@@ -89,6 +89,7 @@ beforeEach(() => {
 			{
 				id: 'art-1',
 				maker: 'Jelly Key',
+				available: false,
 				name: 'Koi',
 				colorway: 'Ocean',
 				purchase: { orderStatus: 'Shipped', price: 90, currency: 'USD' }

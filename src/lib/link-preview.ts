@@ -46,7 +46,8 @@ const SECTIONS: Record<string, Section> = {
 			const parts = [
 				...(build.switches ?? []).map(({ _switch }) => `${_switch.brand} ${_switch.name}`),
 				...(build.ecParts ?? []).map(({ ecPart }) => `${ecPart.brand} ${ecPart.name}`),
-				...(build.keycapSets ?? []).map((set) => `${set.brand} ${set.name}`)
+				...(build.keycapSets ?? []).map((set) => `${set.brand} ${set.name}`),
+				...(build.artisans ?? []).map((artisan) => `${artisan.maker} ${artisan.name}`)
 			];
 			const built = formatDate(build.buildDate);
 			if (built) parts.push(`Built ${built}`);

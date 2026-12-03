@@ -6,6 +6,7 @@
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import type {
+		Artisan,
 		Build,
 		BuildInput,
 		BuildECPartEntry,
@@ -22,6 +23,7 @@
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import VisibilityPicker from './VisibilityPicker.svelte';
 	import {
+		artisansApi,
 		ecPartsApi,
 		lookupsApi,
 		keyboardsApi,
@@ -31,6 +33,7 @@
 	import { ecPartTypeLabel } from '#lib/ec-parts.js';
 	import { primaryKitImageUrl } from '#lib/keycap-set.js';
 	import { kitKey, type StaleBuildRefs } from '#lib/build-refs.js';
+	import { fetchAllPages } from '#lib/pagination.js';
 	import { pcbLabel, plateLabel } from '#lib/keyboard-parts.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import ItemPicker, { type ItemPickerCache } from '#lib/components/ItemPicker.svelte';
@@ -69,6 +72,7 @@
 	const switchPickerCache: ItemPickerCache<Switch> = { items: null };
 	const ecPartPickerCache: ItemPickerCache<ECPart> = { items: null };
 	const keycapSetPickerCache: ItemPickerCache<KeycapSet> = { items: null };
+	const artisanPickerCache: ItemPickerCache<Artisan> = { items: null };
 
 	// A stale-reference rejection means the cached picker lists are stale too.
 	$effect(() => {
@@ -77,6 +81,7 @@
 		switchPickerCache.items = null;
 		ecPartPickerCache.items = null;
 		keycapSetPickerCache.items = null;
+		artisanPickerCache.items = null;
 	});
 
 	type ChosenKeyboard = { id: string; brand: string; name: string; imageUrl?: string };
@@ -359,9 +364,78 @@
 				}))
 			];
 		}
+		addArtisans((kitPickerArtisans ?? []).filter((artisan) => checkedArtisanIds.has(artisan.id)));
 		kitPickerSet = null;
 		refocusKeycapKitTrigger.value = true;
 	}
+
+	type ArtisanEntryDisplay = { id: string; name: string; byline: string; imageUrl?: string };
+	const artisanByline = (artisan: { maker: string; colorway?: string }) =>
+		[artisan.maker, artisan.colorway].filter(Boolean).join(' · ');
+	let artisanEntries = $state<ArtisanEntryDisplay[]>(
+		(seed?.artisans ?? []).map((artisan) => ({
+			id: artisan.id,
+			name: artisan.name,
+			byline: artisanByline(artisan),
+			imageUrl: artisan.imageUrl
+		}))
+	);
+	let artisanPickerOpen = $state(false);
+	const refocusArtisanTrigger = { value: false };
+
+	function addArtisans(artisans: Artisan[]) {
+		const toAdd = artisans.filter((artisan) => !artisanEntries.some((e) => e.id === artisan.id));
+		if (toAdd.length === 0) return;
+		artisanEntries = [
+			...artisanEntries,
+			...toAdd.map((artisan) => ({
+				id: artisan.id,
+				name: artisan.name,
+				byline: artisanByline(artisan),
+				imageUrl: artisan.image?.url
+			}))
+		];
+	}
+
+	function pickArtisan(artisan: Artisan) {
+		addArtisans([artisan]);
+		closeArtisanPicker();
+	}
+
+	function closeArtisanPicker() {
+		artisanPickerOpen = false;
+		refocusArtisanTrigger.value = true;
+	}
+
+	function removeArtisan(id: string) {
+		artisanEntries = artisanEntries.filter((e) => e.id !== id);
+		// See removeCounted.
+		refocusArtisanTrigger.value = true;
+	}
+
+	let kitPickerArtisans = $state<Artisan[] | null>(null);
+	let kitPickerArtisansFailed = $state(false);
+	const checkedArtisanIds = new SvelteSet<string>();
+	let kitPickerArtisansToken = 0;
+
+	$effect(() => {
+		const set = kitPickerSet;
+		const token = ++kitPickerArtisansToken;
+		checkedArtisanIds.clear();
+		kitPickerArtisans = null;
+		kitPickerArtisansFailed = false;
+		if (!set) return;
+		const userId = userContext.userId;
+		fetchAllPages((request) =>
+			artisansApi.listArtisans({ userId, keycapSetId: set.id, ...request })
+		)
+			.then((artisans) => {
+				if (token === kitPickerArtisansToken) kitPickerArtisans = artisans;
+			})
+			.catch(() => {
+				if (token === kitPickerArtisansToken) kitPickerArtisansFailed = true;
+			});
+	});
 
 	function removeKeycapKit(keycapSetId: string, kitId: string) {
 		keycapKitEntries = keycapKitEntries.filter(
@@ -464,6 +538,9 @@
 	const initialKeycapKitIds = untrack(() =>
 		keycapKitEntries.map((e) => `${e.keycapSetId}:${e.kitId}`).sort()
 	);
+	const artisanIdsKey = (entries: ArtisanEntryDisplay[]) =>
+		JSON.stringify(entries.map((e) => e.id).sort());
+	const initialArtisanIds = untrack(() => artisanIdsKey(artisanEntries));
 
 	export function isDirty(): boolean {
 		return (
@@ -484,7 +561,8 @@
 			countKeys(switchEntries) !== initialSwitchKeys ||
 			countKeys(ecPartEntries) !== initialECPartKeys ||
 			JSON.stringify(keycapKitEntries.map((e) => `${e.keycapSetId}:${e.kitId}`).sort()) !==
-				JSON.stringify(initialKeycapKitIds)
+				JSON.stringify(initialKeycapKitIds) ||
+			artisanIdsKey(artisanEntries) !== initialArtisanIds
 		);
 	}
 
@@ -554,6 +632,7 @@
 			switches: switches.length > 0 ? switches : undefined,
 			ecParts: ecParts.length > 0 ? ecParts : undefined,
 			keycapKits: keycapKits.length > 0 ? keycapKits : undefined,
+			artisans: artisanEntries.length > 0 ? new Set(artisanEntries.map((e) => e.id)) : undefined,
 			buildDate: buildDate.trim() ? new Date(buildDate.trim()) : undefined,
 			notes: notes.trim() || undefined,
 			visibility
@@ -851,6 +930,14 @@
 		{@render countedSection('switch', 'Switches', staleRefs?.switchIds)}
 	{/if}
 
+	{#snippet artisanAvailableBadge(artisan: Artisan)}
+		{#if artisanEntries.some((e) => e.id === artisan.id)}
+			<span class="text-faint shrink-0 text-xs">Added</span>
+		{:else if artisan.available}
+			<span class="text-faint shrink-0 font-mono text-xs uppercase">Available</span>
+		{/if}
+	{/snippet}
+
 	{#snippet switchModdedBadge(sw: Switch)}
 		{#if isModded(sw.mods)}
 			<ModdedIcon summary={modsSummary(sw.mods)} />
@@ -1047,11 +1134,66 @@
 				{:else}
 					<p class="text-muted text-sm">This set has no kits.</p>
 				{/if}
+				{#if kitPickerArtisansFailed}
+					<p class="text-xs" role="alert" style="color: var(--danger)">
+						Could not load this set's artisans.
+					</p>
+				{:else if kitPickerArtisans && kitPickerArtisans.length > 0}
+					<p class="text-muted text-sm">Artisans that go with "{set.name}":</p>
+					<ul class="flex flex-col gap-2">
+						{#each kitPickerArtisans as artisan (artisan.id)}
+							{@const alreadyAdded = artisanEntries.some((e) => e.id === artisan.id)}
+							<li>
+								<label
+									class="kc-picker-row flex w-full items-center gap-3 rounded border p-2 {alreadyAdded
+										? 'opacity-50'
+										: ''}"
+									style="border-color: var(--border)"
+								>
+									<input
+										name="artisans"
+										value={artisan.id}
+										type="checkbox"
+										class="field-checkbox"
+										disabled={alreadyAdded}
+										checked={alreadyAdded || checkedArtisanIds.has(artisan.id)}
+										onchange={(event) => {
+											if (event.currentTarget.checked) checkedArtisanIds.add(artisan.id);
+											else checkedArtisanIds.delete(artisan.id);
+										}}
+									/>
+									{#if artisan.image?.url}
+										<img
+											src={artisan.image.url}
+											alt=""
+											class="kc-thumb h-8 w-8 shrink-0 object-contain"
+											loading="lazy"
+											decoding="async"
+										/>
+									{/if}
+									<span class="min-w-0">
+										<span class="block truncate text-sm" title={artisan.name}>{artisan.name}</span>
+										<span class="text-muted block truncate text-xs" title={artisanByline(artisan)}>
+											{artisanByline(artisan)}
+										</span>
+									</span>
+									{#if alreadyAdded}
+										<span class="text-faint ml-auto shrink-0 text-xs">Added</span>
+									{:else if artisan.available}
+										<span class="text-faint ml-auto shrink-0 font-mono text-xs uppercase">
+											Available
+										</span>
+									{/if}
+								</label>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 				<div class="flex gap-2">
 					<button
 						type="button"
 						class="btn btn-accent"
-						disabled={checkedKitIds.size === 0}
+						disabled={checkedKitIds.size === 0 && checkedArtisanIds.size === 0}
 						onclick={addSelectedKeycapKits}
 					>
 						Add selected
@@ -1102,6 +1244,71 @@
 				onclick={() => (keycapSetPickerOpen = true)}
 			>
 				+ Add keycap kit
+			</button>
+		{/if}
+	</div>
+
+	<div class="flex flex-col gap-1.5">
+		<span class="field-label">Artisans</span>
+		{#if artisanEntries.length > 0}
+			<ul class="flex flex-col gap-2">
+				{#each artisanEntries as entry (entry.id)}
+					{@const stale = staleRefs?.artisanIds.has(entry.id)}
+					<li
+						class="kc-card flex items-center gap-3 p-2"
+						style:border-color={stale ? 'var(--danger)' : undefined}
+					>
+						{#if entry.imageUrl}
+							<img
+								src={entry.imageUrl}
+								alt=""
+								class="kc-thumb h-8 w-8 shrink-0 object-contain"
+								loading="lazy"
+								decoding="async"
+							/>
+						{/if}
+						<div class="min-w-0 flex-1">
+							<p class="truncate text-sm" title={entry.name}>{entry.name}</p>
+							<p class="text-muted truncate text-xs" title={entry.byline}>{entry.byline}</p>
+							{#if stale}
+								{@render staleNote()}
+							{/if}
+						</div>
+						<button
+							type="button"
+							class="btn-icon h-7 w-7 text-xs"
+							aria-label="Remove {entry.name}, {entry.byline}"
+							onclick={() => removeArtisan(entry.id)}
+						>
+							<X class="h-3.5 w-3.5" />
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if artisanPickerOpen}
+			<ItemPicker
+				userId={userContext.userId}
+				fetchPage={(userId, request) => artisansApi.listArtisans({ userId, ...request })}
+				itemKey={(artisan) => artisan.id}
+				getLabel={(artisan) => artisan.name}
+				getSublabel={(artisan) => [artisan.maker, artisan.colorway].filter(Boolean).join(' · ')}
+				getImageUrl={(artisan) => artisan.image?.url}
+				labelBadge={artisanAvailableBadge}
+				placeholder="Search artisans…"
+				cache={artisanPickerCache}
+				onPick={pickArtisan}
+				onCancel={closeArtisanPicker}
+			/>
+			<button type="button" class="btn self-start" onclick={closeArtisanPicker}>Done</button>
+		{:else}
+			<button
+				type="button"
+				class="btn self-start"
+				use:focusOnMount={refocusArtisanTrigger}
+				onclick={() => (artisanPickerOpen = true)}
+			>
+				+ Add artisan
 			</button>
 		{/if}
 	</div>

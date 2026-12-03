@@ -5,7 +5,9 @@
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { Artisan, ArtisanInput } from '@roguekeyboards/mykeebs-api-client';
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
-	import { artisansApi } from '#lib/api/client.js';
+	import { artisansApi, buildsApi } from '#lib/api/client.js';
+	import DeleteBlocked from '#lib/components/DeleteBlocked.svelte';
+	import { deleteFailure } from '#lib/delete-blocked.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImage } from '#lib/stale-images.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
@@ -45,6 +47,7 @@
 	let deleting = $state(false);
 	let deleteError = $state<string | null>(null);
 	let confirmingDelete = $state(false);
+	let blockingBuilds = $state<string[] | null>(null);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
 	const staleImages = staleImageRefetcher(
@@ -83,6 +86,7 @@
 		photoNotice = null;
 		deleteError = null;
 		confirmingDelete = false;
+		blockingBuilds = null;
 	}
 
 	async function handleCreate(input: ArtisanInput, stagedImage?: File) {
@@ -192,8 +196,17 @@
 			await artisansApi.deleteArtisan({ userId, artisanId });
 			await grid?.refresh();
 			closeModal();
-		} catch {
-			deleteError = 'Could not delete this artisan.';
+		} catch (err) {
+			const failure = await deleteFailure(
+				err,
+				(buildId) => buildsApi.getBuild({ userId, buildId }),
+				{
+					stillUsed: 'This artisan is still used by one or more builds.',
+					failed: 'Could not delete this artisan.'
+				}
+			);
+			if ('blockingBuilds' in failure) blockingBuilds = failure.blockingBuilds;
+			else deleteError = failure.error;
 		} finally {
 			deleting = false;
 		}
@@ -313,7 +326,9 @@
 				style="border-color: var(--border)"
 			>
 				<button type="button" class="btn" onclick={() => openEdit(artisan)}>Edit</button>
-				{#if confirmingDelete}
+				{#if blockingBuilds}
+					<DeleteBlocked builds={blockingBuilds} onCancel={() => (blockingBuilds = null)} />
+				{:else if confirmingDelete}
 					<span class="text-sm">Delete "{artisan.name}"?</span>
 					<button
 						type="button"
