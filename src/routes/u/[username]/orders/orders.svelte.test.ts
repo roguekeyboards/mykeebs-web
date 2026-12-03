@@ -2,6 +2,7 @@ import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import {
+	artisansApi,
 	deskmatsApi,
 	ecPartsApi,
 	keyboardsApi,
@@ -19,6 +20,7 @@ vi.mock('#lib/api/client.js', () => ({
 	keycapSetsApi: { listKeycapSets: vi.fn() },
 	switchesApi: { listSwitches: vi.fn() },
 	ecPartsApi: { listECParts: vi.fn() },
+	artisansApi: { listArtisans: vi.fn() },
 	deskmatsApi: { listDeskmats: vi.fn() }
 }));
 
@@ -82,6 +84,17 @@ beforeEach(() => {
 		]
 	});
 	vi.mocked(ecPartsApi.listECParts).mockResolvedValue({ items: [] });
+	vi.mocked(artisansApi.listArtisans).mockResolvedValue({
+		items: [
+			{
+				id: 'art-1',
+				maker: 'Jelly Key',
+				name: 'Koi',
+				colorway: 'Ocean',
+				purchase: { orderStatus: 'Shipped', price: 90, currency: 'USD' }
+			}
+		]
+	});
 	vi.mocked(deskmatsApi.listDeskmats).mockResolvedValue({
 		items: [
 			{
@@ -119,13 +132,16 @@ describe('orders page', () => {
 		await expect
 			.element(section(thisQuarter.label).getByRole('link', { name: /Kono Botanical Deskpad/ }))
 			.toHaveAttribute('href', '/u/rogue.serenity/deskmats?open=mat-1');
+		await expect
+			.element(section('No estimate').getByRole('link', { name: /Jelly Key Koi/ }))
+			.toHaveAttribute('href', '/u/rogue.serenity/artisans?open=art-1');
 		await expect.element(page.getByText('Agar')).not.toBeInTheDocument();
 	});
 
 	it('counts and totals the orders', async () => {
 		await render(WithUserContext, { component: OrdersPage });
 
-		await expect.element(page.getByText('$800.00')).toBeInTheDocument();
+		await expect.element(page.getByText('$890.00')).toBeInTheDocument();
 		await expect
 			.element(section(nextQuarter.label).getByText('1 order · $600.00'))
 			.toBeInTheDocument();
@@ -144,6 +160,7 @@ describe('orders page', () => {
 		vi.mocked(keyboardsApi.listKeyboards).mockResolvedValue({ items: [] });
 		vi.mocked(keycapSetsApi.listKeycapSets).mockResolvedValue({ items: [] });
 		vi.mocked(switchesApi.listSwitches).mockResolvedValue({ items: [] });
+		vi.mocked(artisansApi.listArtisans).mockResolvedValue({ items: [] });
 		vi.mocked(deskmatsApi.listDeskmats).mockResolvedValue({ items: [] });
 
 		await render(WithUserContext, { component: OrdersPage });

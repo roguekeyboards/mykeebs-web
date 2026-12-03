@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import {
+	artisansApi,
 	buildsApi,
 	deskmatsApi,
 	ecPartsApi,
@@ -14,6 +15,7 @@ import KeyboardsPage from './keyboards/+page.svelte';
 import SwitchesPage from './switches/+page.svelte';
 import ECPartsPage from './ec-parts/+page.svelte';
 import KeycapSetsPage from './keycap-sets/+page.svelte';
+import ArtisansPage from './artisans/+page.svelte';
 import DeskmatsPage from './deskmats/+page.svelte';
 import BuildsPage from './builds/+page.svelte';
 import KeyboardBuildsPage from './builds/[keyboardId]/+page.svelte';
@@ -38,6 +40,7 @@ vi.mock('#lib/api/client.js', () => {
 		switchesApi: { listSwitches: empty() },
 		ecPartsApi: { listECParts: empty() },
 		keycapSetsApi: { listKeycapSets: empty() },
+		artisansApi: { listArtisans: empty() },
 		deskmatsApi: { listDeskmats: empty() },
 		buildsApi: { listBuilds: empty() },
 		lookupsApi: { getLookup: async () => ({ values: [] }) }
@@ -49,6 +52,7 @@ const lists = [
 	switchesApi.listSwitches,
 	ecPartsApi.listECParts,
 	keycapSetsApi.listKeycapSets,
+	artisansApi.listArtisans,
 	deskmatsApi.listDeskmats,
 	buildsApi.listBuilds
 ].map((list) => vi.mocked(list));
@@ -59,11 +63,12 @@ beforeEach(() => {
 
 describe('collection page size', () => {
 	it.each([
-		['the overview', OverviewPage, 6],
+		['the overview', OverviewPage, 7],
 		['keyboards', KeyboardsPage, 1],
 		['switches', SwitchesPage, 1],
 		['EC parts', ECPartsPage, 1],
 		['keycap sets', KeycapSetsPage, 1],
+		['artisans', ArtisansPage, 1],
 		['deskmats', DeskmatsPage, 1],
 		['builds', BuildsPage, 1],
 		["a keyboard's builds", KeyboardBuildsPage, 1]

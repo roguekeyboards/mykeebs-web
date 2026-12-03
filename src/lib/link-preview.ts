@@ -1,5 +1,6 @@
 import {
 	ImageStatus,
+	type ArtisansApi,
 	type BuildsApi,
 	type DeskmatsApi,
 	type EcPartsApi,
@@ -22,6 +23,7 @@ export type PreviewApis = {
 	switches: Pick<SwitchesApi, 'getSwitch'>;
 	ecParts: Pick<EcPartsApi, 'getECPart'>;
 	keycapSets: Pick<KeycapSetsApi, 'getKeycapSet'>;
+	artisans: Pick<ArtisansApi, 'getArtisan'>;
 	deskmats: Pick<DeskmatsApi, 'getDeskmat'>;
 };
 
@@ -82,6 +84,18 @@ const SECTIONS: Record<string, Section> = {
 			named(await apis.keycapSets.getKeycapSet({ userId, keycapSetId }, init), (set) =>
 				shown(set.kits?.find((kit) => kit.kitId === set.primaryKitId)?.image)
 			)
+	},
+	artisans: {
+		label: 'Artisans',
+		kind: 'Artisan',
+		get: async (apis, userId, artisanId, init) => {
+			const artisan = await apis.artisans.getArtisan({ userId, artisanId }, init);
+			return {
+				title: `${artisan.maker} ${artisan.name}`,
+				notes: artisan.notes,
+				image: shown(artisan.image)
+			};
+		}
 	},
 	deskmats: {
 		label: 'Deskmats',

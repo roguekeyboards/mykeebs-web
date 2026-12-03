@@ -1,4 +1,5 @@
 import {
+	ArtisansApi,
 	BuildsApi,
 	Configuration,
 	DeskmatsApi,
@@ -29,6 +30,7 @@ export function previewApis(basePath: string): PreviewApis {
 		switches: new SwitchesApi(configuration),
 		ecParts: new EcPartsApi(configuration),
 		keycapSets: new KeycapSetsApi(configuration),
+		artisans: new ArtisansApi(configuration),
 		deskmats: new DeskmatsApi(configuration)
 	};
 }

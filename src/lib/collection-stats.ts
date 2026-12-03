@@ -1,4 +1,5 @@
 import type {
+	Artisan,
 	Build,
 	Deskmat,
 	ECPart,
@@ -15,6 +16,7 @@ export type CollectionStats = {
 	switches: Entry[];
 	ecParts: Entry[];
 	keycapSets: Entry[];
+	artisans: Entry[];
 	deskmats: Entry[];
 	builds: number;
 	buildsTotalCost: number;
@@ -26,6 +28,7 @@ export type Tally = {
 	switches: number;
 	ecParts: number;
 	keycapSets: number;
+	artisans: number;
 	deskmats: number;
 	builds: number;
 };
@@ -35,10 +38,15 @@ export function collectionStats(lists: {
 	switches: Switch[];
 	ecParts: ECPart[];
 	keycapSets: KeycapSet[];
+	artisans: Artisan[];
 	deskmats: Deskmat[];
 	builds: Build[];
 }): CollectionStats {
-	const { keyboards, switches, ecParts, keycapSets, deskmats, builds } = lists;
+	const { keyboards, switches, ecParts, keycapSets, artisans, deskmats, builds } = lists;
+	const single = (purchase: { orderStatus?: string; price?: number } | undefined): Entry => ({
+		status: purchase?.orderStatus ?? '',
+		price: purchase?.orderStatus === 'Cancelled' ? undefined : purchase?.price
+	});
 	return {
 		keyboards: keyboards.map((k) => ({
 			status: k.purchase?.orderStatus ?? '',
@@ -47,10 +55,8 @@ export function collectionStats(lists: {
 		switches: switches.map((s) => ({ status: s.orderStatus ?? '', price: s.totalCost })),
 		ecParts: ecParts.map((p) => ({ status: p.orderStatus ?? '', price: p.totalCost })),
 		keycapSets: keycapSets.map((k) => ({ status: k.orderStatus ?? '', price: k.totalCost })),
-		deskmats: deskmats.map((d) => ({
-			status: d.purchase?.orderStatus ?? '',
-			price: d.purchase?.orderStatus === 'Cancelled' ? undefined : d.purchase?.price
-		})),
+		artisans: artisans.map((a) => single(a.purchase)),
+		deskmats: deskmats.map((d) => single(d.purchase)),
 		builds: builds.length,
 		buildsTotalCost: builds.reduce((sum, b) => sum + (b.totalCost ?? 0), 0),
 		// Undefined when mykeebs-api withheld every price, which hides the totals
@@ -60,7 +66,7 @@ export function collectionStats(lists: {
 			...switches,
 			...ecParts,
 			...keycapSets,
-			...deskmats.map((d) => ({ currency: d.purchase?.currency })),
+			...[...artisans, ...deskmats].map((item) => ({ currency: item.purchase?.currency })),
 			...builds
 		]
 			.map((i) => i.currency)
@@ -83,6 +89,7 @@ export function countsFor(stats: CollectionStats, filter: StatusFilter): Tally {
 		switches: matching(stats.switches, filter).length,
 		ecParts: matching(stats.ecParts, filter).length,
 		keycapSets: matching(stats.keycapSets, filter).length,
+		artisans: matching(stats.artisans, filter).length,
 		deskmats: matching(stats.deskmats, filter).length,
 		builds: filter === 'all' ? stats.builds : 0
 	};
@@ -94,6 +101,7 @@ export function totalsFor(stats: CollectionStats, filter: StatusFilter): Tally {
 		switches: sum(matching(stats.switches, filter)),
 		ecParts: sum(matching(stats.ecParts, filter)),
 		keycapSets: sum(matching(stats.keycapSets, filter)),
+		artisans: sum(matching(stats.artisans, filter)),
 		deskmats: sum(matching(stats.deskmats, filter)),
 		builds: filter === 'all' ? stats.buildsTotalCost : 0
 	};

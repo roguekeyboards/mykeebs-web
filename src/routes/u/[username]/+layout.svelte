@@ -98,6 +98,10 @@
 						label: 'Keycap Sets'
 					},
 					{
+						href: resolve('/u/[username]/artisans', { username: view.profile.username }),
+						label: 'Artisans'
+					},
+					{
 						href: resolve('/u/[username]/deskmats', { username: view.profile.username }),
 						label: 'Deskmats'
 					},
@@ -128,6 +132,7 @@
 			{ route: '/u/[username]/switches', username, label: 'Switches' },
 			{ route: '/u/[username]/ec-parts', username, label: 'EC Parts' },
 			{ route: '/u/[username]/keycap-sets', username, label: 'Keycap Sets' },
+			{ route: '/u/[username]/artisans', username, label: 'Artisans' },
 			{ route: '/u/[username]/deskmats', username, label: 'Deskmats' },
 			{ route: '/u/[username]/builds', username, label: 'Builds' },
 			...(isOwnProfile

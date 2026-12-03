@@ -1,4 +1,5 @@
 import type {
+	Artisan,
 	BulkPurchase,
 	Deskmat,
 	ECPart,
@@ -11,7 +12,7 @@ import { awaitingDelivery, quarterEndOf, quarterLabel } from '#lib/estimated-del
 import { toDateInput } from '#lib/format.js';
 
 export type OrderKind =
-	'keyboard' | 'plate' | 'pcb' | 'keycaps' | 'switches' | 'ec-parts' | 'deskmat';
+	'keyboard' | 'plate' | 'pcb' | 'keycaps' | 'switches' | 'ec-parts' | 'artisan' | 'deskmat';
 
 export type Order = {
 	key: string;
@@ -41,6 +42,7 @@ export const ORDER_KIND_LABELS: Record<OrderKind, string> = {
 	keycaps: 'Keycaps',
 	switches: 'Switches',
 	'ec-parts': 'EC parts',
+	artisan: 'Artisan',
 	deskmat: 'Deskmat'
 };
 
@@ -52,6 +54,7 @@ export function ordersAwaitingDelivery(lists: {
 	keycapSets: KeycapSet[];
 	switches: Switch[];
 	ecParts: ECPart[];
+	artisans: Artisan[];
 	deskmats: Deskmat[];
 }): Order[] {
 	const orders: Order[] = [];
@@ -152,6 +155,20 @@ export function ordersAwaitingDelivery(lists: {
 				`ec-part-${part.id}-${i}`
 			);
 		});
+	}
+
+	for (const artisan of lists.artisans) {
+		if (!artisan.purchase) continue;
+		add(
+			{
+				kind: 'artisan',
+				itemId: artisan.id,
+				name: `${artisan.maker} ${artisan.name}`,
+				detail: artisan.colorway,
+				purchase: artisan.purchase
+			},
+			`artisan-${artisan.id}`
+		);
 	}
 
 	for (const mat of lists.deskmats) {

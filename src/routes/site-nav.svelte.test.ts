@@ -45,7 +45,16 @@ async function expectCurrent(navName: string, expected: string[], all: string[])
 	}
 }
 
-const TABS = ['Overview', 'Keyboards', 'Switches', 'EC Parts', 'Keycap Sets', 'Deskmats', 'Builds'];
+const TABS = [
+	'Overview',
+	'Keyboards',
+	'Switches',
+	'EC Parts',
+	'Keycap Sets',
+	'Artisans',
+	'Deskmats',
+	'Builds'
+];
 
 beforeEach(() => {
 	getProfile.mockReset();

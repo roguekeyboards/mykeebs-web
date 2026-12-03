@@ -7,6 +7,7 @@ import KeyboardsPage from './keyboards/+page.svelte';
 import SwitchesPage from './switches/+page.svelte';
 import ECPartsPage from './ec-parts/+page.svelte';
 import KeycapSetsPage from './keycap-sets/+page.svelte';
+import ArtisansPage from './artisans/+page.svelte';
 import DeskmatsPage from './deskmats/+page.svelte';
 
 const location = vi.hoisted(() => ({ url: new URL('http://localhost/') }));
@@ -52,6 +53,10 @@ vi.mock('#lib/api/client.js', () => {
 			listKeycapSets: two((id, name) => ({ id, brand: 'GMK', name, visibility: 'public' })),
 			getKeycapSet: vi.fn()
 		},
+		artisansApi: {
+			listArtisans: two((id, name) => ({ id, maker: 'Jelly Key', name, visibility: 'public' })),
+			getArtisan: vi.fn()
+		},
 		deskmatsApi: {
 			listDeskmats: two((id, name) => ({ id, brand: 'GMK', name, visibility: 'public' })),
 			getDeskmat: vi.fn()
@@ -71,6 +76,7 @@ describe('a link to one item', () => {
 		['switches', SwitchesPage],
 		['ec-parts', ECPartsPage],
 		['keycap-sets', KeycapSetsPage],
+		['artisans', ArtisansPage],
 		['deskmats', DeskmatsPage]
 	])('opens it on the %s page and drops the request from the address', async (list, component) => {
 		location.url = new URL(`http://localhost/u/rogue.serenity/${list}?open=b`);
@@ -89,6 +95,7 @@ describe('sharing an item', () => {
 		['switches', SwitchesPage],
 		['ec-parts', ECPartsPage],
 		['keycap-sets', KeycapSetsPage],
+		['artisans', ArtisansPage],
 		['deskmats', DeskmatsPage]
 	])('copies a link to it from the %s page, keeping the filters', async (list, component) => {
 		const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
