@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.2](https://github.com/roguekeyboards/mykeebs-web/compare/v0.16.1...v0.16.2) (2026-12-04)
+
+
+### Bug Fixes
+
+* tidy the overview stat tiles and count only current builds ([#337](https://github.com/roguekeyboards/mykeebs-web/issues/337)) ([d819a33](https://github.com/roguekeyboards/mykeebs-web/commit/d819a33e4511ae6417a67605a9963d737ef06e92))
+
 ## [0.16.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.16.0...v0.16.1) (2026-12-04)
 
 
