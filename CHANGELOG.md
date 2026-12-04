@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.16.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.16.0...v0.16.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **deps:** update cross-spawn and wrangler to clear audit advisories ([#334](https://github.com/roguekeyboards/mykeebs-web/issues/334)) ([083858d](https://github.com/roguekeyboards/mykeebs-web/commit/083858dd60666c82ab3ecc8df82f530f08a828ff))
+* keep the site header on one row at tablet widths ([#332](https://github.com/roguekeyboards/mykeebs-web/issues/332)) ([0f20ce2](https://github.com/roguekeyboards/mykeebs-web/commit/0f20ce27bb98072533ef7ed974fb4fb7083df36b))
+
 ## [0.16.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.15.2...v0.16.0) (2026-12-03)
 
 
