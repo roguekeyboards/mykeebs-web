@@ -181,7 +181,7 @@
 	</div>
 {/if}
 
-<div>
+<div class="sm:mx-auto sm:w-fit">
 	<div class="mb-4 flex justify-center">
 		<div class="segmented-control" role="group" aria-label="Filter by order status">
 			{#each STATUS_FILTERS as filter (filter)}
@@ -201,29 +201,27 @@
 		</div>
 	</div>
 	{#if countsLoading && !counts}
-		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
 			{#each [0, 1, 2, 3, 4, 5, 6] as i (i)}
-				<div class={['kc-card p-4', i === 6 && 'col-span-full']}>
+				<div class={['kc-card p-4 text-center', i === 6 && 'col-span-full']}>
 					<p class="text-faint font-mono text-xs">&nbsp;</p>
 				</div>
 			{/each}
 		</div>
 	{:else if counts}
-		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+		<div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
 			{#each statTiles as tile, i (tile.label)}
 				<a
 					href={tile.href}
-					class={['kc-card block p-4', i === statTiles.length - 1 && 'col-span-full']}
+					class={['kc-card block p-4 text-center', i === statTiles.length - 1 && 'col-span-full']}
 				>
 					<p class="section-label mb-1">{tile.label}</p>
-					<div class="flex items-end justify-between gap-2">
-						<p class="heading-lg text-3xl" style="font-family: var(--font-display)">
-							{tile.value}
-						</p>
-						{#if showPrices && formatPrice(tile.price, currency)}
-							<p class="text-faint font-mono text-xs">{formatPrice(tile.price, currency)}</p>
-						{/if}
-					</div>
+					<p class="heading-lg text-3xl" style="font-family: var(--font-display)">
+						{tile.value}
+					</p>
+					{#if showPrices && formatPrice(tile.price, currency)}
+						<p class="text-faint mt-1 font-mono text-xs">{formatPrice(tile.price, currency)}</p>
+					{/if}
 				</a>
 			{/each}
 		</div>

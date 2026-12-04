@@ -7,6 +7,7 @@ import type {
 	KeycapSet,
 	Switch
 } from '@roguekeyboards/mykeebs-api-client';
+import { groupByKeyboard } from '#lib/build-groups.js';
 import type { StatusFilter } from '#lib/order-status.js';
 
 type Entry = { status: string; price: number | undefined };
@@ -43,6 +44,7 @@ export function collectionStats(lists: {
 	builds: Build[];
 }): CollectionStats {
 	const { keyboards, switches, ecParts, keycapSets, artisans, deskmats, builds } = lists;
+	const currentBuilds = groupByKeyboard(builds).map((group) => group.current);
 	const single = (purchase: { orderStatus?: string; price?: number } | undefined): Entry => ({
 		status: purchase?.orderStatus ?? '',
 		price: purchase?.orderStatus === 'Cancelled' ? undefined : purchase?.price
@@ -57,8 +59,8 @@ export function collectionStats(lists: {
 		keycapSets: keycapSets.map((k) => ({ status: k.orderStatus ?? '', price: k.totalCost })),
 		artisans: artisans.map((a) => single(a.purchase)),
 		deskmats: deskmats.map((d) => single(d.purchase)),
-		builds: builds.length,
-		buildsTotalCost: builds.reduce((sum, b) => sum + (b.totalCost ?? 0), 0),
+		builds: currentBuilds.length,
+		buildsTotalCost: currentBuilds.reduce((sum, b) => sum + (b.totalCost ?? 0), 0),
 		// Undefined when mykeebs-api withheld every price, which hides the totals
 		// rather than showing a misleading $0.00.
 		currency: [
