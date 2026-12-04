@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	Visibility,
 	type Artisan,
+	type Build,
 	type Deskmat,
 	type ECPart,
 	type Keyboard,
@@ -247,5 +248,27 @@ describe('countsFor and totalsFor', () => {
 			deskmats: 35,
 			builds: 0
 		});
+	});
+
+	it('counts only the current build of each keyboard', () => {
+		const build = (id: string, keyboardId: string, date: string, totalCost: number): Build => ({
+			id,
+			keyboard: { id: keyboardId, brand: 'Bowl', name: keyboardId },
+			buildType: 'MX',
+			buildDate: new Date(date),
+			totalCost,
+			currency: 'USD'
+		});
+		const rebuilt = collectionStats({
+			...empty,
+			builds: [
+				build('old', 'manta', '2025-01-01', 300),
+				build('new', 'manta', '2026-06-01', 450),
+				build('only', 'sonnet', '2026-02-01', 200)
+			]
+		});
+
+		expect(countsFor(rebuilt, 'all').builds).toBe(2);
+		expect(totalsFor(rebuilt, 'all').builds).toBe(650);
 	});
 });

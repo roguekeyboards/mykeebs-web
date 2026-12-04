@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import { page as fakePage } from '#lib/components/test-support/fake-page.svelte.js';
 import OverviewPage from './+page.svelte';
+import '../../layout.css';
 
 vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
@@ -108,13 +109,46 @@ it('restores the status filter from the address', async () => {
 		.toMatchTextContent(/EC Parts\s*1\s/);
 });
 
-it('gives the last tile a row of its own, so seven tiles leave no gap', async () => {
+it('lays the tiles out three to a row, with builds on a row of its own', async () => {
+	await page.viewport(1280, 800);
 	await render(WithUserContext, { component: OverviewPage });
 
-	const builds = page.getByRole('link', { name: /Builds/ });
-	await expect.element(builds).toBeInTheDocument();
-	const tile = builds.element() as HTMLElement;
-	expect(tile.getBoundingClientRect().width).toBe(
-		tile.parentElement!.getBoundingClientRect().width
-	);
+	await expect.element(page.getByRole('link', { name: /Builds/ })).toBeInTheDocument();
+	const box = (name: string) =>
+		page
+			.getByRole('link', { name: new RegExp(name) })
+			.element()
+			.getBoundingClientRect();
+	expect(box('Keycap Sets').top).toBe(box('Deskmats').top);
+	expect(box('Keycap Sets').top).toBeGreaterThan(box('EC Parts').top);
+	expect(box('Builds').top).toBeGreaterThan(box('Deskmats').top);
+	expect(box('Builds').width).toBe(box('Builds').right - box('Keyboards').left);
+	expect(box('Builds').right).toBe(box('Deskmats').right);
+});
+
+it('keeps the tiles as wide as the status filter', async () => {
+	await page.viewport(1280, 800);
+	await render(WithUserContext, { component: OverviewPage });
+
+	await expect.element(page.getByRole('link', { name: /Builds/ })).toBeInTheDocument();
+	const filter = page.getByRole('group', { name: 'Filter by order status' }).element();
+	const builds = page
+		.getByRole('link', { name: /Builds/ })
+		.element()
+		.getBoundingClientRect();
+	expect(builds.left).toBe(filter.getBoundingClientRect().left);
+	expect(builds.right).toBe(filter.getBoundingClientRect().right);
+});
+
+it('centres the text in each tile', async () => {
+	await render(WithUserContext, { component: OverviewPage });
+
+	const tile = page.getByRole('link', { name: /Builds/ });
+	await expect.element(tile).toBeInTheDocument();
+	const label = tile.getByText('Builds').element() as HTMLElement;
+	const range = document.createRange();
+	range.selectNodeContents(label);
+	const text = range.getBoundingClientRect();
+	const box = tile.element().getBoundingClientRect();
+	expect(Math.abs(text.left + text.width / 2 - (box.left + box.width / 2))).toBeLessThan(1);
 });
