@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.16.3](https://github.com/roguekeyboards/mykeebs-web/compare/v0.16.2...v0.16.3) (2026-12-05)
+
+
+### Bug Fixes
+
+* require a quantity on switch and EC part purchases ([#339](https://github.com/roguekeyboards/mykeebs-web/issues/339)) ([3c84efb](https://github.com/roguekeyboards/mykeebs-web/commit/3c84efb911b7f00a887b0c0f8a868145c8fbeabf))
+
 ## [0.16.2](https://github.com/roguekeyboards/mykeebs-web/compare/v0.16.1...v0.16.2) (2026-12-04)
 
 
