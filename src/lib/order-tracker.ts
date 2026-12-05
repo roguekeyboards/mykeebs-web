@@ -146,10 +146,7 @@ export function ordersAwaitingDelivery(lists: {
 					kind: 'ec-parts',
 					itemId: part.id,
 					name: `${part.brand} ${part.name}`,
-					detail: joined(
-						ecPartTypeLabel(part.partType),
-						purchase.quantity != null ? `${purchase.quantity} pieces` : undefined
-					),
+					detail: joined(ecPartTypeLabel(part.partType), `${purchase.quantity} pieces`),
 					purchase
 				},
 				`ec-part-${part.id}-${i}`

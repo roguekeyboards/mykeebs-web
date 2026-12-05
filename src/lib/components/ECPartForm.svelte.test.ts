@@ -243,6 +243,19 @@ describe('ECPartForm.svelte', () => {
 				{ vendor: 'Deskeys', price: 12, quantity: 20, orderStatus: 'Ordered' }
 			]);
 		});
+
+		it('refuses a purchase without a quantity, opening the purchases', async () => {
+			const { onSubmit } = await renderForm({ initial: restocked });
+			const second = page.getByRole('group', { name: 'Purchase 2' });
+			await second.getByLabelText('Quantity').fill('');
+			await page.getByText(/^Purchase —/).click();
+
+			await submit('Save changes');
+
+			await expect.element(page.getByText('Purchase 2: Quantity is required.')).toBeInTheDocument();
+			await expect.element(page.getByLabelText('Quantity').first()).toBeVisible();
+			expect(onSubmit).not.toHaveBeenCalled();
+		});
 	});
 
 	it('stages a photo for a new part and counts it as an edit', async () => {
