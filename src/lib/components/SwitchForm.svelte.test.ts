@@ -303,6 +303,24 @@ describe('SwitchForm.svelte', () => {
 		await expect.element(page.getByLabelText('Stem', { exact: false })).not.toBeVisible();
 	});
 
+	it('refuses a purchase without a quantity, opening the purchases', async () => {
+		const { onSubmit } = await renderForm({
+			initial: { ...sw, purchases: [...sw.purchases!, { quantity: 10 }] }
+		});
+		await page.getByRole('group', { name: 'Purchase 2' }).getByLabelText('Quantity').fill('');
+		await page
+			.getByRole('group', { name: 'Purchase 2' })
+			.getByLabelText('Price', { exact: false })
+			.fill('30');
+		await openSection('Purchase');
+
+		await submit('Save changes');
+
+		await expect.element(page.getByText('Purchase 2: Quantity is required.')).toBeInTheDocument();
+		await expect.element(page.getByLabelText('Quantity').first()).toBeVisible();
+		expect(onSubmit).not.toHaveBeenCalled();
+	});
+
 	describe('order dates', () => {
 		it('refuses a delivery date before its order date, opening the purchases', async () => {
 			const { onSubmit } = await renderForm({
@@ -540,7 +558,7 @@ describe('SwitchForm.svelte', () => {
 			...sw,
 			force: undefined,
 			spring: { material: 'Stainless steel' },
-			purchases: [{ vendor: 'NovelKeys' }]
+			purchases: [{ vendor: 'NovelKeys', quantity: 70 }]
 		};
 
 		it.each([
@@ -549,8 +567,7 @@ describe('SwitchForm.svelte', () => {
 			'Spring length (mm)',
 			'Pre-travel (mm)',
 			'Total travel (mm)',
-			'Price',
-			'Quantity'
+			'Price'
 		])('%s leaves the form clean once typed into and cleared', async (label) => {
 			await renderForm({ initial: withoutNumbers });
 
@@ -567,14 +584,14 @@ describe('SwitchForm.svelte', () => {
 			await page.getByLabelText('Actuation force (g)').fill('');
 			await page.getByLabelText('Spring length (mm)').fill('');
 			await page.getByLabelText('Pre-travel (mm)').fill('');
-			await page.getByLabelText('Quantity').fill('');
+			await page.getByLabelText('Price', { exact: false }).fill('');
 			await submit('Save changes');
 
 			const [input] = submitted(onSubmit);
 			expect(input.force?.actuation).toBeNullable();
 			expect(input.spring?.length).toBeNullable();
 			expect(input.spring?.preTravel).toBeNullable();
-			expect(input.purchases?.[0].quantity).toBeNullable();
+			expect(input.purchases?.[0].price).toBeNullable();
 		});
 	});
 

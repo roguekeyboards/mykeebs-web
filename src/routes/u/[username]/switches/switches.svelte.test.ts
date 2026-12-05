@@ -146,13 +146,17 @@ describe('switches page', () => {
 			items: [
 				{
 					...aperol,
-					purchases: [{ orderDate: new Date('2024-05-01'), deliveryDate: new Date('2024-06-01') }]
+					purchases: [
+						{ quantity: 1, orderDate: new Date('2024-05-01'), deliveryDate: new Date('2024-06-01') }
+					]
 				},
 				{
 					...aperol,
 					id: 'sw-2',
 					name: 'Banana',
-					purchases: [{ orderDate: new Date('2024-02-01'), deliveryDate: new Date('2024-09-01') }]
+					purchases: [
+						{ quantity: 1, orderDate: new Date('2024-02-01'), deliveryDate: new Date('2024-09-01') }
+					]
 				}
 			]
 		});
@@ -172,13 +176,17 @@ describe('switches page', () => {
 			items: [
 				{
 					...aperol,
-					purchases: [{ orderStatus: 'Ordered', estimatedDeliveryDate: new Date('2027-06-30') }]
+					purchases: [
+						{ quantity: 1, orderStatus: 'Ordered', estimatedDeliveryDate: new Date('2027-06-30') }
+					]
 				},
 				{
 					...aperol,
 					id: 'sw-2',
 					name: 'Banana',
-					purchases: [{ orderStatus: 'Ordered', estimatedDeliveryDate: new Date('2027-03-31') }]
+					purchases: [
+						{ quantity: 1, orderStatus: 'Ordered', estimatedDeliveryDate: new Date('2027-03-31') }
+					]
 				}
 			]
 		});
@@ -196,9 +204,9 @@ describe('switches page', () => {
 				{
 					...aperol,
 					purchases: [
-						{ orderDate: new Date('2024-05-01'), orderStatus: 'Delivered' },
-						{ orderDate: new Date('2024-01-01'), orderStatus: 'Cancelled' },
-						{ orderDate: new Date('2024-08-01'), orderStatus: 'Shipped' }
+						{ quantity: 1, orderDate: new Date('2024-05-01'), orderStatus: 'Delivered' },
+						{ quantity: 1, orderDate: new Date('2024-01-01'), orderStatus: 'Cancelled' },
+						{ quantity: 1, orderDate: new Date('2024-08-01'), orderStatus: 'Shipped' }
 					],
 					orderStatus: 'Shipped',
 					totalCost: 42.5,
@@ -208,7 +216,7 @@ describe('switches page', () => {
 					...aperol,
 					id: 'sw-2',
 					name: 'Banana',
-					purchases: [{ orderDate: new Date('2024-03-01') }]
+					purchases: [{ quantity: 1, orderDate: new Date('2024-03-01') }]
 				}
 			]
 		});

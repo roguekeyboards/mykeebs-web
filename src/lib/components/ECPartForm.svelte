@@ -11,9 +11,10 @@
 	import { lookupsApi } from '#lib/api/client.js';
 	import { EC_PART_TYPES, ecPartTypeLabel } from '#lib/ec-parts.js';
 	import {
-		bulkPurchaseDateError,
 		bulkPurchaseDrafts,
+		bulkPurchaseError,
 		bulkPurchaseInputs,
+		bulkPurchasesKey,
 		bulkPurchasesSummary
 	} from '#lib/purchases.js';
 
@@ -64,7 +65,7 @@
 	const initialValues = snapshot(seed);
 	let values = $state(snapshot(seed));
 	let purchases = $state(bulkPurchaseDrafts(seed?.purchases));
-	const initialPurchases = JSON.stringify(bulkPurchaseInputs(bulkPurchaseDrafts(seed?.purchases)));
+	const initialPurchases = bulkPurchasesKey(bulkPurchaseDrafts(seed?.purchases));
 
 	let purchaseOpen = $state(Boolean(seed?.purchases?.length));
 	let purchaseHint = $derived(bulkPurchasesSummary(purchases) ?? 'Not set');
@@ -167,7 +168,7 @@
 			(Object.keys(values) as (keyof typeof values)[]).some(
 				(key) => values[key] != initialValues[key]
 			) ||
-			JSON.stringify(bulkPurchaseInputs(purchases)) !== initialPurchases ||
+			bulkPurchasesKey(purchases) !== initialPurchases ||
 			stagedImage != null
 		);
 	}
@@ -231,9 +232,9 @@
 			return;
 		}
 
-		const dateError = bulkPurchaseDateError(purchases);
-		if (dateError) {
-			validationError = dateError;
+		const purchaseError = bulkPurchaseError(purchases);
+		if (purchaseError) {
+			validationError = purchaseError;
 			purchaseOpen = true;
 			return;
 		}

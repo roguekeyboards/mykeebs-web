@@ -10,9 +10,10 @@
 	import BulkPurchaseFields from './BulkPurchaseFields.svelte';
 	import { lookupsApi } from '#lib/api/client.js';
 	import {
-		bulkPurchaseDateError,
 		bulkPurchaseDrafts,
+		bulkPurchaseError,
 		bulkPurchaseInputs,
+		bulkPurchasesKey,
 		bulkPurchasesSummary
 	} from '#lib/purchases.js';
 
@@ -194,7 +195,7 @@
 	const initialSpringLength = seed?.spring?.length;
 	const initialPreTravel = seed?.spring?.preTravel;
 	const initialTotalTravel = seed?.spring?.totalTravel;
-	const initialPurchases = JSON.stringify(bulkPurchaseInputs(bulkPurchaseDrafts(seed?.purchases)));
+	const initialPurchases = bulkPurchasesKey(bulkPurchaseDrafts(seed?.purchases));
 	const initialNotes = seed?.notes ?? '';
 	const initialVisibility = seed?.visibility ?? Visibility.Private;
 
@@ -215,7 +216,7 @@
 			springLength != initialSpringLength ||
 			preTravel != initialPreTravel ||
 			totalTravel != initialTotalTravel ||
-			JSON.stringify(bulkPurchaseInputs(purchases)) !== initialPurchases ||
+			bulkPurchasesKey(purchases) !== initialPurchases ||
 			notes !== initialNotes ||
 			visibility !== initialVisibility ||
 			stagedImage != null
@@ -241,9 +242,9 @@
 			return;
 		}
 
-		const dateError = bulkPurchaseDateError(purchases);
-		if (dateError) {
-			validationError = dateError;
+		const purchaseError = bulkPurchaseError(purchases);
+		if (purchaseError) {
+			validationError = purchaseError;
 			purchaseOpen = true;
 			return;
 		}

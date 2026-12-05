@@ -38,7 +38,7 @@
 	const purchases = modPurchases(seed);
 	const available = purchases.filter((p) => !p.unavailable);
 	let counts = $state<Record<number, number | null>>(
-		Object.fromEntries(available.map((p) => [p.index, p.purchase.quantity ?? 0]))
+		Object.fromEntries(available.map((p) => [p.index, p.purchase.quantity]))
 	);
 	let draft = $state(modsDraft(untrack(() => pendingMods) ?? seed.mods));
 
@@ -92,7 +92,7 @@
 
 		const over = available.find(({ index, purchase }) => {
 			const count = counts[index] ?? 0;
-			return !Number.isInteger(count) || count < 0 || count > (purchase.quantity ?? 0);
+			return !Number.isInteger(count) || count < 0 || count > purchase.quantity;
 		});
 		if (over) {
 			validationError = `Choose between 0 and ${over.purchase.quantity} from ${purchaseLabel(over.purchase, over.index)}.`;
@@ -158,7 +158,7 @@
 								bind:value={counts[index]}
 							/>
 						{/if}
-						<span class="text-muted w-12 shrink-0 text-right">of {purchase.quantity ?? '—'}</span>
+						<span class="text-muted w-12 shrink-0 text-right">of {purchase.quantity}</span>
 					</li>
 				{/each}
 			</ul>

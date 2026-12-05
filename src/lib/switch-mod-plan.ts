@@ -22,7 +22,6 @@ export function modPurchases(sw: Switch): ModPurchase[] {
 	return (sw.purchases ?? []).map((purchase, index) => {
 		if (purchase.orderStatus !== 'Delivered')
 			return { index, purchase, unavailable: 'Not delivered' };
-		if (!purchase.quantity) return { index, purchase, unavailable: 'No quantity recorded' };
 		return { index, purchase };
 	});
 }

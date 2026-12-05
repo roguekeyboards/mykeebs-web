@@ -84,7 +84,7 @@ describe('spec lists hold only dt and dd in each row', () => {
 				name: 'Aperol',
 				type: 'Linear',
 				specs: { actuationForce: 45, totalTravel: 3.5 },
-				purchases: [purchase]
+				purchases: [{ ...purchase, quantity: 90 }]
 			} as never,
 			onImageClick: vi.fn(),
 			showPrice: true
@@ -101,7 +101,7 @@ describe('spec lists hold only dt and dd in each row', () => {
 				name: 'MX sliders',
 				partType: 'sliders',
 				sliders: { size: '1U', stem: 'MX', material: 'POM' },
-				purchases: [purchase]
+				purchases: [{ ...purchase, quantity: 90 }]
 			},
 			onImageClick: vi.fn(),
 			showPrice: true
