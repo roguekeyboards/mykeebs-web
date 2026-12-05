@@ -1,10 +1,10 @@
 import type {
 	Artisan,
-	BulkPurchase,
 	Deskmat,
 	ECPart,
 	Keyboard,
 	KeycapSet,
+	Purchase,
 	Switch
 } from '@roguekeyboards/mykeebs-api-client';
 import { ecPartTypeLabel } from '#lib/ec-parts.js';
@@ -20,7 +20,7 @@ export type Order = {
 	itemId: string;
 	name: string;
 	detail: string | undefined;
-	purchase: BulkPurchase;
+	purchase: Purchase;
 	statuses: string[];
 	kits?: string[];
 };
@@ -131,7 +131,7 @@ export function ordersAwaitingDelivery(lists: {
 					kind: 'switches',
 					itemId: sw.id,
 					name: `${sw.brand} ${sw.name}`,
-					detail: purchase.quantity != null ? `${purchase.quantity} switches` : undefined,
+					detail: `${purchase.quantity} switches`,
 					purchase
 				},
 				`switch-${sw.id}-${i}`
@@ -193,7 +193,7 @@ const time = (date: Date | undefined) => date?.getTime() ?? Infinity;
 const sameVendor = (a: string | undefined, b: string | undefined) =>
 	(a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase();
 
-function orderedWith(part: BulkPurchase | undefined, board: BulkPurchase | undefined): boolean {
+function orderedWith(part: Purchase | undefined, board: Purchase | undefined): boolean {
 	return (
 		part !== undefined &&
 		board !== undefined &&

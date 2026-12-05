@@ -31,21 +31,16 @@ const yellows: Switch = {
 const counts = (...values: number[]) => new Map(values.map((count, index) => [index, count]));
 
 describe('switch mod plan', () => {
-	it('only offers delivered purchases with a quantity', () => {
+	it('only offers delivered purchases', () => {
 		const sw: Switch = {
 			...yellows,
 			purchases: [
 				{ quantity: 70, orderStatus: 'Delivered' },
-				{ quantity: 20, orderStatus: 'Shipped' },
-				{ orderStatus: 'Delivered' }
+				{ quantity: 20, orderStatus: 'Shipped' }
 			]
 		};
 
-		expect(modPurchases(sw).map((p) => p.unavailable)).toEqual([
-			undefined,
-			'Not delivered',
-			'No quantity recorded'
-		]);
+		expect(modPurchases(sw).map((p) => p.unavailable)).toEqual([undefined, 'Not delivered']);
 		expect(canMod(sw)).toBe(true);
 		expect(canMod({ ...sw, purchases: sw.purchases!.slice(1) })).toBe(false);
 		expect(canMod({ ...sw, purchases: undefined })).toBe(false);
@@ -67,11 +62,7 @@ describe('switch mod plan', () => {
 	it('updates the switch when every delivered switch is taken, whatever is still on order', () => {
 		const sw: Switch = {
 			...yellows,
-			purchases: [
-				yellows.purchases![0],
-				{ quantity: 20, orderStatus: 'Ordered' },
-				{ orderStatus: 'Delivered' }
-			]
+			purchases: [yellows.purchases![0], { quantity: 20, orderStatus: 'Ordered' }]
 		};
 
 		expect(modPlan(sw, counts(70))).toEqual({ kind: 'update' });

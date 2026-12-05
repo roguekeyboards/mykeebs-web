@@ -1,4 +1,9 @@
-import type { BulkPurchase, BulkPurchaseInput } from '@roguekeyboards/mykeebs-api-client';
+import type {
+	BulkPurchase,
+	BulkPurchaseInput,
+	Purchase,
+	PurchaseInput
+} from '@roguekeyboards/mykeebs-api-client';
 import { awaitingDelivery } from '#lib/estimated-delivery.js';
 import {
 	purchaseDateError,
@@ -8,9 +13,9 @@ import {
 	type PurchaseDraft
 } from '#lib/keyboard-parts.js';
 
-type WithPurchases = { purchases?: BulkPurchase[] };
+type WithPurchases = { purchases?: Purchase[] };
 
-const isCancelled = (p: BulkPurchase) => p.orderStatus?.toLowerCase() === 'cancelled';
+const isCancelled = (p: Purchase) => p.orderStatus?.toLowerCase() === 'cancelled';
 
 export function earliestDate(
 	item: WithPurchases,
@@ -28,7 +33,7 @@ export function earliestDate(
 }
 
 function earliest(
-	purchases: BulkPurchase[],
+	purchases: Purchase[],
 	field: 'orderDate' | 'deliveryDate' | 'estimatedDeliveryDate'
 ): number | undefined {
 	const times = purchases.flatMap((p) => {
@@ -54,23 +59,41 @@ export function bulkPurchaseDrafts(purchases: BulkPurchase[] | undefined): BulkP
 	return purchases?.length ? purchases.map(bulkPurchaseDraft) : [bulkPurchaseDraft()];
 }
 
-export function bulkPurchaseInputs(drafts: BulkPurchaseDraft[]): BulkPurchaseInput[] {
-	return drafts.flatMap((draft) => {
-		const purchase = purchaseInput(draft);
-		const quantity = draft.quantity ?? undefined;
-		return purchase || quantity != null ? [{ ...purchase, quantity }] : [];
-	});
+const isFilled = (draft: BulkPurchaseDraft) =>
+	purchaseInput(draft) !== undefined || draft.quantity != null;
+
+function filledPurchases(
+	drafts: BulkPurchaseDraft[]
+): (PurchaseInput & { quantity: number | undefined })[] {
+	return drafts
+		.filter(isFilled)
+		.map((draft) => ({ ...purchaseInput(draft), quantity: draft.quantity ?? undefined }));
 }
 
-export function bulkPurchaseDateError(drafts: BulkPurchaseDraft[]): string | undefined {
-	const index = drafts.findIndex((draft) => purchaseDateError(draft));
+export function bulkPurchaseInputs(drafts: BulkPurchaseDraft[]): BulkPurchaseInput[] {
+	return filledPurchases(drafts).flatMap(({ quantity, ...purchase }) =>
+		quantity != null ? [{ ...purchase, quantity }] : []
+	);
+}
+
+export function bulkPurchasesKey(drafts: BulkPurchaseDraft[]): string {
+	return JSON.stringify(filledPurchases(drafts));
+}
+
+function bulkPurchaseDraftError(draft: BulkPurchaseDraft): string | undefined {
+	if (isFilled(draft) && draft.quantity == null) return 'Quantity is required.';
+	return purchaseDateError(draft);
+}
+
+export function bulkPurchaseError(drafts: BulkPurchaseDraft[]): string | undefined {
+	const index = drafts.findIndex((draft) => bulkPurchaseDraftError(draft));
 	if (index === -1) return undefined;
-	const error = purchaseDateError(drafts[index]);
+	const error = bulkPurchaseDraftError(drafts[index]);
 	return drafts.length > 1 ? `Purchase ${index + 1}: ${error}` : error;
 }
 
 export function bulkPurchasesSummary(drafts: BulkPurchaseDraft[]): string | undefined {
-	const filled = drafts.filter((draft) => bulkPurchaseInputs([draft]).length > 0);
+	const filled = drafts.filter(isFilled);
 	if (filled.length > 1) return `${filled.length} purchases`;
 	return filled.length === 1 ? purchaseSummary(filled[0]) : undefined;
 }

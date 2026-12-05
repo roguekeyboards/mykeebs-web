@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { formatDate, formatPrice } from '#lib/format.js';
-	import type { BulkPurchase } from '@roguekeyboards/mykeebs-api-client';
+	import type { BulkPurchase, Purchase } from '@roguekeyboards/mykeebs-api-client';
 	import { awaitingDelivery, formatEstimate } from '#lib/estimated-delivery.js';
 	import OrderStatusBadge from './OrderStatusBadge.svelte';
 
@@ -8,7 +8,11 @@
 		purchase,
 		showPrice,
 		priceLabel = 'Price'
-	}: { purchase: BulkPurchase | undefined; showPrice: boolean; priceLabel?: string } = $props();
+	}: {
+		purchase: Purchase | BulkPurchase | undefined;
+		showPrice: boolean;
+		priceLabel?: string;
+	} = $props();
 </script>
 
 {#if purchase}
@@ -24,7 +28,7 @@
 				<dd>{purchase.vendor}</dd>
 			</div>
 		{/if}
-		{#if purchase.quantity != null}
+		{#if 'quantity' in purchase}
 			<div class="spec-row">
 				<dt>Quantity</dt>
 				<dd>{purchase.quantity}</dd>

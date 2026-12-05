@@ -56,7 +56,7 @@ describe('collection fields', () => {
 			name: 'Oil King',
 			type: 'Linear',
 			material: { topHousing: 'PC', bottomHousing: 'Nylon', stem: 'POM' },
-			purchases: [{ vendor: 'Divinikey', orderStatus: 'Ordered' }]
+			purchases: [{ vendor: 'Divinikey', orderStatus: 'Ordered', quantity: 1 }]
 		};
 
 		expect(valuesByTag(switchFields, sw)).toEqual({
@@ -158,8 +158,8 @@ describe('collection fields', () => {
 			name: 'Oil King',
 			type: 'Linear',
 			purchases: [
-				{ vendor: 'Divinikey', orderStatus: 'Delivered' },
-				{ vendor: 'KBDfans', orderStatus: 'Ordered' }
+				{ vendor: 'Divinikey', orderStatus: 'Delivered', quantity: 1 },
+				{ vendor: 'KBDfans', orderStatus: 'Ordered', quantity: 1 }
 			]
 		};
 		const part: ECPart = { ...sw, partType: ECPartType.Domes };
@@ -176,7 +176,7 @@ describe('collection fields', () => {
 			name: 'Silicone domes',
 			partType: ECPartType.Domes,
 			domes: { weight: 45, material: 'Silicone', color: 'Red' },
-			purchases: [{ vendor: 'Deskeys', orderStatus: 'Delivered' }]
+			purchases: [{ vendor: 'Deskeys', orderStatus: 'Delivered', quantity: 1 }]
 		};
 		const sliders: ECPart = {
 			id: 'ec-2',

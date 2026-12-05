@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import type { BulkPurchase } from '@roguekeyboards/mykeebs-api-client';
+import type { Purchase } from '@roguekeyboards/mykeebs-api-client';
 import {
-	bulkPurchaseDateError,
 	bulkPurchaseDraft,
 	bulkPurchaseDrafts,
+	bulkPurchaseError,
 	bulkPurchaseInputs,
+	bulkPurchasesKey,
 	bulkPurchasesSummary,
 	earliestDate
 } from './purchases.js';
 
-const of = (...purchases: BulkPurchase[]) => ({ purchases });
+const of = (...purchases: Purchase[]) => ({ purchases });
 
 describe('earliestDate', () => {
 	const jan = new Date('2026-01-05');
@@ -46,24 +47,35 @@ describe('earliestDate', () => {
 	});
 });
 
-describe('bulkPurchaseDateError', () => {
+describe('bulkPurchaseError', () => {
 	const draft = (deliveryDate: string) => ({
 		...bulkPurchaseDraft(),
+		quantity: 70,
 		orderDate: '2026-03-01',
 		deliveryDate
 	});
 
 	it('names which purchase is wrong when there are several', () => {
-		expect(bulkPurchaseDateError([draft('2026-04-01'), draft('2026-02-01')])).toBe(
+		expect(bulkPurchaseError([draft('2026-04-01'), draft('2026-02-01')])).toBe(
 			"Purchase 2: Delivery date can't be before the order date."
 		);
 	});
 
 	it('leaves the number off a single purchase, and is undefined when all are fine', () => {
-		expect(bulkPurchaseDateError([draft('2026-02-01')])).toBe(
+		expect(bulkPurchaseError([draft('2026-02-01')])).toBe(
 			"Delivery date can't be before the order date."
 		);
-		expect(bulkPurchaseDateError([draft('2026-04-01')])).toBeUndefined();
+		expect(bulkPurchaseError([draft('2026-04-01')])).toBeUndefined();
+	});
+
+	it('requires a quantity on any purchase with something set, but not on a blank one', () => {
+		expect(bulkPurchaseError([{ ...bulkPurchaseDraft(), vendor: 'NovelKeys' }])).toBe(
+			'Quantity is required.'
+		);
+		expect(
+			bulkPurchaseError([draft('2026-04-01'), { ...bulkPurchaseDraft(), orderStatus: 'Ordered' }])
+		).toBe('Purchase 2: Quantity is required.');
+		expect(bulkPurchaseError([bulkPurchaseDraft()])).toBeUndefined();
 	});
 });
 
@@ -75,7 +87,10 @@ describe('drafts', () => {
 	});
 
 	it('gives every draft its own key', () => {
-		const [a, b] = bulkPurchaseDrafts([{ vendor: 'A' }, { vendor: 'B' }]);
+		const [a, b] = bulkPurchaseDrafts([
+			{ vendor: 'A', quantity: 1 },
+			{ vendor: 'B', quantity: 1 }
+		]);
 		expect(a.key).not.toBe(b.key);
 	});
 
@@ -107,12 +122,18 @@ describe('drafts', () => {
 		]);
 	});
 
+	it('leaves out a purchase with no quantity, but still notices it changed', () => {
+		const drafts = [{ ...bulkPurchaseDraft(), vendor: 'NovelKeys' }];
+		expect(bulkPurchaseInputs(drafts)).toEqual([]);
+		expect(bulkPurchasesKey(drafts)).not.toBe(bulkPurchasesKey([bulkPurchaseDraft()]));
+	});
+
 	it('summarizes one purchase by its vendor and status, and several by count', () => {
-		const one = bulkPurchaseDrafts([{ vendor: 'NovelKeys', orderStatus: 'Ordered' }]);
+		const one = bulkPurchaseDrafts([{ vendor: 'NovelKeys', orderStatus: 'Ordered', quantity: 70 }]);
 		expect(bulkPurchasesSummary([...one, bulkPurchaseDraft()])).toBe('NovelKeys · Ordered');
-		expect(bulkPurchasesSummary(bulkPurchaseDrafts([{ vendor: 'A' }, { quantity: 5 }]))).toBe(
-			'2 purchases'
-		);
+		expect(
+			bulkPurchasesSummary(bulkPurchaseDrafts([{ vendor: 'A', quantity: 1 }, { quantity: 5 }]))
+		).toBe('2 purchases');
 		expect(bulkPurchasesSummary([bulkPurchaseDraft()])).toBeUndefined();
 	});
 });
