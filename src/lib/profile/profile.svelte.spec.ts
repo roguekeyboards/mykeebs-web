@@ -222,6 +222,16 @@ describe('profile store', () => {
 			expect(api.getProfile).toHaveBeenCalledTimes(1);
 		});
 
+		it('keeps its schedule when the sign-in token refreshes', async () => {
+			await loadPending();
+			await vi.advanceTimersByTimeAsync(2_000);
+
+			signIn();
+			await vi.advanceTimersByTimeAsync(1_000);
+
+			expect(api.getProfile).toHaveBeenCalledTimes(2);
+		});
+
 		it('stops checking on sign-out', async () => {
 			await loadPending();
 

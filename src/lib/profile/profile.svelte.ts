@@ -57,7 +57,7 @@ export function initProfile(): () => void {
 
 		$effect(() => {
 			const avatar = pendingAvatar;
-			const userId = auth.user?.id;
+			const userId = loadedForUserId;
 			if (!avatar || !userId) return;
 			return pollWhilePending(() => checkAvatar(userId, avatar));
 		});
