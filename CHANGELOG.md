@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.16.3...v0.17.0) (2026-12-06)
+
+
+### Features
+
+* show the placeholder for pending images ([#344](https://github.com/roguekeyboards/mykeebs-web/issues/344)) ([81763d1](https://github.com/roguekeyboards/mykeebs-web/commit/81763d14c8bb5f2c8872da72920465e3cf467282))
+
 ## [0.16.3](https://github.com/roguekeyboards/mykeebs-web/compare/v0.16.2...v0.16.3) (2026-12-05)
 
 
