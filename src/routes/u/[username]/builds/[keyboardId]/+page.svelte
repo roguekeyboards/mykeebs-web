@@ -195,8 +195,9 @@
 		selectedBuild = null;
 		try {
 			const build = await buildsApi.getBuild({ userId, buildId });
+			if (token !== detailToken) return;
 			mergeFreshImages(build, buildId);
-			if (token === detailToken) selectedBuild = build;
+			selectedBuild = build;
 		} catch {
 			if (token === detailToken) detailError = 'Could not load this build.';
 		} finally {

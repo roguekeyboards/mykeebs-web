@@ -840,6 +840,31 @@ describe('keyboard builds page', () => {
 });
 
 describe('keyboard builds page image moderation', () => {
+	it("doesn't let a build closed before it loaded change its card", async () => {
+		const photo =
+			'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+		builds.listBuilds.mockResolvedValue({
+			items: [
+				{ ...current, images: [{ imageId: 'img-a', url: photo, status: ImageStatus.Approved }] }
+			]
+		});
+		const late = deferred<Build>();
+		builds.getBuild.mockReturnValueOnce(late.promise);
+		await renderPage();
+		const card = page.getByRole('button', { name: /Jun 30, 2026/ });
+		await expect.element(card.getByRole('img')).toHaveAttribute('src', photo);
+
+		await card.click();
+		await dialog().getByRole('button', { name: 'Close' }).click();
+		late.resolve({
+			...current,
+			images: [{ imageId: 'img-a', url: photo, status: ImageStatus.Pending }]
+		});
+		await settled();
+
+		await expect.element(card.getByRole('img')).toHaveAttribute('src', photo);
+	});
+
 	it("shows a card's photo once opening the build finds it approved", async () => {
 		const photo =
 			'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
