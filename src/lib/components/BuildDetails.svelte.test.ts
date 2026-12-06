@@ -159,14 +159,15 @@ describe('BuildDetails.svelte', () => {
 });
 
 describe('BuildDetails.svelte image moderation', () => {
-	it('shows a rejected image by its reason and opens the gallery among the viewable ones', async () => {
+	it('shows rejected and pending images as placeholders and opens the gallery among the viewable ones', async () => {
 		const onImageClick = vi.fn();
 		await render(BuildDetails, {
 			build: {
 				...build,
 				images: [
 					{ imageId: 'rejected', status: ImageStatus.Rejected, rejectionReason: 'Explicit' },
-					{ imageId: 'pending', url: 'https://img.example/p.png', status: ImageStatus.Pending }
+					{ imageId: 'pending', url: 'https://img.example/p.png', status: ImageStatus.Pending },
+					{ imageId: 'approved', url: 'https://img.example/a.png', status: ImageStatus.Approved }
 				]
 			},
 			onKeyboardClick: vi.fn(),
@@ -181,8 +182,10 @@ describe('BuildDetails.svelte image moderation', () => {
 		await expect
 			.element(page.getByRole('img', { name: 'Photo removed by moderation: Explicit' }))
 			.toBeInTheDocument();
-		await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
-		await page.getByRole('button', { name: 'View full size image', exact: false }).click();
+		await expect
+			.element(page.getByRole('img', { name: 'Photo pending review' }))
+			.toBeInTheDocument();
+		await page.getByRole('button', { name: 'View full size image' }).click();
 		expect(onImageClick).toHaveBeenCalledWith(0);
 	});
 });

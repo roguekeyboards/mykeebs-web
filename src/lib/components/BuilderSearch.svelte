@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownUrl } from '#lib/image-moderation.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { Profile } from '@roguekeyboards/mykeebs-api-client';
@@ -108,7 +109,7 @@
 						onmousedown={(event) => event.preventDefault()}
 						onclick={() => goToProfile(summary.username ?? '')}
 					>
-						<Avatar name={summary.username ?? '?'} imageUrl={summary.avatar?.url} size="sm" />
+						<Avatar name={summary.username ?? '?'} imageUrl={shownUrl(summary.avatar)} size="sm" />
 						<div class="min-w-0 flex-1">
 							<p class="heading-lg truncate text-sm" title={summary.username}>
 								@{summary.username}

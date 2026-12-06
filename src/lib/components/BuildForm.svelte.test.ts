@@ -408,7 +408,7 @@ describe('BuildForm.svelte photo limit', () => {
 		expect(onImageUpload.mock.calls).toEqual([[a], [b]]);
 	});
 
-	it('shows pending and rejected photos, and counts the rejected one toward the limit', async () => {
+	it('shows pending and rejected photos as placeholders, and counts the rejected one toward the limit', async () => {
 		const initial = withImages(MAX_IMAGES - 2);
 		initial.images!.push(
 			{ imageId: 'pending', url: 'https://img.example/p.png', status: ImageStatus.Pending },
@@ -416,7 +416,8 @@ describe('BuildForm.svelte photo limit', () => {
 		);
 		await renderWith({ initial });
 
-		await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
+		await expect.element(page.getByRole('img', { name: 'Photo pending review' })).toBeVisible();
+		expect(document.querySelector('img[src="https://img.example/p.png"]')).toBeNull();
 		await expect
 			.element(page.getByRole('img', { name: "Photo couldn't be processed" }))
 			.toBeInTheDocument();

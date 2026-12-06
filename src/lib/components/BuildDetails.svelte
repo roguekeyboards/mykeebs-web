@@ -3,9 +3,8 @@
 	import type { Build } from '@roguekeyboards/mykeebs-api-client';
 	import { formatDate, formatPrice } from '#lib/format.js';
 	import { pcbLabel, plateLabel } from '#lib/keyboard-parts.js';
-	import { isPending, viewableImages } from '#lib/image-moderation.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import { shownUrl, viewableImages } from '#lib/image-moderation.js';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 
 	let {
 		build,
@@ -79,27 +78,23 @@
 		<h3 class="section-label">Images</h3>
 		<div class="flex flex-wrap gap-3">
 			{#each build.images as image (image.imageId)}
-				{#if image.url === undefined}
-					<RejectedImage reason={image.rejectionReason} class="h-20 w-20 shrink-0" />
+				{@const url = shownUrl(image)}
+				{#if url === undefined}
+					<ImagePlaceholder {image} class="h-20 w-20 shrink-0" />
 				{:else}
 					<button
 						type="button"
-						class="kc-thumb relative h-20 w-20 shrink-0 overflow-hidden"
-						aria-label={isPending(image)
-							? 'View full size image, pending review'
-							: 'View full size image'}
+						class="kc-thumb h-20 w-20 shrink-0 overflow-hidden"
+						aria-label="View full size image"
 						onclick={() => onImageClick(viewable.findIndex((v) => v.imageId === image.imageId))}
 					>
 						<img
-							src={image.url}
+							src={url}
 							alt="Build"
 							class="h-full w-full object-contain"
 							loading="lazy"
 							decoding="async"
 						/>
-						{#if isPending(image)}
-							<PendingReviewBadge />
-						{/if}
 					</button>
 				{/if}
 			{/each}

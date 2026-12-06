@@ -30,7 +30,7 @@
 	import { fetchAllPages } from '#lib/pagination.js';
 	import { stepIndex } from '#lib/step-index.js';
 	import { uploadImage } from '#lib/upload.js';
-	import { primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
+	import { primaryImageUrl, shownUrl, viewableImages } from '#lib/image-moderation.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
@@ -62,19 +62,20 @@
 	);
 
 	const failedImages = new SvelteSet<string>();
+	function mergeFreshImages(fresh: Build, buildId: string) {
+		if (view.status !== 'ready') return;
+		view = {
+			...view,
+			builds: updateWhere(
+				view.builds,
+				(build) => build.id === buildId,
+				(build) => withFreshImages(build, fresh)
+			)
+		};
+	}
 	const refetchStaleImages = perItemImageRefetcher(
 		(buildId) => buildsApi.getBuild({ userId: userContext.userId, buildId }),
-		(fresh, buildId) => {
-			if (view.status !== 'ready') return;
-			view = {
-				...view,
-				builds: updateWhere(
-					view.builds,
-					(build) => build.id === buildId,
-					(build) => withFreshImages(build, fresh)
-				)
-			};
-		}
+		mergeFreshImages
 	);
 
 	let loadToken = 0;
@@ -153,11 +154,13 @@
 	let switchDetailError = $state<string | null>(null);
 	let switchDetailLoading = $state(false);
 	let switchViewerOpen = $state(false);
+	const switchImageUrl = $derived(shownUrl(switchDetail?.image));
 
 	let ecPartDetail = $state<ECPart | null>(null);
 	let ecPartDetailError = $state<string | null>(null);
 	let ecPartDetailLoading = $state(false);
 	let ecPartViewerOpen = $state(false);
+	const ecPartImageUrl = $derived(shownUrl(ecPartDetail?.image));
 
 	let kitDetail = $state<{
 		name: string;
@@ -167,11 +170,13 @@
 	let kitDetailError = $state<string | null>(null);
 	let kitDetailLoading = $state(false);
 	let kitViewerOpen = $state(false);
+	const kitImageUrl = $derived(shownUrl(kitDetail?.image));
 
 	let artisanDetail = $state<Artisan | null>(null);
 	let artisanDetailError = $state<string | null>(null);
 	let artisanDetailLoading = $state(false);
 	let artisanViewerOpen = $state(false);
+	const artisanImageUrl = $derived(shownUrl(artisanDetail?.image));
 
 	let detailToken = 0;
 	let keyboardDetailToken = 0;
@@ -190,6 +195,7 @@
 		selectedBuild = null;
 		try {
 			const build = await buildsApi.getBuild({ userId, buildId });
+			mergeFreshImages(build, buildId);
 			if (token === detailToken) selectedBuild = build;
 		} catch {
 			if (token === detailToken) detailError = 'Could not load this build.';
@@ -724,10 +730,10 @@
 	{/if}
 </Modal>
 
-{#if switchDetail?.image?.url}
+{#if switchDetail && switchImageUrl}
 	<ImageViewer
 		open={switchViewerOpen}
-		src={switchDetail.image.url}
+		src={switchImageUrl}
 		alt={switchDetail.name}
 		onClose={() => (switchViewerOpen = false)}
 	/>
@@ -750,10 +756,10 @@
 	{/if}
 </Modal>
 
-{#if ecPartDetail?.image?.url}
+{#if ecPartDetail && ecPartImageUrl}
 	<ImageViewer
 		open={ecPartViewerOpen}
-		src={ecPartDetail.image.url}
+		src={ecPartImageUrl}
 		alt={ecPartDetail.name}
 		onClose={() => (ecPartViewerOpen = false)}
 	/>
@@ -785,10 +791,10 @@
 	{/if}
 </Modal>
 
-{#if kitDetail?.image?.url}
+{#if kitDetail && kitImageUrl}
 	<ImageViewer
 		open={kitViewerOpen}
-		src={kitDetail.image.url}
+		src={kitImageUrl}
 		alt={kitDetail.name}
 		onClose={() => (kitViewerOpen = false)}
 	/>
@@ -816,10 +822,10 @@
 	{/if}
 </Modal>
 
-{#if artisanDetail?.image?.url}
+{#if artisanDetail && artisanImageUrl}
 	<ImageViewer
 		open={artisanViewerOpen}
-		src={artisanDetail.image.url}
+		src={artisanImageUrl}
 		alt={artisanDetail.name}
 		onClose={() => (artisanViewerOpen = false)}
 	/>

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownUrl } from '#lib/image-moderation.js';
 	import { resolve } from '$app/paths';
 	import { signOut } from '#lib/auth/auth.svelte.js';
 	import { profile } from '#lib/profile/profile.svelte.js';
@@ -37,14 +38,14 @@
 		aria-controls={panelId}
 		onclick={() => (open = !open)}
 	>
-		<Avatar name={displayName} imageUrl={profile.data?.avatar?.url} size="sm" />
+		<Avatar name={displayName} imageUrl={shownUrl(profile.data?.avatar)} size="sm" />
 		<span class="profile-trigger-name font-mono text-sm">{displayName}</span>
 	</button>
 
 	{#if open}
 		<div id={panelId} class="profile-menu">
 			<div class="flex items-center gap-3 px-2 pb-3">
-				<Avatar name={displayName} imageUrl={profile.data?.avatar?.url} size="lg" />
+				<Avatar name={displayName} imageUrl={shownUrl(profile.data?.avatar)} size="lg" />
 				<div class="min-w-0">
 					<p class="heading-lg truncate text-sm" title={displayName}>
 						{#if hasProfile}@{displayName}{:else}{displayName}{/if}

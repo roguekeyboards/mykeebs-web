@@ -840,6 +840,29 @@ describe('keyboard builds page', () => {
 });
 
 describe('keyboard builds page image moderation', () => {
+	it("shows a card's photo once opening the build finds it approved", async () => {
+		const photo =
+			'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+		builds.listBuilds.mockResolvedValue({
+			items: [
+				{ ...current, images: [{ imageId: 'img-p', url: photo, status: ImageStatus.Pending }] }
+			]
+		});
+		builds.getBuild.mockResolvedValue({
+			...current,
+			images: [{ imageId: 'img-p', url: photo, status: ImageStatus.Approved }]
+		});
+		await renderPage();
+		const card = page.getByRole('button', { name: /Jun 30, 2026/ });
+		await expect.element(card).toBeVisible();
+		expect(card.element().querySelector('img')).toBeNull();
+
+		await openCurrent();
+		await dialog().getByRole('button', { name: 'Close' }).click();
+
+		await expect.element(card.getByRole('img')).toHaveAttribute('src', photo);
+	});
+
 	it('leaves a rejected photo out of the full-size gallery', async () => {
 		builds.getBuild.mockResolvedValue({
 			...current,

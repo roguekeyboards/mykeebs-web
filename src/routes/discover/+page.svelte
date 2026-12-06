@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownUrl } from '#lib/image-moderation.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import { onMount } from 'svelte';
 	import { resolve } from '$app/paths';
@@ -108,7 +109,7 @@
 					href={resolve('/u/[username]', { username: summary.username ?? '' })}
 					class="kc-card user-card p-4"
 				>
-					<Avatar name={summary.username ?? '?'} imageUrl={summary.avatar?.url} size="sm" />
+					<Avatar name={summary.username ?? '?'} imageUrl={shownUrl(summary.avatar)} size="sm" />
 					<div class="min-w-0 flex-1">
 						<h2 class="heading-lg text-sm">@{summary.username}</h2>
 						{#if summary.discordUsername}

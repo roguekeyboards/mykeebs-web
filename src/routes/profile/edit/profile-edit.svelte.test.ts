@@ -449,7 +449,7 @@ describe('Profile edit page photo', () => {
 			.toBeInTheDocument();
 	});
 
-	it('marks a photo that is pending review', async () => {
+	it('says a photo is pending review, showing initials until it is approved', async () => {
 		profileState.data = {
 			...existing,
 			avatar: { url: 'https://img.example/new.png', status: ImageStatus.Pending }
@@ -457,6 +457,8 @@ describe('Profile edit page photo', () => {
 		await render(ProfileEditPage);
 
 		await expect.element(page.getByText(/^Pending review/)).toBeInTheDocument();
+		await expect.element(page.getByRole('img', { name: 'Your profile photo' })).toBeVisible();
+		expect(document.querySelector('img[src="https://img.example/new.png"]')).toBeNull();
 	});
 
 	it('explains a rejected photo and still offers to remove it', async () => {

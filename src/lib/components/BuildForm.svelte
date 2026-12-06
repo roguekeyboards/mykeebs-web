@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { isPending, primaryImageUrl } from '#lib/image-moderation.js';
+	import { primaryImageUrl, shownUrl } from '#lib/image-moderation.js';
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { tick, untrack } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import type {
@@ -360,7 +359,7 @@
 					keycapSetId: set.id,
 					kitId: kit.kitId,
 					label: `${set.name} — ${kit.name}`,
-					imageUrl: kit.image?.url
+					imageUrl: shownUrl(kit.image)
 				}))
 			];
 		}
@@ -392,7 +391,7 @@
 				id: artisan.id,
 				name: artisan.name,
 				byline: artisanByline(artisan),
-				imageUrl: artisan.image?.url
+				imageUrl: shownUrl(artisan.image)
 			}))
 		];
 	}
@@ -654,20 +653,18 @@
 		<div class="flex flex-wrap gap-3">
 			{#if initial}
 				{#each initial.images ?? [] as image, index (image.imageId)}
+					{@const url = shownUrl(image)}
 					<div class="relative">
-						{#if image.url === undefined}
-							<RejectedImage reason={image.rejectionReason} class="h-20 w-20" />
+						{#if url === undefined}
+							<ImagePlaceholder {image} class="h-20 w-20" />
 						{:else}
 							<img
-								src={image.url}
+								src={url}
 								alt="Build"
 								class="kc-thumb h-20 w-20 object-contain"
 								loading="lazy"
 								decoding="async"
 							/>
-							{#if isPending(image)}
-								<PendingReviewBadge />
-							{/if}
 						{/if}
 						<button
 							type="button"
@@ -1010,11 +1007,11 @@
 						itemKey={(sw) => sw.id ?? ''}
 						getLabel={(sw) => sw.name}
 						getSublabel={(sw) => sw.brand}
-						getImageUrl={(sw) => sw.image?.url}
+						getImageUrl={(sw) => shownUrl(sw.image)}
 						placeholder="Search switches…"
 						labelBadge={switchModdedBadge}
 						cache={switchPickerCache}
-						onPick={(sw) => addCounted('switch', sw, sw.image?.url, sw.mods)}
+						onPick={(sw) => addCounted('switch', sw, shownUrl(sw.image), sw.mods)}
 						onCancel={closeCountedPicker}
 					/>
 				{:else}
@@ -1024,10 +1021,10 @@
 						itemKey={(part) => part.id}
 						getLabel={(part) => part.name}
 						getSublabel={(part) => `${part.brand} · ${ecPartTypeLabel(part.partType)}`}
-						getImageUrl={(part) => part.image?.url}
+						getImageUrl={(part) => shownUrl(part.image)}
 						placeholder="Search EC parts…"
 						cache={ecPartPickerCache}
-						onPick={(part) => addCounted('ecPart', part, part.image?.url)}
+						onPick={(part) => addCounted('ecPart', part, shownUrl(part.image))}
 						onCancel={closeCountedPicker}
 					/>
 				{/if}
@@ -1092,6 +1089,7 @@
 							{@const alreadyAdded = keycapKitEntries.some(
 								(e) => e.keycapSetId === set.id && e.kitId === kit.kitId
 							)}
+							{@const imageUrl = shownUrl(kit.image)}
 							<li>
 								<label
 									class="kc-picker-row flex w-full items-center gap-3 rounded border p-2 {alreadyAdded
@@ -1114,9 +1112,9 @@
 											else checkedKitIds.delete(kit.kitId);
 										}}
 									/>
-									{#if kit.image?.url}
+									{#if imageUrl}
 										<img
-											src={kit.image.url}
+											src={imageUrl}
 											alt=""
 											class="kc-thumb h-8 w-8 shrink-0 object-contain"
 											loading="lazy"
@@ -1143,6 +1141,7 @@
 					<ul class="flex flex-col gap-2">
 						{#each kitPickerArtisans as artisan (artisan.id)}
 							{@const alreadyAdded = artisanEntries.some((e) => e.id === artisan.id)}
+							{@const imageUrl = shownUrl(artisan.image)}
 							<li>
 								<label
 									class="kc-picker-row flex w-full items-center gap-3 rounded border p-2 {alreadyAdded
@@ -1162,9 +1161,9 @@
 											else checkedArtisanIds.delete(artisan.id);
 										}}
 									/>
-									{#if artisan.image?.url}
+									{#if imageUrl}
 										<img
-											src={artisan.image.url}
+											src={imageUrl}
 											alt=""
 											class="kc-thumb h-8 w-8 shrink-0 object-contain"
 											loading="lazy"
@@ -1293,7 +1292,7 @@
 				itemKey={(artisan) => artisan.id}
 				getLabel={(artisan) => artisan.name}
 				getSublabel={(artisan) => [artisan.maker, artisan.colorway].filter(Boolean).join(' · ')}
-				getImageUrl={(artisan) => artisan.image?.url}
+				getImageUrl={(artisan) => shownUrl(artisan.image)}
 				labelBadge={artisanAvailableBadge}
 				placeholder="Search artisans…"
 				cache={artisanPickerCache}

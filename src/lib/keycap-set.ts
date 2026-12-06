@@ -1,12 +1,13 @@
 import type { KeycapKit, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
+import { shownUrl } from '#lib/image-moderation.js';
 import { earliestDate } from '#lib/purchases.js';
 
 export function primaryKitImageUrl(set: KeycapSet): string | undefined {
-	return set.kits?.find((kit) => kit.kitId === set.primaryKitId)?.image?.url;
+	return shownUrl(set.kits?.find((kit) => kit.kitId === set.primaryKitId)?.image);
 }
 
 export function kitsWithPhotos(set: KeycapSet): KeycapKit[] {
-	return (set.kits ?? []).filter((kit) => kit.image?.url);
+	return (set.kits ?? []).filter((kit) => shownUrl(kit.image));
 }
 
 export function adjacentKitId(set: KeycapSet, kitId: string, delta: 1 | -1): string | null {

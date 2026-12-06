@@ -19,13 +19,11 @@ async function renderKit(image: Image | undefined) {
 }
 
 describe('KeycapKitDetails.svelte', () => {
-	it('marks a photo that is pending review', async () => {
+	it('shows a pending photo as a placeholder, with nothing to open full size', async () => {
 		await renderKit({ url: PIXEL, status: ImageStatus.Pending });
 
-		await expect
-			.element(page.getByRole('button', { name: 'View full size image, pending review' }))
-			.toBeInTheDocument();
-		await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
+		await expect.element(page.getByRole('img', { name: 'Photo pending review' })).toBeVisible();
+		await expect.element(page.getByRole('button')).not.toBeInTheDocument();
 	});
 
 	it('shows a removed photo by its reason, with nothing to open full size', async () => {

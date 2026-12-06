@@ -2,7 +2,7 @@ import { page } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import type { Profile } from '@roguekeyboards/mykeebs-api-client';
-import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
+import { ImageStatus, ResponseError } from '@roguekeyboards/mykeebs-api-client';
 import { profilesApi } from '#lib/api/client.js';
 import { deferred, settled } from '#lib/components/test-support/deferred.js';
 import { goTo } from '#lib/test-support/app-page.svelte.js';
@@ -19,7 +19,10 @@ const { auth, profile } = vi.hoisted(() => ({
 		user: null as { id: string } | null,
 		signInFailed: false
 	},
-	profile: { status: 'ready', data: { username: 'jay' } as { username: string } | undefined }
+	profile: {
+		status: 'ready',
+		data: { username: 'jay' } as Pick<Profile, 'username' | 'avatar'> | undefined
+	}
 }));
 vi.mock('#lib/auth/auth.svelte.js', () => ({
 	initAuth: vi.fn(async () => {}),
@@ -262,5 +265,33 @@ describe('moving between profiles', () => {
 
 		await expect.element(page.getByRole('heading', { name: '@b' })).toBeInTheDocument();
 		await expect.element(page.getByText('No one here.')).not.toBeInTheDocument();
+	});
+});
+
+describe('your own profile', () => {
+	const PIXEL =
+		'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+
+	afterEach(() => {
+		Object.assign(auth, { status: 'signed-out', user: null });
+		Object.assign(profile, { status: 'ready', data: { username: 'jay' } });
+	});
+
+	it("shows the photo your profile store has, so it updates once it's approved", async () => {
+		Object.assign(auth, { status: 'signed-in', user: { id: 'id-jay' } });
+		Object.assign(profile, {
+			status: 'ready',
+			data: { username: 'jay', avatar: { url: PIXEL, status: ImageStatus.Approved } }
+		});
+		getProfile.mockResolvedValue({
+			...profileOf('jay'),
+			avatar: { url: PIXEL, status: ImageStatus.Pending }
+		});
+		goTo('/u/jay');
+		await render(RootWithProfile);
+
+		const heading = page.getByRole('heading', { name: '@jay' });
+		await expect.element(heading).toBeInTheDocument();
+		expect(heading.element().closest('.items-center')?.querySelector('img')?.src).toBe(PIXEL);
 	});
 });

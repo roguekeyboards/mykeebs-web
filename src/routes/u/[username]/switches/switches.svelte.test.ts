@@ -655,14 +655,18 @@ describe('switches page image moderation', () => {
 			'fetch',
 			vi.fn(async () => new Response(null, { status: 200 }))
 		);
-		api.listSwitches.mockResolvedValue({
-			items: [{ ...aperol, image: { url: PIXEL, status: ImageStatus.Pending } }]
-		});
+		api.listSwitches
+			.mockResolvedValueOnce({
+				items: [{ ...aperol, image: { url: PIXEL, status: ImageStatus.Pending } }]
+			})
+			.mockResolvedValue({
+				items: [{ ...aperol, image: { url: PIXEL, status: ImageStatus.Approved } }]
+			});
 		api.setSwitchImage.mockResolvedValue({ uploadUrl: 'https://bucket.example/s' } as never);
 		let resolveOld: (sw: Switch) => void = () => {};
 		api.getSwitch
 			.mockImplementationOnce(() => new Promise<Switch>((resolve) => (resolveOld = resolve)))
-			.mockResolvedValue({ ...aperol, image: { url: PIXEL, status: ImageStatus.Pending } });
+			.mockResolvedValue({ ...aperol, image: { url: PIXEL, status: ImageStatus.Approved } });
 		await renderPage();
 		await openAperol();
 		await dialog().getByRole('button', { name: 'Edit' }).click();

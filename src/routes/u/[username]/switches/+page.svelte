@@ -21,7 +21,7 @@
 	import { deleteFailure } from '#lib/delete-blocked.js';
 	import { stagedUploadOutcome, uploadImage, uploadEach } from '#lib/upload.js';
 	import PageNotice from '#lib/components/PageNotice.svelte';
-	import { isPending } from '#lib/image-moderation.js';
+	import { isPending, shownUrl } from '#lib/image-moderation.js';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
 	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
@@ -53,6 +53,7 @@
 	// the old one expires, so a new key retries instead of staying hidden.
 	let failedImages = new SvelteSet<string>();
 	let viewerOpen = $state(false);
+	const viewerUrl = $derived(modal.mode === 'view' ? shownUrl(modal.sw.image) : undefined);
 	let grid = $state<ReturnType<typeof CollectionGrid<SwitchModel>> | null>(null);
 	let saving = $state(false);
 	let saveError = $state<string | null>(null);
@@ -311,20 +312,21 @@
 			]}
 >
 	{#snippet card(sw)}
-		{@const imageFailed = sw.image?.url != null && failedImages.has(sw.image.url)}
+		{@const imageUrl = shownUrl(sw.image)}
+		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
 		<button
 			type="button"
 			class="kc-card flex w-full items-start gap-3 p-4 text-left"
 			onclick={() => openSwitch(sw)}
 		>
-			{#if sw.image?.url && !imageFailed}
+			{#if imageUrl && !imageFailed}
 				<img
-					src={sw.image.url}
+					src={imageUrl}
 					alt={sw.name}
 					class="kc-thumb h-16 w-16 shrink-0 object-contain"
 					loading="lazy"
 					decoding="async"
-					onerror={() => sw.image?.url && failedImages.add(sw.image.url)}
+					onerror={() => failedImages.add(imageUrl)}
 				/>
 			{/if}
 			<div class="min-w-0 flex-1">
@@ -465,10 +467,10 @@
 	{/if}
 </Modal>
 
-{#if modal.mode === 'view' && modal.sw.image?.url}
+{#if modal.mode === 'view' && viewerUrl}
 	<ImageViewer
 		open={viewerOpen}
-		src={modal.sw.image.url}
+		src={viewerUrl}
 		alt={modal.sw.name}
 		onClose={() => (viewerOpen = false)}
 	/>

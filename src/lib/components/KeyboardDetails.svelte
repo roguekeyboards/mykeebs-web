@@ -4,9 +4,8 @@
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
 	import { formatPrice } from '#lib/format.js';
 	import { pcbLabel, plateLabel } from '#lib/keyboard-parts.js';
-	import { isPending, viewableImages } from '#lib/image-moderation.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import { shownUrl, viewableImages } from '#lib/image-moderation.js';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 
 	let {
 		keyboard,
@@ -59,16 +58,14 @@
 		<h3 class="section-label">Images</h3>
 		<div class="flex flex-wrap gap-3">
 			{#each keyboard.images as image (image.imageId)}
-				{@const url = image.url}
+				{@const url = shownUrl(image)}
 				{#if url === undefined}
-					<RejectedImage reason={image.rejectionReason} class="h-20 w-20 shrink-0" />
+					<ImagePlaceholder {image} class="h-20 w-20 shrink-0" />
 				{:else if !failedUrls.has(url)}
 					<button
 						type="button"
-						class="kc-thumb relative h-20 w-20 shrink-0 overflow-hidden"
-						aria-label={isPending(image)
-							? 'View full size image, pending review'
-							: 'View full size image'}
+						class="kc-thumb h-20 w-20 shrink-0 overflow-hidden"
+						aria-label="View full size image"
 						onclick={() => onImageClick(viewable.findIndex((v) => v.imageId === image.imageId))}
 					>
 						<img
@@ -82,9 +79,6 @@
 								onImageError?.();
 							}}
 						/>
-						{#if isPending(image)}
-							<PendingReviewBadge />
-						{/if}
 					</button>
 				{/if}
 			{/each}

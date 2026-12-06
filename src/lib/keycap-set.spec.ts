@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { KeycapKit, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
+import { ImageStatus, type KeycapKit, type KeycapSet } from '@roguekeyboards/mykeebs-api-client';
 import { adjacentKitId, earliestKitDate, kitsWithPhotos, primaryKitImageUrl } from './keycap-set';
 
 function kit(kitId: string, url?: string): KeycapKit {
@@ -31,6 +31,11 @@ describe('primaryKitImageUrl', () => {
 
 	it('is undefined when the set has no kits', () => {
 		expect(primaryKitImageUrl(set('base'))).toBeUndefined();
+	});
+
+	it("is undefined while the primary kit's image is pending review", () => {
+		const pending = { ...kit('base'), image: { url: 'b.png', status: ImageStatus.Pending } };
+		expect(primaryKitImageUrl(set('base', [pending]))).toBeUndefined();
 	});
 });
 
@@ -109,6 +114,14 @@ describe('kitsWithPhotos', () => {
 		const kits = [kit('base', 'b.png'), kit('novelties'), kit('alphas', 'a.png')];
 
 		expect(kitsWithPhotos(set('base', kits)).map((k) => k.kitId)).toEqual(['base', 'alphas']);
+	});
+
+	it('leaves out a kit whose photo is pending review', () => {
+		const pending = { ...kit('base'), image: { url: 'b.png', status: ImageStatus.Pending } };
+
+		expect(
+			kitsWithPhotos(set('base', [pending, kit('alphas', 'a.png')])).map((k) => k.kitId)
+		).toEqual(['alphas']);
 	});
 
 	it('is empty for a set without kits', () => {
