@@ -1,10 +1,9 @@
 <script lang="ts">
 	import type { ECPart } from '@roguekeyboards/mykeebs-api-client';
 	import BulkPurchaseDetails from '#lib/components/BulkPurchaseDetails.svelte';
-	import { isPending } from '#lib/image-moderation.js';
+	import { shownUrl } from '#lib/image-moderation.js';
 	import { ecPartMaterial, ecPartTypeLabel } from '#lib/ec-parts.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 
 	let {
 		part,
@@ -19,6 +18,7 @@
 	} = $props();
 
 	let failedUrl = $state<string | null>(null);
+	const imageUrl = $derived(shownUrl(part.image));
 
 	const specs = $derived(
 		(
@@ -35,31 +35,26 @@
 </script>
 
 <div class="flex flex-col items-start gap-4 sm:flex-row">
-	{#if part.image?.url && part.image.url !== failedUrl}
+	{#if imageUrl && imageUrl !== failedUrl}
 		<button
 			type="button"
-			class="relative shrink-0 cursor-zoom-in"
-			aria-label={isPending(part.image)
-				? 'View full size image, pending review'
-				: 'View full size image'}
+			class="shrink-0 cursor-zoom-in"
+			aria-label="View full size image"
 			onclick={onImageClick}
 		>
 			<img
-				src={part.image.url}
+				src={imageUrl}
 				alt={part.name}
 				class="kc-thumb h-24 w-24 object-contain"
 				decoding="async"
 				onerror={() => {
-					failedUrl = part.image?.url ?? null;
+					failedUrl = imageUrl ?? null;
 					onImageError?.();
 				}}
 			/>
-			{#if isPending(part.image)}
-				<PendingReviewBadge />
-			{/if}
 		</button>
-	{:else if part.image && !part.image.url}
-		<RejectedImage reason={part.image.rejectionReason} class="h-24 w-24 shrink-0" />
+	{:else if part.image && !imageUrl}
+		<ImagePlaceholder image={part.image} class="h-24 w-24 shrink-0" />
 	{/if}
 	<div class="w-full min-w-0">
 		<span class="header-controls-room" aria-hidden="true"></span>

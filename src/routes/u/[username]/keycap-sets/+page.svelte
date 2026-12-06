@@ -32,7 +32,7 @@
 	import { deleteFailure } from '#lib/delete-blocked.js';
 	import { stagedUploadOutcome, uploadImage, uploadEach } from '#lib/upload.js';
 	import PageNotice from '#lib/components/PageNotice.svelte';
-	import { anyPending } from '#lib/image-moderation.js';
+	import { anyPending, shownUrl } from '#lib/image-moderation.js';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
 	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
@@ -751,12 +751,12 @@
 	{/if}
 </Modal>
 
-{#if kitModal.mode === 'view' && activeKit?.image?.url}
+{#if kitModal.mode === 'view' && activeKit && shownUrl(activeKit.image)}
 	{@const kit = activeKit}
 	{@const index = photoKits.findIndex((photoKit) => photoKit.kitId === kit.kitId)}
 	<ImageViewer
 		open={kitImageViewerOpen}
-		src={kit.image?.url ?? ''}
+		src={shownUrl(kit.image) ?? ''}
 		alt={kit.name}
 		onClose={() => (kitImageViewerOpen = false)}
 		itemLabel="kit"

@@ -1,7 +1,9 @@
-import type { Profile, ProfileInput } from '@roguekeyboards/mykeebs-api-client';
+import type { Image, Profile, ProfileInput } from '@roguekeyboards/mykeebs-api-client';
 import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 import { auth } from '#lib/auth/auth.svelte.js';
 import { profilesApi } from '#lib/api/client.js';
+import { isPending } from '#lib/image-moderation.js';
+import { pollWhilePending } from '#lib/moderation-poll.js';
 
 type ProfileState =
 	| { status: 'idle' }
@@ -12,6 +14,17 @@ type ProfileState =
 
 let state = $state<ProfileState>({ status: 'idle' });
 let loadedForUserId: string | undefined;
+const pendingAvatar = $derived(
+	state.status === 'ready' && isPending(state.profile.avatar) ? state.profile.avatar : undefined
+);
+
+async function checkAvatar(userId: string, avatar: Image): Promise<boolean> {
+	const fresh = await profilesApi.getProfile({ identifier: userId });
+	if (state.status !== 'ready' || state.profile.avatar !== avatar) return false;
+	if (isPending(fresh.avatar)) return true;
+	state = { status: 'ready', profile: { ...state.profile, avatar: fresh.avatar } };
+	return false;
+}
 
 async function load(userId: string): Promise<void> {
 	state = { status: 'loading' };
@@ -28,8 +41,8 @@ async function load(userId: string): Promise<void> {
 }
 
 /** Call once, from the root layout's onMount. */
-export function initProfile(): void {
-	$effect.root(() => {
+export function initProfile(): () => void {
+	return $effect.root(() => {
 		$effect(() => {
 			const userId = auth.user?.id;
 			if (!userId) {
@@ -40,6 +53,13 @@ export function initProfile(): void {
 			if (userId === loadedForUserId) return;
 			loadedForUserId = userId;
 			load(userId);
+		});
+
+		$effect(() => {
+			const avatar = pendingAvatar;
+			const userId = loadedForUserId;
+			if (!avatar || !userId) return;
+			return pollWhilePending(() => checkAvatar(userId, avatar));
 		});
 	});
 }

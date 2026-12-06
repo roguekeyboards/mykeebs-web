@@ -18,7 +18,7 @@
 	import ShareButton from '#lib/components/ShareButton.svelte';
 	import { stagedUploadOutcome, uploadImage, uploadEach } from '#lib/upload.js';
 	import PageNotice from '#lib/components/PageNotice.svelte';
-	import { isPending } from '#lib/image-moderation.js';
+	import { isPending, shownUrl } from '#lib/image-moderation.js';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import ArtisanDetails from '#lib/components/ArtisanDetails.svelte';
 	import ArtisanForm from '#lib/components/ArtisanForm.svelte';
@@ -39,6 +39,7 @@
 	// the old one expires, so a new key retries instead of staying hidden.
 	let failedImages = new SvelteSet<string>();
 	let viewerOpen = $state(false);
+	const viewerUrl = $derived(modal.mode === 'view' ? shownUrl(modal.artisan.image) : undefined);
 	let grid = $state<ReturnType<typeof CollectionGrid<Artisan>> | null>(null);
 	let saving = $state(false);
 	let saveError = $state<string | null>(null);
@@ -252,7 +253,7 @@
 	]}
 >
 	{#snippet card(artisan)}
-		{@const imageUrl = artisan.image?.url}
+		{@const imageUrl = shownUrl(artisan.image)}
 		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
 		{@const price = formatPrice(artisan.purchase?.price, artisan.purchase?.currency)}
 		{@const specs = artisanSpecs(artisan)}
@@ -389,10 +390,10 @@
 	{/if}
 </Modal>
 
-{#if modal.mode === 'view' && modal.artisan.image?.url}
+{#if modal.mode === 'view' && viewerUrl}
 	<ImageViewer
 		open={viewerOpen}
-		src={modal.artisan.image.url}
+		src={viewerUrl}
 		alt={modal.artisan.name}
 		onClose={() => (viewerOpen = false)}
 	/>

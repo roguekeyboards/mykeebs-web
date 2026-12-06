@@ -135,13 +135,14 @@ describe('KeycapKitForm.svelte image moderation', () => {
 		});
 	}
 
-	it('marks a photo that is pending review', async () => {
+	it('shows a pending photo as a placeholder', async () => {
 		await renderKit({
 			...kit,
 			image: { url: 'https://img.example/k.png', status: ImageStatus.Pending }
 		});
 
-		await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
+		await expect.element(page.getByRole('img', { name: 'Photo pending review' })).toBeVisible();
+		expect(document.querySelector('img[src="https://img.example/k.png"]')).toBeNull();
 	});
 
 	it('shows a rejected photo by its reason, and offers to remove it', async () => {

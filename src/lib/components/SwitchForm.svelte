@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { isPending } from '#lib/image-moderation.js';
+	import { shownUrl } from '#lib/image-moderation.js';
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { untrack } from 'svelte';
 	import type { Switch as SwitchModel, SwitchInput } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
@@ -34,6 +33,8 @@
 		onImageUpload?: (file: File) => Promise<void>;
 		onImageRemove?: () => Promise<void>;
 	} = $props();
+
+	const initialImageUrl = $derived(shownUrl(initial?.image));
 
 	// Read once: a form keeps its in-progress edits when `initial` refreshes.
 	const seed = untrack(() => initial);
@@ -297,20 +298,15 @@
 	<h2 class="heading-lg text-2xl">{initial ? 'Edit switch' : 'Add switch'}</h2>
 
 	<div class="flex items-center gap-4">
-		{#if initial?.image?.url}
-			<div class="relative shrink-0">
-				<img
-					src={initial.image.url}
-					alt={initial.name}
-					class="kc-thumb h-20 w-20 object-contain"
-					decoding="async"
-				/>
-				{#if isPending(initial.image)}
-					<PendingReviewBadge />
-				{/if}
-			</div>
+		{#if initial && initialImageUrl}
+			<img
+				src={initialImageUrl}
+				alt={initial.name}
+				class="kc-thumb h-20 w-20 shrink-0 object-contain"
+				decoding="async"
+			/>
 		{:else if initial?.image}
-			<RejectedImage reason={initial.image.rejectionReason} class="h-20 w-20 shrink-0" />
+			<ImagePlaceholder image={initial.image} class="h-20 w-20 shrink-0" />
 		{:else if stagedImagePreview}
 			<img
 				src={stagedImagePreview}

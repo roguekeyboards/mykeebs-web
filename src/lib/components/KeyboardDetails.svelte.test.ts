@@ -54,7 +54,7 @@ describe('KeyboardDetails.svelte', () => {
 			]
 		};
 
-		it('shows a rejected image by its reason and marks a pending one', async () => {
+		it('shows rejected and pending images as placeholders', async () => {
 			await render(KeyboardDetails, {
 				keyboard: moderated,
 				onImageClick: vi.fn(),
@@ -64,20 +64,19 @@ describe('KeyboardDetails.svelte', () => {
 			await expect
 				.element(page.getByRole('img', { name: 'Photo removed by moderation: Explicit' }))
 				.toBeInTheDocument();
-			await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
 			await expect
-				.element(page.getByRole('button', { name: 'View full size image, pending review' }))
+				.element(page.getByRole('img', { name: 'Photo pending review' }))
 				.toBeInTheDocument();
-			await expect.element(page.getByRole('img', { name: 'Agar' }).nth(1)).toBeInTheDocument();
+			expect(page.getByRole('img', { name: 'Agar' }).elements()).toHaveLength(1);
 		});
 
 		it('opens the gallery at the position among the images that can be viewed', async () => {
 			const onImageClick = vi.fn();
 			await render(KeyboardDetails, { keyboard: moderated, onImageClick, showPrice: true });
 
-			await page.getByRole('button', { name: 'View full size image', exact: false }).nth(1).click();
+			await page.getByRole('button', { name: 'View full size image' }).click();
 
-			expect(onImageClick).toHaveBeenCalledWith(1);
+			expect(onImageClick).toHaveBeenCalledWith(0);
 		});
 	});
 

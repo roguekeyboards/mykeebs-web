@@ -95,7 +95,7 @@ describe('KeycapSetDetails.svelte', () => {
 });
 
 describe('KeycapSetDetails.svelte image moderation', () => {
-	it('shows a rejected kit image by its reason and marks a pending one', async () => {
+	it('shows a rejected kit image by its reason and a pending one as a placeholder', async () => {
 		await render(
 			KeycapSetDetails,
 			props({
@@ -113,7 +113,9 @@ describe('KeycapSetDetails.svelte image moderation', () => {
 		await expect
 			.element(page.getByRole('img', { name: 'Photo removed by moderation: Explicit' }))
 			.toBeInTheDocument();
-		await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
+		const pending = page.getByRole('button', { name: /Novelties/ });
+		await expect.element(pending.getByRole('img', { name: 'Photo pending review' })).toBeVisible();
+		expect(pending.element().querySelector(`img[src="${PIXEL}"]`)).toBeNull();
 	});
 
 	describe('artisans', () => {
@@ -162,15 +164,15 @@ describe('KeycapSetDetails.svelte image moderation', () => {
 				.toBeInTheDocument();
 		});
 
-		it("marks an artisan's photo that is pending review", async () => {
+		it("leaves out an artisan's photo that is pending review", async () => {
 			await render(KeycapSetDetails, {
 				...props(),
 				artisans: [{ ...koi, image: { url: PIXEL, status: ImageStatus.Pending } }]
 			});
 
-			await expect
-				.element(page.getByRole('link', { name: /Koi/ }).getByTitle('Pending review'))
-				.toBeInTheDocument();
+			const link = page.getByRole('link', { name: /Koi/ });
+			await expect.element(link).toBeVisible();
+			expect(link.element().querySelector('img')).toBeNull();
 		});
 	});
 });

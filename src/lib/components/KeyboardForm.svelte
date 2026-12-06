@@ -1,8 +1,7 @@
 <script lang="ts">
-	import { isPending } from '#lib/image-moderation.js';
+	import { shownUrl } from '#lib/image-moderation.js';
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { untrack } from 'svelte';
 	import type { Keyboard, KeyboardInput } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
@@ -370,20 +369,18 @@
 		<div class="flex flex-wrap gap-3">
 			{#if initial}
 				{#each initial.images ?? [] as image, index (image.imageId)}
+					{@const url = shownUrl(image)}
 					<div class="relative">
-						{#if image.url === undefined}
-							<RejectedImage reason={image.rejectionReason} class="h-20 w-20" />
+						{#if url === undefined}
+							<ImagePlaceholder {image} class="h-20 w-20" />
 						{:else}
 							<img
-								src={image.url}
+								src={url}
 								alt={initial.name}
 								class="kc-thumb h-20 w-20 object-contain"
 								loading="lazy"
 								decoding="async"
 							/>
-							{#if isPending(image)}
-								<PendingReviewBadge />
-							{/if}
 						{/if}
 						<button
 							type="button"

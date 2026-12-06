@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { shownUrl } from '#lib/image-moderation.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';
@@ -6,6 +7,7 @@
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { profilesApi } from '#lib/api/client.js';
 	import { auth } from '#lib/auth/auth.svelte.js';
+	import { profile as ownProfile } from '#lib/profile/profile.svelte.js';
 	import { setUserContext } from '#lib/user-context.js';
 	import { getProfileSubNavContext } from '#lib/profile-subnav-context.js';
 	import { isProfileTabActive } from '#lib/nav-active.js';
@@ -48,6 +50,13 @@
 	});
 
 	let isOwnProfile = $derived(view.status === 'ready' && view.profile.userId === auth.user?.id);
+	let avatar = $derived(
+		isOwnProfile && ownProfile.data
+			? ownProfile.data.avatar
+			: view.status === 'ready'
+				? view.profile.avatar
+				: undefined
+	);
 
 	setUserContext({
 		get userId() {
@@ -170,7 +179,7 @@
 	{:else}
 		{@const profile = view.profile}
 		<div class="flex items-center gap-4">
-			<Avatar name={profile.username} imageUrl={profile.avatar?.url} size="lg" />
+			<Avatar name={profile.username} imageUrl={shownUrl(avatar)} size="lg" />
 			<div class="min-w-0 flex-1">
 				<h1 class="heading-lg text-2xl">@{profile.username}</h1>
 			</div>

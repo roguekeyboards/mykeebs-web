@@ -827,7 +827,7 @@ describe('KeyboardForm.svelte', () => {
 				.toBeInTheDocument();
 		});
 
-		it('marks a photo that is pending review', async () => {
+		it('shows a pending photo as a placeholder', async () => {
 			await renderForm({
 				initial: {
 					...keyboard,
@@ -837,7 +837,8 @@ describe('KeyboardForm.svelte', () => {
 				}
 			});
 
-			await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
+			await expect.element(page.getByRole('img', { name: 'Photo pending review' })).toBeVisible();
+			expect(document.querySelector('img[src="https://img.example/1.png"]')).toBeNull();
 		});
 
 		it('shows a rejected photo by its reason, removable and counted toward the limit', async () => {

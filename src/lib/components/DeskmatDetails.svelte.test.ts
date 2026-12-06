@@ -82,11 +82,13 @@ describe('DeskmatDetails.svelte', () => {
 			images: [
 				{ imageId: 'gone', status: ImageStatus.Rejected },
 				{ imageId: 'a', url: `${PIXEL}#a`, status: ImageStatus.Approved },
-				{ imageId: 'b', url: `${PIXEL}#b`, status: ImageStatus.Pending }
+				{ imageId: 'b', url: `${PIXEL}#b`, status: ImageStatus.Pending },
+				{ imageId: 'c', url: `${PIXEL}#c`, status: ImageStatus.Approved }
 			]
 		});
 
-		await page.getByRole('button', { name: 'View full size image, pending review' }).click();
+		await expect.element(page.getByRole('img', { name: 'Photo pending review' })).toBeVisible();
+		await page.getByRole('button', { name: 'View full size image' }).nth(1).click();
 
 		expect(onImageClick).toHaveBeenCalledWith(1);
 	});

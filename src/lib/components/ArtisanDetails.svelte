@@ -3,9 +3,8 @@
 	import { resolve } from '$app/paths';
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
 	import { keycapSetLabel } from '#lib/deskmats.js';
-	import { isPending } from '#lib/image-moderation.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import { shownUrl } from '#lib/image-moderation.js';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 
 	let {
 		artisan,
@@ -22,6 +21,7 @@
 	} = $props();
 
 	let failedUrl = $state<string | null>(null);
+	const imageUrl = $derived(shownUrl(artisan.image));
 
 	const specs = $derived(
 		(
@@ -37,31 +37,26 @@
 </script>
 
 <div class="flex flex-col items-start gap-4 sm:flex-row">
-	{#if artisan.image?.url && artisan.image.url !== failedUrl}
+	{#if imageUrl && imageUrl !== failedUrl}
 		<button
 			type="button"
-			class="relative shrink-0 cursor-zoom-in"
-			aria-label={isPending(artisan.image)
-				? 'View full size image, pending review'
-				: 'View full size image'}
+			class="shrink-0 cursor-zoom-in"
+			aria-label="View full size image"
 			onclick={onImageClick}
 		>
 			<img
-				src={artisan.image.url}
+				src={imageUrl}
 				alt={artisan.name}
 				class="kc-thumb h-24 w-24 object-contain"
 				decoding="async"
 				onerror={() => {
-					failedUrl = artisan.image?.url ?? null;
+					failedUrl = imageUrl ?? null;
 					onImageError?.();
 				}}
 			/>
-			{#if isPending(artisan.image)}
-				<PendingReviewBadge />
-			{/if}
 		</button>
-	{:else if artisan.image && !artisan.image.url}
-		<RejectedImage reason={artisan.image.rejectionReason} class="h-24 w-24 shrink-0" />
+	{:else if artisan.image && !imageUrl}
+		<ImagePlaceholder image={artisan.image} class="h-24 w-24 shrink-0" />
 	{/if}
 	<div class="w-full min-w-0">
 		<span class="header-controls-room" aria-hidden="true"></span>

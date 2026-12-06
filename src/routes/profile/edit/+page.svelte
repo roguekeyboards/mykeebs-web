@@ -11,7 +11,7 @@
 	import { X } from '@lucide/svelte';
 	import { cleanLinks, USERNAME_RULES, usernameLooksValid } from '#lib/profile/profile-input.js';
 	import { pickedUploadMessage, uploadEach, uploadImage } from '#lib/upload.js';
-	import { isPending, rejectionText } from '#lib/image-moderation.js';
+	import { isPending, rejectionText, shownUrl } from '#lib/image-moderation.js';
 	import DeleteAccount from '#lib/account/DeleteAccount.svelte';
 	import { deleteAccount } from '#lib/account/delete-account.js';
 
@@ -192,7 +192,7 @@
 		<div class="mt-8 flex items-center gap-4">
 			<Avatar
 				name={username || 'you'}
-				imageUrl={profile.data?.avatar?.url}
+				imageUrl={shownUrl(profile.data?.avatar)}
 				size="lg"
 				label="Your profile photo"
 			/>
@@ -221,7 +221,7 @@
 					</span>
 				{:else if isPending(profile.data?.avatar)}
 					<span class="text-faint text-xs">
-						Pending review. Only you can see it until it's approved.
+						Pending review. It'll show here once it's approved.
 					</span>
 				{/if}
 				{#if avatarError}

@@ -510,12 +510,13 @@ describe('SwitchForm.svelte', () => {
 				.toBeInTheDocument();
 		});
 
-		it('marks a photo that is pending review', async () => {
+		it('shows a pending photo as a placeholder', async () => {
 			await renderForm({
 				initial: { ...sw, image: { url: 'https://img.example/s.png', status: ImageStatus.Pending } }
 			});
 
-			await expect.element(page.getByTitle('Pending review')).toBeInTheDocument();
+			await expect.element(page.getByRole('img', { name: 'Photo pending review' })).toBeVisible();
+			expect(document.querySelector('img[src="https://img.example/s.png"]')).toBeNull();
 		});
 
 		it('shows a rejected photo by its reason, and offers to remove or replace it', async () => {

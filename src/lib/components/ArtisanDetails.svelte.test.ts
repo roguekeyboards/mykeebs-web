@@ -73,15 +73,23 @@ describe('ArtisanDetails.svelte', () => {
 		await expect.element(page.getByText('Purchase')).not.toBeInTheDocument();
 	});
 
-	it('opens its photo full size, marking one pending review', async () => {
+	it('opens its photo full size', async () => {
 		const onImageClick = await renderDetails({
 			...koi,
-			image: { url: PIXEL, status: ImageStatus.Pending }
+			image: { url: PIXEL, status: ImageStatus.Approved }
 		});
 
-		await page.getByRole('button', { name: 'View full size image, pending review' }).click();
+		await page.getByRole('button', { name: 'View full size image' }).click();
 
 		expect(onImageClick).toHaveBeenCalledOnce();
+	});
+
+	it('shows a pending photo as a placeholder, since its url is not readable yet', async () => {
+		await renderDetails({ ...koi, image: { url: PIXEL, status: ImageStatus.Pending } });
+
+		await expect.element(page.getByRole('img', { name: 'Photo pending review' })).toBeVisible();
+		await expect.element(page.getByRole('img', { name: koi.name })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button')).not.toBeInTheDocument();
 	});
 
 	it('shows a rejected photo by its reason', async () => {

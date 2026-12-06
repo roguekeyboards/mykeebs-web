@@ -1,9 +1,8 @@
 <script lang="ts">
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
 	import type { Image, Purchase } from '@roguekeyboards/mykeebs-api-client';
-	import { isPending } from '#lib/image-moderation.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import { shownUrl } from '#lib/image-moderation.js';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 
 	let {
 		name,
@@ -23,17 +22,15 @@
 		showPrice: boolean;
 	} = $props();
 
-	const imageUrl = $derived(image?.url);
+	const imageUrl = $derived(shownUrl(image));
 </script>
 
 <div class="grid grid-cols-1 gap-6 pr-8 sm:grid-cols-2">
 	{#if imageUrl && !imageFailed}
 		<button
 			type="button"
-			class="relative cursor-zoom-in"
-			aria-label={isPending(image)
-				? 'View full size image, pending review'
-				: 'View full size image'}
+			class="cursor-zoom-in"
+			aria-label="View full size image"
 			onclick={onImageClick}
 		>
 			<img
@@ -43,12 +40,9 @@
 				decoding="async"
 				onerror={onImageError}
 			/>
-			{#if isPending(image)}
-				<PendingReviewBadge />
-			{/if}
 		</button>
 	{:else if image && !imageUrl}
-		<RejectedImage reason={image.rejectionReason} class="aspect-square w-full text-sm" />
+		<ImagePlaceholder {image} class="aspect-square w-full text-sm" />
 	{:else}
 		<div class="kc-thumb text-faint flex aspect-square w-full items-center justify-center text-sm">
 			No image

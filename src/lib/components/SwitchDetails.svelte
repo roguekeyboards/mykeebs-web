@@ -1,9 +1,8 @@
 <script lang="ts">
 	import type { Switch as SwitchModel } from '@roguekeyboards/mykeebs-api-client';
 	import BulkPurchaseDetails from '#lib/components/BulkPurchaseDetails.svelte';
-	import { isPending } from '#lib/image-moderation.js';
-	import PendingReviewBadge from '#lib/components/PendingReviewBadge.svelte';
-	import RejectedImage from '#lib/components/RejectedImage.svelte';
+	import { shownUrl } from '#lib/image-moderation.js';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { isModded } from '#lib/switch-mods.js';
 
 	let {
@@ -19,34 +18,30 @@
 	} = $props();
 
 	let failedUrl = $state<string | null>(null);
+	const imageUrl = $derived(shownUrl(sw.image));
 </script>
 
 <div class="flex flex-col items-start gap-4 sm:flex-row">
-	{#if sw.image?.url && sw.image.url !== failedUrl}
+	{#if imageUrl && imageUrl !== failedUrl}
 		<button
 			type="button"
-			class="relative shrink-0 cursor-zoom-in"
-			aria-label={isPending(sw.image)
-				? 'View full size image, pending review'
-				: 'View full size image'}
+			class="shrink-0 cursor-zoom-in"
+			aria-label="View full size image"
 			onclick={onImageClick}
 		>
 			<img
-				src={sw.image.url}
+				src={imageUrl}
 				alt={sw.name}
 				class="kc-thumb h-24 w-24 object-contain"
 				decoding="async"
 				onerror={() => {
-					failedUrl = sw.image?.url ?? null;
+					failedUrl = imageUrl ?? null;
 					onImageError?.();
 				}}
 			/>
-			{#if isPending(sw.image)}
-				<PendingReviewBadge />
-			{/if}
 		</button>
-	{:else if sw.image && !sw.image.url}
-		<RejectedImage reason={sw.image.rejectionReason} class="h-24 w-24 shrink-0" />
+	{:else if sw.image && !imageUrl}
+		<ImagePlaceholder image={sw.image} class="h-24 w-24 shrink-0" />
 	{/if}
 	<div class="w-full min-w-0">
 		<span class="header-controls-room" aria-hidden="true"></span>

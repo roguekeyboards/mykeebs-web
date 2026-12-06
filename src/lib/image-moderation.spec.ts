@@ -6,18 +6,36 @@ import {
 	primaryImageUrl,
 	isUploadsUnavailable,
 	rejectionText,
+	shownUrl,
 	viewableImages
 } from './image-moderation';
 
+describe('shownUrl', () => {
+	it('is the url of an approved image, or one without a status', () => {
+		expect(shownUrl({ url: 'https://a', status: ImageStatus.Approved })).toBe('https://a');
+		expect(shownUrl({ url: 'https://a' })).toBe('https://a');
+	});
+
+	it("is undefined for a pending image, whose url isn't readable until approved", () => {
+		expect(shownUrl({ url: 'https://a', status: ImageStatus.Pending })).toBeUndefined();
+	});
+
+	it('is undefined for a rejected image or none', () => {
+		expect(shownUrl({ status: ImageStatus.Rejected })).toBeUndefined();
+		expect(shownUrl(undefined)).toBeUndefined();
+	});
+});
+
 describe('viewableImages', () => {
-	it('drops rejected images, which have no url, and keeps order', () => {
+	it('drops pending and rejected images and keeps order', () => {
 		const images = [
 			{ imageId: 'a', url: 'https://a', status: ImageStatus.Approved },
 			{ imageId: 'b', status: ImageStatus.Rejected, rejectionReason: 'Explicit' },
-			{ imageId: 'c', url: 'https://c', status: ImageStatus.Pending }
+			{ imageId: 'c', url: 'https://c', status: ImageStatus.Pending },
+			{ imageId: 'd', url: 'https://d' }
 		];
 
-		expect(viewableImages(images).map((image) => image.imageId)).toEqual(['a', 'c']);
+		expect(viewableImages(images).map((image) => image.imageId)).toEqual(['a', 'd']);
 	});
 
 	it('keeps images without a status, as non-owners see them', () => {
@@ -34,19 +52,21 @@ describe('primaryImageUrl', () => {
 		expect(primaryImageUrl([{ url: 'first.png' }, { url: 'second.png' }])).toBe('first.png');
 	});
 
-	it('skips a rejected image, which has no url', () => {
+	it('skips rejected and pending images', () => {
 		expect(
 			primaryImageUrl([
 				{ status: ImageStatus.Rejected, rejectionReason: 'Explicit' },
-				{ url: 'second.png', status: ImageStatus.Pending }
+				{ url: 'second.png', status: ImageStatus.Pending },
+				{ url: 'third.png', status: ImageStatus.Approved }
 			])
-		).toBe('second.png');
+		).toBe('third.png');
 	});
 
 	it('is undefined with no viewable image', () => {
 		expect(primaryImageUrl([])).toBeUndefined();
 		expect(primaryImageUrl(undefined)).toBeUndefined();
 		expect(primaryImageUrl([{ status: ImageStatus.Rejected }])).toBeUndefined();
+		expect(primaryImageUrl([{ url: 'a.png', status: ImageStatus.Pending }])).toBeUndefined();
 	});
 });
 
