@@ -1,14 +1,24 @@
 import { page, userEvent } from 'vitest/browser';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { ImageStatus, ResponseError, type KeycapSet } from '@roguekeyboards/mykeebs-api-client';
 import { artisansApi, buildsApi, keycapSetsApi } from '#lib/api/client.js';
 import { deferred, openDialogs, settled } from '#lib/components/test-support/deferred.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import KeycapSetsPage from './+page.svelte';
+import {
+	activePolls,
+	giveUpPolls,
+	resetPolls,
+	runPollChecks
+} from '#lib/components/test-support/fake-moderation-poll.js';
 
 vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock(
+	'#lib/moderation-poll.js',
+	() => import('#lib/components/test-support/fake-moderation-poll.js')
+);
 vi.mock('#lib/image-resize.js', () => ({
 	prepareImage: async (file: File) =>
 		new File([file], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' })
@@ -79,6 +89,10 @@ beforeEach(() => {
 	api.listKeycapSets.mockResolvedValue({ items: [olivia] });
 	api.getKeycapSet.mockResolvedValue(olivia);
 	vi.mocked(artisansApi.listArtisans).mockResolvedValue({ items: [] });
+});
+
+afterEach(() => {
+	resetPolls();
 });
 
 describe('keycap sets page', () => {
@@ -1057,5 +1071,96 @@ describe('keycap sets page image moderation', () => {
 				.element(dialog().getByRole('button', { name: '+ Add artisan' }))
 				.not.toBeInTheDocument();
 		});
+	});
+});
+
+describe('keycap sets page pending photos', () => {
+	const PIXEL =
+		'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+	const withBaseImage = (image: NonNullable<KeycapSet['kits']>[number]['image']) => ({
+		...olivia,
+		kits: [{ ...olivia.kits![0], image }, ...olivia.kits!.slice(1)]
+	});
+	const pendingSet = withBaseImage({ url: PIXEL, status: ImageStatus.Pending });
+
+	beforeEach(() => {
+		api.listKeycapSets.mockResolvedValue({ items: [pendingSet] });
+	});
+
+	it("shows a kit's photo on the set's card once it is approved, and stops checking", async () => {
+		api.getKeycapSet
+			.mockResolvedValueOnce(pendingSet)
+			.mockResolvedValue(withBaseImage({ url: PIXEL, status: ImageStatus.Approved }));
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Olivia/ })).toBeInTheDocument();
+
+		await runPollChecks();
+		expect(page.getByRole('img', { name: 'Olivia' }).query()).toBeNull();
+		await runPollChecks();
+
+		await expect.element(page.getByRole('img', { name: 'Olivia' })).toBeInTheDocument();
+		expect(activePolls()).toBe(0);
+	});
+
+	it("checks a new kit's photo even after the set's earlier check gave up", async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(null, { status: 200 }))
+		);
+		api.createKeycapKit.mockResolvedValue({ kitId: 'spacebars', name: 'Spacebars' });
+		api.setKeycapKitImage.mockResolvedValue({ uploadUrl: 'https://bucket.example/k' } as never);
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Olivia/ })).toBeInTheDocument();
+		giveUpPolls();
+		await openOlivia();
+
+		await page.getByRole('button', { name: '+ Add kit' }).click();
+		await dialog().getByLabelText('Name', { exact: false }).fill('Spacebars');
+		await userEvent.upload(
+			page.elementLocator(
+				document.querySelector('[role="dialog"]:last-of-type input[type="file"]')!
+			),
+			new File(['png'], 'kit.png', { type: 'image/png' })
+		);
+		await dialog().getByRole('button', { name: 'Add kit' }).click();
+		await vi.waitFor(() => expect(api.setKeycapKitImage).toHaveBeenCalled());
+
+		await vi.waitFor(() => expect(activePolls()).toBe(1));
+	});
+
+	it("doesn't let a check on a kit's old photo land on its replacement", async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(null, { status: 200 }))
+		);
+		api.setKeycapKitImage.mockResolvedValue({ uploadUrl: 'https://bucket.example/k' } as never);
+		const oldCheck = deferred<KeycapSet>();
+		api.getKeycapSet.mockReturnValueOnce(oldCheck.promise).mockResolvedValue(pendingSet);
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Olivia/ })).toBeInTheDocument();
+		const checks = runPollChecks();
+		await openOlivia();
+		await openKit('Base');
+		await page.getByRole('button', { name: 'Edit kit' }).click();
+
+		await userEvent.upload(
+			page.elementLocator(
+				document.querySelector('[role="dialog"]:last-of-type input[type="file"]')!
+			),
+			new File(['png'], 'new.png', { type: 'image/png' })
+		);
+		await vi.waitFor(() => expect(api.listKeycapSets).toHaveBeenCalledTimes(2));
+		await settled();
+		oldCheck.resolve(withBaseImage({ status: ImageStatus.Rejected, rejectionReason: 'Explicit' }));
+		await checks;
+		await settled();
+
+		await expect.element(dialog().getByTitle('Pending review')).toBeInTheDocument();
+		expect(
+			dialog()
+				.getByTitle(/Removed by moderation/)
+				.query()
+		).toBeNull();
+		expect(activePolls()).toBe(1);
 	});
 });

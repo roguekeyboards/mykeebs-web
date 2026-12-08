@@ -148,6 +148,10 @@
 		items = updateWhere(items, (item) => itemKey(item) === key, update);
 	}
 
+	export function getItems(): readonly T[] {
+		return items;
+	}
+
 	export async function refresh() {
 		await load();
 	}

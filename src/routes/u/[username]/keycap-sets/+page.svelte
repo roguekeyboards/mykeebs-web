@@ -16,6 +16,7 @@
 	import { fetchAllPages } from '#lib/pagination.js';
 	import ArtisanForm from '#lib/components/ArtisanForm.svelte';
 	import { anyImageFailed, staleImageRefetcher, withFreshKitImages } from '#lib/stale-images.js';
+	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import {
 		adjacentKitId,
 		earliestKitDate,
@@ -178,13 +179,24 @@
 
 	let hasMultipleKits = $derived(modal.mode === 'view' ? (modal.set.kits?.length ?? 0) > 1 : false);
 
-	const staleImages = staleImageRefetcher(
-		(keycapSetId) => keycapSetsApi.getKeycapSet({ userId: userContext.userId, keycapSetId }),
-		(fresh, id) => {
-			grid?.updateItem(id, (row) => withFreshKitImages(row, fresh));
-			if (modal.mode === 'view' && modal.set.id === id)
-				modal = { mode: 'view', set: withFreshKitImages(modal.set, fresh) };
-		}
+	const fetchSet = (keycapSetId: string) =>
+		keycapSetsApi.getKeycapSet({ userId: userContext.userId, keycapSetId });
+
+	function mergeFreshImages(fresh: KeycapSet, id: string) {
+		grid?.updateItem(id, (row) => withFreshKitImages(row, fresh));
+		if ((modal.mode === 'view' || modal.mode === 'edit') && modal.set.id === id)
+			modal = { mode: modal.mode, set: withFreshKitImages(modal.set, fresh) };
+	}
+
+	const staleImages = staleImageRefetcher(fetchSet, mergeFreshImages);
+	const pendingImages = pollPendingImages(
+		{
+			key: (set) => set.id,
+			hasPending: (set) => anyPending(set.kits?.map((kit) => kit.image)),
+			fetchItem: fetchSet,
+			onFresh: mergeFreshImages
+		},
+		() => grid?.getItems()
 	);
 
 	function openSet(set: KeycapSet) {
@@ -349,10 +361,13 @@
 				keycapSetId,
 				keycapKitInput: input
 			});
-			const photoFailure = await uploadEach(stagedImage ? [stagedImage] : [], (file) =>
-				uploadKitImage(keycapSetId, kit.kitId, file)
-			);
-			await refreshViewedSet(keycapSetId).catch(() => {});
+			const photoFailure = await pendingImages.pause(keycapSetId, async () => {
+				const failure = await uploadEach(stagedImage ? [stagedImage] : [], (file) =>
+					uploadKitImage(keycapSetId, kit.kitId, file)
+				);
+				await refreshViewedSet(keycapSetId).catch(() => {});
+				return failure;
+			});
 			const shown =
 				modal.mode === 'view' ? modal.set.kits?.find((k) => k.kitId === kit.kitId) : undefined;
 			const photos = stagedUploadOutcome('kit', photoFailure, shown !== undefined);
@@ -410,8 +425,10 @@
 		const keycapSetId = modal.set.id;
 		kitPhotoNotice = null;
 		staleImages.cancel();
-		await uploadKitImage(keycapSetId, kitId, file);
-		await refreshViewedSet(keycapSetId).catch(() => {});
+		await pendingImages.pause(keycapSetId, async () => {
+			await uploadKitImage(keycapSetId, kitId, file);
+			await refreshViewedSet(keycapSetId).catch(() => {});
+		});
 	}
 
 	async function handleKitImageRemove(kitId: string) {
@@ -419,8 +436,10 @@
 		if (modal.mode !== 'view' || !userId) return;
 		const keycapSetId = modal.set.id;
 		kitPhotoNotice = null;
-		await keycapSetsApi.deleteKeycapKitImage({ userId, keycapSetId, kitId });
-		await refreshViewedSet(keycapSetId);
+		await pendingImages.pause(keycapSetId, async () => {
+			await keycapSetsApi.deleteKeycapKitImage({ userId, keycapSetId, kitId });
+			await refreshViewedSet(keycapSetId);
+		});
 	}
 
 	async function deleteKit(kitId: string) {

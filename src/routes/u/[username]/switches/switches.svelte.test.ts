@@ -12,9 +12,18 @@ import { deferred, openDialogs, settled } from '#lib/components/test-support/def
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import SwitchesPage from './+page.svelte';
 import { MAX_IMAGE_BYTES } from '#lib/image-errors.js';
+import {
+	activePolls,
+	resetPolls,
+	runPollChecks
+} from '#lib/components/test-support/fake-moderation-poll.js';
 
 vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock(
+	'#lib/moderation-poll.js',
+	() => import('#lib/components/test-support/fake-moderation-poll.js')
+);
 vi.mock('#lib/image-resize.js', () => ({
 	prepareImage: async (file: File) =>
 		new File(
@@ -99,6 +108,7 @@ beforeEach(() => {
 
 afterEach(() => {
 	vi.unstubAllGlobals();
+	resetPolls();
 });
 
 describe('switches page', () => {
@@ -692,6 +702,92 @@ describe('switches page image moderation', () => {
 
 		await expect.element(dialog().getByTitle('Pending review')).not.toBeInTheDocument();
 		expect(api.getSwitch).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe('switches page pending photos', () => {
+	const pendingAperol: Switch = { ...aperol, image: { url: PIXEL, status: ImageStatus.Pending } };
+	const approvedAperol: Switch = { ...aperol, image: { url: PIXEL, status: ImageStatus.Approved } };
+	const rejectedAperol: Switch = {
+		...aperol,
+		image: { status: ImageStatus.Rejected, rejectionReason: 'Explicit' }
+	};
+
+	beforeEach(() => {
+		api.listSwitches.mockResolvedValue({ items: [pendingAperol] });
+	});
+
+	it('shows the photo on its card once it is approved, and stops checking', async () => {
+		api.getSwitch.mockResolvedValueOnce(pendingAperol).mockResolvedValue(approvedAperol);
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Aperol/ })).toBeInTheDocument();
+		expect(page.getByRole('img', { name: 'Aperol' }).query()).toBeNull();
+
+		await runPollChecks();
+		expect(page.getByRole('img', { name: 'Aperol' }).query()).toBeNull();
+		await runPollChecks();
+
+		await expect.element(page.getByRole('img', { name: 'Aperol' })).toBeInTheDocument();
+		expect(activePolls()).toBe(0);
+		expect(api.getSwitch).toHaveBeenCalledTimes(2);
+	});
+
+	it('updates the open edit form, showing why a photo was rejected', async () => {
+		api.getSwitch.mockResolvedValueOnce(pendingAperol).mockResolvedValue(rejectedAperol);
+		await renderPage();
+		await openAperol();
+		await dialog().getByRole('button', { name: 'Edit' }).click();
+		await expect.element(dialog().getByTitle('Pending review')).toBeInTheDocument();
+
+		await runPollChecks();
+
+		await expect
+			.element(dialog().getByTitle('Removed by moderation: Explicit'))
+			.toBeInTheDocument();
+		expect(activePolls()).toBe(0);
+	});
+
+	it("doesn't let a check on the old photo land on its replacement", async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(null, { status: 200 }))
+		);
+		api.setSwitchImage.mockResolvedValue({ uploadUrl: 'https://bucket.example/s' } as never);
+		const oldCheck = deferred<Switch>();
+		api.getSwitch.mockReturnValueOnce(oldCheck.promise).mockResolvedValue(pendingAperol);
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Aperol/ })).toBeInTheDocument();
+		const checks = runPollChecks();
+		await openAperol();
+		await dialog().getByRole('button', { name: 'Edit' }).click();
+
+		await userEvent.upload(fileInput(), png('new.png'));
+		await vi.waitFor(() => expect(api.listSwitches).toHaveBeenCalledTimes(2));
+		await settled();
+		oldCheck.resolve(rejectedAperol);
+		await checks;
+		await settled();
+
+		await expect.element(dialog().getByTitle('Pending review')).toBeInTheDocument();
+		expect(
+			dialog()
+				.getByTitle(/Removed by moderation/)
+				.query()
+		).toBeNull();
+		expect(activePolls()).toBe(1);
+	});
+
+	it('stops checking when the page is left', async () => {
+		const { unmount } = await render(WithUserContext, {
+			component: SwitchesPage,
+			isOwnProfile: true
+		});
+		await expect.element(page.getByRole('button', { name: /Aperol/ })).toBeInTheDocument();
+		expect(activePolls()).toBe(1);
+
+		await unmount();
+
+		expect(activePolls()).toBe(0);
 	});
 });
 

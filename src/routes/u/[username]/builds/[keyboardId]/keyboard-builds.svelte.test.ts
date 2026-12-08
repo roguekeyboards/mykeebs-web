@@ -5,7 +5,8 @@ import {
 	ImageStatus,
 	ResponseError,
 	Visibility,
-	type Build
+	type Build,
+	type GalleryImage
 } from '@roguekeyboards/mykeebs-api-client';
 import {
 	artisansApi,
@@ -20,6 +21,11 @@ import { STALE_REFS_MESSAGE } from '#lib/build-refs.js';
 import { deferred, openDialogs, settled } from '#lib/components/test-support/deferred.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import KeyboardBuildsPage from './+page.svelte';
+import {
+	activePolls,
+	resetPolls,
+	runPollChecks
+} from '#lib/components/test-support/fake-moderation-poll.js';
 
 vi.mock('#lib/image-resize.js', () => ({
 	prepareImage: async (file: File) =>
@@ -40,6 +46,10 @@ vi.mock('$app/state', () => ({
 	}
 }));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock(
+	'#lib/moderation-poll.js',
+	() => import('#lib/components/test-support/fake-moderation-poll.js')
+);
 vi.mock('#lib/api/client.js', () => ({
 	buildsApi: {
 		listBuilds: vi.fn(),
@@ -114,6 +124,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	resetPolls();
 	vi.unstubAllGlobals();
 });
 
@@ -905,5 +916,52 @@ describe('keyboard builds page image moderation', () => {
 			.first()
 			.click();
 		await vi.waitFor(() => expect(shown()).toBe('https://img.example/1.png'));
+	});
+});
+
+describe('keyboard builds page pending photos', () => {
+	const PIXEL =
+		'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+	const withPhoto = (photo: Partial<GalleryImage>): Build => ({
+		...current,
+		images: [{ imageId: 'img-new', ...photo }]
+	});
+	const pendingCurrent = withPhoto({ url: PIXEL, status: ImageStatus.Pending });
+
+	beforeEach(() => {
+		builds.listBuilds.mockResolvedValue({ items: [older, pendingCurrent] });
+	});
+
+	it('shows the photo on its card once it is approved, and stops checking', async () => {
+		builds.getBuild
+			.mockResolvedValueOnce(pendingCurrent)
+			.mockResolvedValue(withPhoto({ url: PIXEL, status: ImageStatus.Approved }));
+		await renderPage();
+		const card = page.getByRole('button', { name: /Jun 30, 2026/ });
+		await expect.element(card).toBeVisible();
+
+		await runPollChecks();
+		expect(card.element().querySelector('img')).toBeNull();
+		await runPollChecks();
+
+		await expect.element(card.getByRole('img')).toHaveAttribute('src', PIXEL);
+		expect(activePolls()).toBe(0);
+	});
+
+	it('updates the open edit form, showing why a photo was rejected', async () => {
+		builds.getBuild
+			.mockResolvedValueOnce(pendingCurrent)
+			.mockResolvedValue(withPhoto({ status: ImageStatus.Rejected, rejectionReason: 'Explicit' }));
+		await renderPage();
+		await openCurrent();
+		await dialog().getByRole('button', { name: 'Edit' }).click();
+		await expect.element(dialog().getByTitle('Pending review')).toBeInTheDocument();
+
+		await runPollChecks();
+
+		await expect
+			.element(dialog().getByTitle('Removed by moderation: Explicit'))
+			.toBeInTheDocument();
+		expect(activePolls()).toBe(0);
 	});
 });
