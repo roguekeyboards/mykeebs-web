@@ -7,6 +7,7 @@
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { ecPartsApi, buildsApi } from '#lib/api/client.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImage } from '#lib/stale-images.js';
+	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
@@ -51,13 +52,24 @@
 	let confirmingDelete = $state(false);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
-	const staleImages = staleImageRefetcher(
-		(ecPartId) => ecPartsApi.getECPart({ userId: userContext.userId, ecPartId }),
-		(fresh, id) => {
-			grid?.updateItem(id, (row) => withFreshImage(row, fresh));
-			if (modal.mode === 'view' && modal.part.id === id)
-				modal = { mode: 'view', part: withFreshImage(modal.part, fresh) };
-		}
+	const fetchECPart = (ecPartId: string) =>
+		ecPartsApi.getECPart({ userId: userContext.userId, ecPartId });
+
+	function mergeFreshImages(fresh: ECPart, id: string) {
+		grid?.updateItem(id, (row) => withFreshImage(row, fresh));
+		if ((modal.mode === 'view' || modal.mode === 'edit') && modal.part.id === id)
+			modal = { mode: modal.mode, part: withFreshImage(modal.part, fresh) };
+	}
+
+	const staleImages = staleImageRefetcher(fetchECPart, mergeFreshImages);
+	const pendingImages = pollPendingImages(
+		{
+			key: (part) => part.id,
+			hasPending: (part) => isPending(part.image),
+			fetchItem: fetchECPart,
+			onFresh: mergeFreshImages
+		},
+		() => grid?.getItems()
 	);
 
 	function openPart(part: ECPart) {
@@ -163,16 +175,20 @@
 	async function handleImageUpload(ecPartId: string, file: File) {
 		photoNotice = null;
 		staleImages.cancel();
-		await uploadPartImage(ecPartId, file);
-		await refreshEditingPart(ecPartId).catch(() => {});
+		await pendingImages.pause(ecPartId, async () => {
+			await uploadPartImage(ecPartId, file);
+			await refreshEditingPart(ecPartId).catch(() => {});
+		});
 	}
 
 	async function handleImageRemove(ecPartId: string) {
 		const userId = userContext.userId;
 		if (!userId) return;
 		photoNotice = null;
-		await ecPartsApi.deleteECPartImage({ userId, ecPartId });
-		await refreshEditingPart(ecPartId);
+		await pendingImages.pause(ecPartId, async () => {
+			await ecPartsApi.deleteECPartImage({ userId, ecPartId });
+			await refreshEditingPart(ecPartId);
+		});
 	}
 
 	async function deletePart(ecPartId: string) {

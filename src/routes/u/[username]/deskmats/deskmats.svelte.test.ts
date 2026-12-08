@@ -5,15 +5,25 @@ import {
 	ImageStatus,
 	ResponseError,
 	Visibility,
-	type Deskmat
+	type Deskmat,
+	type GalleryImage
 } from '@roguekeyboards/mykeebs-api-client';
 import { deskmatsApi } from '#lib/api/client.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import { page as fakePage } from '#lib/components/test-support/fake-page.svelte.js';
 import DeskmatsPage from './+page.svelte';
+import {
+	activePolls,
+	resetPolls,
+	runPollChecks
+} from '#lib/components/test-support/fake-moderation-poll.js';
 
 vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock(
+	'#lib/moderation-poll.js',
+	() => import('#lib/components/test-support/fake-moderation-poll.js')
+);
 vi.mock('#lib/image-resize.js', () => ({
 	prepareImage: async (file: File) => {
 		// The first photo finishes converting last, so out-of-order uploads would show.
@@ -83,6 +93,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	resetPolls();
 	vi.unstubAllGlobals();
 });
 
@@ -364,5 +375,49 @@ describe('deskmats page', () => {
 				.element(page.getByRole('alert').filter({ hasText: 'Could not delete this deskmat.' }))
 				.toBeInTheDocument();
 		});
+	});
+});
+
+describe('deskmats page pending photos', () => {
+	const withPhoto = (photo: Partial<GalleryImage>): Deskmat => ({
+		...olivia,
+		images: [{ imageId: 'img-new', ...photo }]
+	});
+	const pendingItem = withPhoto({ url: PIXEL, status: ImageStatus.Pending });
+
+	beforeEach(() => {
+		api.listDeskmats.mockResolvedValue({ items: [pendingItem] });
+	});
+
+	it('shows the photo on its card once it is approved, and stops checking', async () => {
+		api.getDeskmat
+			.mockResolvedValueOnce(pendingItem)
+			.mockResolvedValue(withPhoto({ url: PIXEL, status: ImageStatus.Approved }));
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Olivia/ })).toBeInTheDocument();
+
+		await runPollChecks();
+		expect(page.getByRole('img', { name: olivia.name }).query()).toBeNull();
+		await runPollChecks();
+
+		await expect.element(page.getByRole('img', { name: olivia.name })).toBeInTheDocument();
+		expect(activePolls()).toBe(0);
+	});
+
+	it('updates the open edit form, showing why a photo was rejected', async () => {
+		api.getDeskmat
+			.mockResolvedValueOnce(pendingItem)
+			.mockResolvedValue(withPhoto({ status: ImageStatus.Rejected, rejectionReason: 'Explicit' }));
+		await renderPage();
+		await openOlivia();
+		await dialog().getByRole('button', { name: 'Edit' }).click();
+		await expect.element(dialog().getByTitle('Pending review')).toBeInTheDocument();
+
+		await runPollChecks();
+
+		await expect
+			.element(dialog().getByTitle('Removed by moderation: Explicit'))
+			.toBeInTheDocument();
+		expect(activePolls()).toBe(0);
 	});
 });

@@ -7,6 +7,7 @@
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { keyboardsApi, buildsApi } from '#lib/api/client.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImages } from '#lib/stale-images.js';
+	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
@@ -61,13 +62,24 @@
 	let confirmingDelete = $state(false);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
-	const staleImages = staleImageRefetcher(
-		(keyboardId) => keyboardsApi.getKeyboard({ userId: userContext.userId, keyboardId }),
-		(fresh, id) => {
-			grid?.updateItem(id, (row) => withFreshImages(row, fresh));
-			if (modal.mode === 'view' && modal.keyboard.id === id)
-				modal = { mode: 'view', keyboard: withFreshImages(modal.keyboard, fresh) };
-		}
+	const fetchKeyboard = (keyboardId: string) =>
+		keyboardsApi.getKeyboard({ userId: userContext.userId, keyboardId });
+
+	function mergeFreshImages(fresh: Keyboard, id: string) {
+		grid?.updateItem(id, (row) => withFreshImages(row, fresh));
+		if ((modal.mode === 'view' || modal.mode === 'edit') && modal.keyboard.id === id)
+			modal = { mode: modal.mode, keyboard: withFreshImages(modal.keyboard, fresh) };
+	}
+
+	const staleImages = staleImageRefetcher(fetchKeyboard, mergeFreshImages);
+	const pendingImages = pollPendingImages(
+		{
+			key: (keyboard) => keyboard.id,
+			hasPending: (keyboard) => anyPending(keyboard.images),
+			fetchItem: fetchKeyboard,
+			onFresh: mergeFreshImages
+		},
+		() => grid?.getItems()
 	);
 
 	function openKeyboard(keyboard: Keyboard) {
@@ -216,17 +228,21 @@
 
 	async function handleImageUpload(keyboardId: string, file: File) {
 		photoNotice = null;
-		await uploadKeyboardImage(keyboardId, file);
-		await refreshEditingKeyboard(keyboardId).catch(() => {});
+		await pendingImages.pause(keyboardId, async () => {
+			await uploadKeyboardImage(keyboardId, file);
+			await refreshEditingKeyboard(keyboardId).catch(() => {});
+		});
 	}
 
 	async function handleImageRemove(keyboardId: string, imageId: string) {
 		const userId = userContext.userId;
 		if (!userId) return;
 		photoNotice = null;
-		await keyboardsApi.deleteKeyboardImage({ userId, keyboardId, imageId });
-		galleryIndex = 0;
-		await refreshEditingKeyboard(keyboardId);
+		await pendingImages.pause(keyboardId, async () => {
+			await keyboardsApi.deleteKeyboardImage({ userId, keyboardId, imageId });
+			galleryIndex = 0;
+			await refreshEditingKeyboard(keyboardId);
+		});
 	}
 
 	async function deleteKeyboard(keyboardId: string) {

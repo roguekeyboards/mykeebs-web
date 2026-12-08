@@ -37,6 +37,7 @@
 		type ModPlan
 	} from '#lib/switch-mod-plan.js';
 	import { fetchAllPages } from '#lib/pagination.js';
+	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
@@ -65,13 +66,24 @@
 	let confirmingDelete = $state(false);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
-	const staleImages = staleImageRefetcher(
-		(switchId) => switchesApi.getSwitch({ userId: userContext.userId, switchId }),
-		(fresh, id) => {
-			grid?.updateItem(id, (row) => withFreshImage(row, fresh));
-			if (modal.mode === 'view' && modal.sw.id === id)
-				modal = { mode: 'view', sw: withFreshImage(modal.sw, fresh) };
-		}
+	const fetchSwitch = (switchId: string) =>
+		switchesApi.getSwitch({ userId: userContext.userId, switchId });
+
+	function mergeFreshImage(fresh: SwitchModel, id: string) {
+		grid?.updateItem(id, (row) => withFreshImage(row, fresh));
+		if ((modal.mode === 'view' || modal.mode === 'edit') && modal.sw.id === id)
+			modal = { mode: modal.mode, sw: withFreshImage(modal.sw, fresh) };
+	}
+
+	const staleImages = staleImageRefetcher(fetchSwitch, mergeFreshImage);
+	const pendingImages = pollPendingImages(
+		{
+			key: (sw) => sw.id,
+			hasPending: (sw) => isPending(sw.image),
+			fetchItem: fetchSwitch,
+			onFresh: mergeFreshImage
+		},
+		() => grid?.getItems()
 	);
 
 	function openSwitch(sw: SwitchModel) {
@@ -227,16 +239,20 @@
 	async function handleImageUpload(switchId: string, file: File) {
 		photoNotice = null;
 		staleImages.cancel();
-		await uploadSwitchImage(switchId, file);
-		await refreshEditingSwitch(switchId).catch(() => {});
+		await pendingImages.pause(switchId, async () => {
+			await uploadSwitchImage(switchId, file);
+			await refreshEditingSwitch(switchId).catch(() => {});
+		});
 	}
 
 	async function handleImageRemove(switchId: string) {
 		const userId = userContext.userId;
 		if (!userId) return;
 		photoNotice = null;
-		await switchesApi.deleteSwitchImage({ userId, switchId });
-		await refreshEditingSwitch(switchId);
+		await pendingImages.pause(switchId, async () => {
+			await switchesApi.deleteSwitchImage({ userId, switchId });
+			await refreshEditingSwitch(switchId);
+		});
 	}
 
 	async function deleteSwitch(switchId: string) {

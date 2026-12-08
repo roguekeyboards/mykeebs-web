@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { pageTitle } from '#lib/page-title.js';
 	import { SvelteSet } from 'svelte/reactivity';
-	import type { BuildInput } from '@roguekeyboards/mykeebs-api-client';
+	import type { Build, BuildInput } from '@roguekeyboards/mykeebs-api-client';
 	import { resolve } from '$app/paths';
 	import { buildsApi } from '#lib/api/client.js';
 	import { fetchAllPages } from '#lib/pagination.js';
 	import { stagedUploadMessage, uploadImage, uploadEach } from '#lib/upload.js';
-	import { primaryImageUrl } from '#lib/image-moderation.js';
+	import { anyPending, primaryImageUrl } from '#lib/image-moderation.js';
 	import PageNotice from '#lib/components/PageNotice.svelte';
 	import { groupByKeyboard, type KeyboardBuildGroup } from '#lib/build-groups.js';
 	import { perItemImageRefetcher, withFreshImages } from '#lib/stale-images.js';
+	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import { buildSaveFailure, type StaleBuildRefs } from '#lib/build-refs.js';
 	import { formatDate, formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
@@ -35,14 +36,26 @@
 	// Keyed by URL, not item id: the API hands back a freshly signed URL when
 	// the old one expires, so a new key retries instead of staying hidden.
 	let failedImages = new SvelteSet<string>();
-	const refetchStaleImages = perItemImageRefetcher(
-		(buildId) => buildsApi.getBuild({ userId: userContext.userId, buildId }),
-		(fresh, buildId) =>
-			grid?.updateItem(fresh.keyboard.id, (group) =>
-				group.current.id === buildId
-					? { ...group, current: withFreshImages(group.current, fresh) }
-					: group
-			)
+	const fetchBuild = (buildId: string) =>
+		buildsApi.getBuild({ userId: userContext.userId, buildId });
+
+	function mergeFreshImages(fresh: Build, buildId: string) {
+		grid?.updateItem(fresh.keyboard.id, (group) =>
+			group.current.id === buildId
+				? { ...group, current: withFreshImages(group.current, fresh) }
+				: group
+		);
+	}
+
+	const refetchStaleImages = perItemImageRefetcher(fetchBuild, mergeFreshImages);
+	pollPendingImages(
+		{
+			key: (build) => build.id,
+			hasPending: (build) => anyPending(build.images),
+			fetchItem: fetchBuild,
+			onFresh: mergeFreshImages
+		},
+		() => grid?.getItems().map((group) => group.current)
 	);
 	let formMode = $state<FormMode>({ mode: 'closed' });
 	let grid = $state<ReturnType<typeof CollectionGrid<KeyboardBuildGroup>> | null>(null);

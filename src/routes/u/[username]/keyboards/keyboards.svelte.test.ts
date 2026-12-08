@@ -5,15 +5,25 @@ import {
 	ImageStatus,
 	ResponseError,
 	Visibility,
+	type GalleryImage,
 	type Keyboard
 } from '@roguekeyboards/mykeebs-api-client';
 import { buildsApi, keyboardsApi, lookupsApi } from '#lib/api/client.js';
 import { deferred, openDialogs, settled } from '#lib/components/test-support/deferred.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import KeyboardsPage from './+page.svelte';
+import {
+	activePolls,
+	resetPolls,
+	runPollChecks
+} from '#lib/components/test-support/fake-moderation-poll.js';
 
 vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock(
+	'#lib/moderation-poll.js',
+	() => import('#lib/components/test-support/fake-moderation-poll.js')
+);
 vi.mock('#lib/image-resize.js', () => ({
 	prepareImage: async (file: File) => {
 		// The first photo finishes converting last, so out-of-order uploads would show.
@@ -110,6 +120,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	resetPolls();
 	vi.unstubAllGlobals();
 });
 
@@ -975,5 +986,49 @@ describe('keyboards page', () => {
 				.element(page.getByRole('alert').filter({ hasText: 'Could not delete this keyboard.' }))
 				.toBeInTheDocument();
 		});
+	});
+});
+
+describe('keyboards page pending photos', () => {
+	const withPhoto = (photo: Partial<GalleryImage>): Keyboard => ({
+		...manta,
+		images: [{ imageId: 'img-new', ...photo }]
+	});
+	const pendingItem = withPhoto({ url: PIXEL, status: ImageStatus.Pending });
+
+	beforeEach(() => {
+		api.listKeyboards.mockResolvedValue({ items: [pendingItem] });
+	});
+
+	it('shows the photo on its card once it is approved, and stops checking', async () => {
+		api.getKeyboard
+			.mockResolvedValueOnce(pendingItem)
+			.mockResolvedValue(withPhoto({ url: PIXEL, status: ImageStatus.Approved }));
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Manta/ })).toBeInTheDocument();
+
+		await runPollChecks();
+		expect(page.getByRole('img', { name: manta.name }).query()).toBeNull();
+		await runPollChecks();
+
+		await expect.element(page.getByRole('img', { name: manta.name })).toBeInTheDocument();
+		expect(activePolls()).toBe(0);
+	});
+
+	it('updates the open edit form, showing why a photo was rejected', async () => {
+		api.getKeyboard
+			.mockResolvedValueOnce(pendingItem)
+			.mockResolvedValue(withPhoto({ status: ImageStatus.Rejected, rejectionReason: 'Explicit' }));
+		await renderPage();
+		await openManta();
+		await dialog().getByRole('button', { name: 'Edit' }).click();
+		await expect.element(dialog().getByTitle('Pending review')).toBeInTheDocument();
+
+		await runPollChecks();
+
+		await expect
+			.element(dialog().getByTitle('Removed by moderation: Explicit'))
+			.toBeInTheDocument();
+		expect(activePolls()).toBe(0);
 	});
 });

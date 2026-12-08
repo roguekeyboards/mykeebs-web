@@ -11,9 +11,19 @@ import { artisansApi, buildsApi } from '#lib/api/client.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import { page as fakePage } from '#lib/components/test-support/fake-page.svelte.js';
 import ArtisansPage from './+page.svelte';
+import {
+	activePolls,
+	resetPolls,
+	runPollChecks
+} from '#lib/components/test-support/fake-moderation-poll.js';
+import { deferred, settled } from '#lib/components/test-support/deferred.js';
 
 vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock(
+	'#lib/moderation-poll.js',
+	() => import('#lib/components/test-support/fake-moderation-poll.js')
+);
 vi.mock('#lib/image-resize.js', () => ({
 	prepareImage: async (file: File) =>
 		new File([file], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' })
@@ -89,6 +99,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	resetPolls();
 	vi.unstubAllGlobals();
 });
 
@@ -414,5 +425,76 @@ describe('artisans page', () => {
 				.element(page.getByRole('alert').filter({ hasText: 'Could not delete this artisan.' }))
 				.toBeInTheDocument();
 		});
+	});
+});
+
+describe('artisans page pending photos', () => {
+	const pendingItem: Artisan = { ...koi, image: { url: PIXEL, status: ImageStatus.Pending } };
+	const approvedItem: Artisan = { ...koi, image: { url: PIXEL, status: ImageStatus.Approved } };
+	const rejectedItem: Artisan = {
+		...koi,
+		image: { status: ImageStatus.Rejected, rejectionReason: 'Explicit' }
+	};
+
+	beforeEach(() => {
+		api.listArtisans.mockResolvedValue({ items: [pendingItem] });
+	});
+
+	it('shows the photo on its card once it is approved, and stops checking', async () => {
+		api.getArtisan.mockResolvedValueOnce(pendingItem).mockResolvedValue(approvedItem);
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Koi/ })).toBeInTheDocument();
+
+		await runPollChecks();
+		expect(page.getByRole('img', { name: koi.name }).query()).toBeNull();
+		await runPollChecks();
+
+		await expect.element(page.getByRole('img', { name: koi.name })).toBeInTheDocument();
+		expect(activePolls()).toBe(0);
+	});
+
+	it('updates the open edit form, showing why a photo was rejected', async () => {
+		api.getArtisan.mockResolvedValueOnce(pendingItem).mockResolvedValue(rejectedItem);
+		await renderPage();
+		await openKoi();
+		await dialog().getByRole('button', { name: 'Edit' }).click();
+		await expect.element(dialog().getByTitle('Pending review')).toBeInTheDocument();
+
+		await runPollChecks();
+
+		await expect
+			.element(dialog().getByTitle('Removed by moderation: Explicit'))
+			.toBeInTheDocument();
+		expect(activePolls()).toBe(0);
+	});
+
+	it("doesn't let a check on the old photo land on its replacement", async () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => new Response(null, { status: 200 }))
+		);
+		api.setArtisanImage.mockResolvedValue({ uploadUrl: 'https://bucket.example/s' } as never);
+		const oldCheck = deferred<Artisan>();
+		api.getArtisan.mockReturnValueOnce(oldCheck.promise).mockResolvedValue(pendingItem);
+		await renderPage();
+		await expect.element(page.getByRole('button', { name: /Koi/ })).toBeInTheDocument();
+		const checks = runPollChecks();
+		await openKoi();
+		await dialog().getByRole('button', { name: 'Edit' }).click();
+
+		await userEvent.upload(fileInput(), new File(['new'], 'new.png', { type: 'image/png' }));
+		await vi.waitFor(() => expect(api.listArtisans).toHaveBeenCalledTimes(2));
+		await settled();
+		oldCheck.resolve(rejectedItem);
+		await checks;
+		await settled();
+
+		await expect.element(dialog().getByTitle('Pending review')).toBeInTheDocument();
+		expect(
+			dialog()
+				.getByTitle(/Removed by moderation/)
+				.query()
+		).toBeNull();
+		expect(activePolls()).toBe(1);
 	});
 });

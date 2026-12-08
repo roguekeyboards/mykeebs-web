@@ -26,11 +26,12 @@
 	import { buildSaveFailure, type StaleBuildRefs } from '#lib/build-refs.js';
 	import { formatDate, formatPrice } from '#lib/format.js';
 	import { perItemImageRefetcher, updateWhere, withFreshImages } from '#lib/stale-images.js';
+	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import { newestFirst } from '#lib/build-groups.js';
 	import { fetchAllPages } from '#lib/pagination.js';
 	import { stepIndex } from '#lib/step-index.js';
 	import { uploadImage } from '#lib/upload.js';
-	import { primaryImageUrl, shownUrl, viewableImages } from '#lib/image-moderation.js';
+	import { anyPending, primaryImageUrl, shownUrl, viewableImages } from '#lib/image-moderation.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
@@ -63,6 +64,9 @@
 
 	const failedImages = new SvelteSet<string>();
 	function mergeFreshImages(fresh: Build, buildId: string) {
+		if (selectedBuild?.id === buildId) selectedBuild = withFreshImages(selectedBuild, fresh);
+		if (formMode.mode === 'edit' && formMode.build.id === buildId)
+			formMode = { mode: 'edit', build: withFreshImages(formMode.build, fresh) };
 		if (view.status !== 'ready') return;
 		view = {
 			...view,
@@ -73,9 +77,17 @@
 			)
 		};
 	}
-	const refetchStaleImages = perItemImageRefetcher(
-		(buildId) => buildsApi.getBuild({ userId: userContext.userId, buildId }),
-		mergeFreshImages
+	const fetchBuild = (buildId: string) =>
+		buildsApi.getBuild({ userId: userContext.userId, buildId });
+	const refetchStaleImages = perItemImageRefetcher(fetchBuild, mergeFreshImages);
+	const pendingImages = pollPendingImages(
+		{
+			key: (build) => build.id,
+			hasPending: (build) => anyPending(build.images),
+			fetchItem: fetchBuild,
+			onFresh: mergeFreshImages
+		},
+		() => (view.status === 'ready' ? view.builds : [])
 	);
 
 	let loadToken = 0;
@@ -274,16 +286,20 @@
 	}
 
 	async function handleImageUpload(buildId: string, file: File) {
-		await uploadBuildImage(buildId, file);
-		await refreshEditingBuild(buildId).catch(() => {});
+		await pendingImages.pause(buildId, async () => {
+			await uploadBuildImage(buildId, file);
+			await refreshEditingBuild(buildId).catch(() => {});
+		});
 	}
 
 	async function handleImageRemove(buildId: string, imageId: string) {
 		const userId = userContext.userId;
 		if (!userId) return;
-		await buildsApi.deleteBuildImage({ userId, buildId, imageId });
-		galleryIndex = 0;
-		await refreshEditingBuild(buildId);
+		await pendingImages.pause(buildId, async () => {
+			await buildsApi.deleteBuildImage({ userId, buildId, imageId });
+			galleryIndex = 0;
+			await refreshEditingBuild(buildId);
+		});
 	}
 
 	async function deleteBuild(buildId: string) {

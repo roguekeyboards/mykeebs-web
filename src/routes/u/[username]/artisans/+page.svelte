@@ -9,6 +9,7 @@
 	import DeleteBlocked from '#lib/components/DeleteBlocked.svelte';
 	import { deleteFailure } from '#lib/delete-blocked.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImage } from '#lib/stale-images.js';
+	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
@@ -51,13 +52,24 @@
 	let blockingBuilds = $state<string[] | null>(null);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
-	const staleImages = staleImageRefetcher(
-		(artisanId) => artisansApi.getArtisan({ userId: userContext.userId, artisanId }),
-		(fresh, id) => {
-			grid?.updateItem(id, (row) => withFreshImage(row, fresh));
-			if (modal.mode === 'view' && modal.artisan.id === id)
-				modal = { mode: 'view', artisan: withFreshImage(modal.artisan, fresh) };
-		}
+	const fetchArtisan = (artisanId: string) =>
+		artisansApi.getArtisan({ userId: userContext.userId, artisanId });
+
+	function mergeFreshImages(fresh: Artisan, id: string) {
+		grid?.updateItem(id, (row) => withFreshImage(row, fresh));
+		if ((modal.mode === 'view' || modal.mode === 'edit') && modal.artisan.id === id)
+			modal = { mode: modal.mode, artisan: withFreshImage(modal.artisan, fresh) };
+	}
+
+	const staleImages = staleImageRefetcher(fetchArtisan, mergeFreshImages);
+	const pendingImages = pollPendingImages(
+		{
+			key: (artisan) => artisan.id,
+			hasPending: (artisan) => isPending(artisan.image),
+			fetchItem: fetchArtisan,
+			onFresh: mergeFreshImages
+		},
+		() => grid?.getItems()
 	);
 
 	function openArtisan(artisan: Artisan) {
@@ -175,16 +187,20 @@
 	async function handleImageUpload(artisanId: string, file: File) {
 		photoNotice = null;
 		staleImages.cancel();
-		await uploadArtisanImage(artisanId, file);
-		await refreshEditingArtisan(artisanId).catch(() => {});
+		await pendingImages.pause(artisanId, async () => {
+			await uploadArtisanImage(artisanId, file);
+			await refreshEditingArtisan(artisanId).catch(() => {});
+		});
 	}
 
 	async function handleImageRemove(artisanId: string) {
 		const userId = userContext.userId;
 		if (!userId) return;
 		photoNotice = null;
-		await artisansApi.deleteArtisanImage({ userId, artisanId });
-		await refreshEditingArtisan(artisanId);
+		await pendingImages.pause(artisanId, async () => {
+			await artisansApi.deleteArtisanImage({ userId, artisanId });
+			await refreshEditingArtisan(artisanId);
+		});
 	}
 
 	async function deleteArtisan(artisanId: string) {

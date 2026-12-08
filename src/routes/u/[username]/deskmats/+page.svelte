@@ -7,6 +7,7 @@
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { deskmatsApi } from '#lib/api/client.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImages } from '#lib/stale-images.js';
+	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
@@ -50,13 +51,24 @@
 	let confirmingDelete = $state(false);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
-	const staleImages = staleImageRefetcher(
-		(deskmatId) => deskmatsApi.getDeskmat({ userId: userContext.userId, deskmatId }),
-		(fresh, id) => {
-			grid?.updateItem(id, (row) => withFreshImages(row, fresh));
-			if (modal.mode === 'view' && modal.deskmat.id === id)
-				modal = { mode: 'view', deskmat: withFreshImages(modal.deskmat, fresh) };
-		}
+	const fetchDeskmat = (deskmatId: string) =>
+		deskmatsApi.getDeskmat({ userId: userContext.userId, deskmatId });
+
+	function mergeFreshImages(fresh: Deskmat, id: string) {
+		grid?.updateItem(id, (row) => withFreshImages(row, fresh));
+		if ((modal.mode === 'view' || modal.mode === 'edit') && modal.deskmat.id === id)
+			modal = { mode: modal.mode, deskmat: withFreshImages(modal.deskmat, fresh) };
+	}
+
+	const staleImages = staleImageRefetcher(fetchDeskmat, mergeFreshImages);
+	const pendingImages = pollPendingImages(
+		{
+			key: (deskmat) => deskmat.id,
+			hasPending: (deskmat) => anyPending(deskmat.images),
+			fetchItem: fetchDeskmat,
+			onFresh: mergeFreshImages
+		},
+		() => grid?.getItems()
 	);
 
 	function openDeskmat(deskmat: Deskmat) {
@@ -179,17 +191,21 @@
 
 	async function handleImageUpload(deskmatId: string, file: File) {
 		photoNotice = null;
-		await uploadDeskmatImage(deskmatId, file);
-		await refreshEditingDeskmat(deskmatId).catch(() => {});
+		await pendingImages.pause(deskmatId, async () => {
+			await uploadDeskmatImage(deskmatId, file);
+			await refreshEditingDeskmat(deskmatId).catch(() => {});
+		});
 	}
 
 	async function handleImageRemove(deskmatId: string, imageId: string) {
 		const userId = userContext.userId;
 		if (!userId) return;
 		photoNotice = null;
-		await deskmatsApi.deleteDeskmatImage({ userId, deskmatId, imageId });
-		galleryIndex = 0;
-		await refreshEditingDeskmat(deskmatId);
+		await pendingImages.pause(deskmatId, async () => {
+			await deskmatsApi.deleteDeskmatImage({ userId, deskmatId, imageId });
+			galleryIndex = 0;
+			await refreshEditingDeskmat(deskmatId);
+		});
 	}
 
 	async function deleteDeskmat(deskmatId: string) {

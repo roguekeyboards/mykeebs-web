@@ -1,13 +1,28 @@
 import { page, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { ResponseError, Visibility, type Build } from '@roguekeyboards/mykeebs-api-client';
+import {
+	ImageStatus,
+	ResponseError,
+	Visibility,
+	type Build,
+	type GalleryImage
+} from '@roguekeyboards/mykeebs-api-client';
 import { buildsApi, keyboardsApi } from '#lib/api/client.js';
 import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
 import BuildsPage from './+page.svelte';
+import {
+	activePolls,
+	resetPolls,
+	runPollChecks
+} from '#lib/components/test-support/fake-moderation-poll.js';
 
 vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock(
+	'#lib/moderation-poll.js',
+	() => import('#lib/components/test-support/fake-moderation-poll.js')
+);
 vi.mock('#lib/image-resize.js', () => ({
 	prepareImage: async (file: File) => {
 		// The first photo finishes converting last, so out-of-order uploads would show.
@@ -63,6 +78,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+	resetPolls();
 	vi.unstubAllGlobals();
 });
 
@@ -204,5 +220,32 @@ describe('builds page', () => {
 			.element(page.getByRole('alert').filter({ hasText: 'Discard your changes?' }))
 			.toBeInTheDocument();
 		expect(builds.createBuild).not.toHaveBeenCalled();
+	});
+});
+
+describe('builds page pending photos', () => {
+	const PIXEL =
+		'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+	const withPhoto = (photo: Partial<GalleryImage>): Build => ({
+		...mantaBuild,
+		images: [{ imageId: 'img-new', ...photo }]
+	});
+	const pendingBuild = withPhoto({ url: PIXEL, status: ImageStatus.Pending });
+
+	it("shows the photo on its keyboard's card once it is approved, and stops checking", async () => {
+		builds.listBuilds.mockResolvedValue({ items: [pendingBuild] });
+		builds.getBuild
+			.mockResolvedValueOnce(pendingBuild)
+			.mockResolvedValue(withPhoto({ url: PIXEL, status: ImageStatus.Approved }));
+		await renderPage();
+		await expect.element(page.getByRole('link', { name: /Manta/ })).toBeInTheDocument();
+
+		await runPollChecks();
+		expect(page.getByRole('img', { name: 'Manta' }).query()).toBeNull();
+		await runPollChecks();
+
+		await expect.element(page.getByRole('img', { name: 'Manta' })).toBeInTheDocument();
+		expect(activePolls()).toBe(0);
+		expect(builds.getBuild).toHaveBeenCalledWith(expect.objectContaining({ buildId: 'b-1' }));
 	});
 });
