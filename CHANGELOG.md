@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.18.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.17.0...v0.18.0) (2026-12-09)
+
+
+### Features
+
+* allow mykeebs-api's uploads host in the CSP ([#355](https://github.com/roguekeyboards/mykeebs-web/issues/355)) ([f833f4c](https://github.com/roguekeyboards/mykeebs-web/commit/f833f4c2e79d9ecc817da31cc80e1f2870746144))
+* poll item photos while they're pending review ([#352](https://github.com/roguekeyboards/mykeebs-web/issues/352)) ([0270040](https://github.com/roguekeyboards/mykeebs-web/commit/0270040a455db4b8d81416b8059ac209a108e35f))
+
 ## [0.17.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.16.3...v0.17.0) (2026-12-06)
 
 
