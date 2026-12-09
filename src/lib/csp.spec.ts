@@ -4,18 +4,17 @@ import { cspDirectives, type Env } from './csp';
 const env: Env = {
 	PUBLIC_MYKEEBS_API_BASE_PATH: 'https://api.mykeebs.info',
 	PUBLIC_OIDC_ISSUER: 'https://auth.mykeebs.info/',
-	MYKEEBS_UPLOADS_ORIGIN:
-		'https://mykeebs-images-416860882648-mykeebs-api-prod.s3.us-east-2.amazonaws.com',
+	MYKEEBS_UPLOADS_ORIGIN: 'https://uploads.mykeebs.info',
 	MYKEEBS_IMAGES_ORIGIN: 'https://images.mykeebs.info'
 };
 
 describe('cspDirectives', () => {
-	it('allows fetches only to the app, the API, the issuer and the uploads bucket', () => {
+	it('allows fetches only to the app, the API, the issuer and the uploads host', () => {
 		expect(cspDirectives(env)['connect-src']).toEqual([
 			'self',
 			'https://api.mykeebs.info',
 			'https://auth.mykeebs.info',
-			'https://mykeebs-images-416860882648-mykeebs-api-prod.s3.us-east-2.amazonaws.com'
+			'https://uploads.mykeebs.info'
 		]);
 	});
 
