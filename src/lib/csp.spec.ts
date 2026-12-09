@@ -32,6 +32,20 @@ describe('cspDirectives', () => {
 		expect(cspDirectives(env)['script-src']).toEqual(['self', 'wasm-unsafe-eval']);
 	});
 
+	it('allows every upload host listed, space-separated', () => {
+		const directives = cspDirectives({
+			...env,
+			MYKEEBS_UPLOADS_ORIGIN: ' https://uploads.mykeebs.info  https://old.s3.amazonaws.com/x '
+		});
+		expect(directives['connect-src']).toEqual([
+			'self',
+			'https://api.mykeebs.info',
+			'https://auth.mykeebs.info',
+			'https://uploads.mykeebs.info',
+			'https://old.s3.amazonaws.com'
+		]);
+	});
+
 	it('reduces each host to its origin', () => {
 		const directives = cspDirectives({
 			...env,
@@ -47,11 +61,29 @@ describe('cspDirectives', () => {
 		expect(() => cspDirectives({ ...env, MYKEEBS_UPLOADS_ORIGIN: '' })).toThrow(
 			'MYKEEBS_UPLOADS_ORIGIN is not set'
 		);
+		expect(() => cspDirectives({ ...env, MYKEEBS_UPLOADS_ORIGIN: '  ' })).toThrow(
+			'MYKEEBS_UPLOADS_ORIGIN is not set'
+		);
+	});
+
+	it('names the key of an unparseable host', () => {
+		expect(() =>
+			cspDirectives({
+				...env,
+				MYKEEBS_UPLOADS_ORIGIN: 'uploads.mykeebs.info,https://old.s3.amazonaws.com'
+			})
+		).toThrow('MYKEEBS_UPLOADS_ORIGIN has an invalid URL');
 	});
 
 	it('rejects a wildcard host', () => {
 		expect(() =>
 			cspDirectives({ ...env, MYKEEBS_UPLOADS_ORIGIN: 'https://*.s3.us-east-2.amazonaws.com' })
+		).toThrow(/wildcard/);
+		expect(() =>
+			cspDirectives({
+				...env,
+				MYKEEBS_UPLOADS_ORIGIN: 'https://uploads.mykeebs.info https://*.amazonaws.com'
+			})
 		).toThrow(/wildcard/);
 	});
 

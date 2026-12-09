@@ -50,8 +50,8 @@ Name new test files to match whichever project they belong in. Run a single file
 - Env vars are declared in `src/env.ts` (`defineEnvVars`) and read via `$app/env/public`. Add a new
   one there, and to `.env.example`, `.env.dev` and `.env.prod` (the deployed values);
   `src/lib/build-config.spec.ts` fails until they all match. CI uses the committed files too.
-  `MYKEEBS_UPLOADS_ORIGIN` and `MYKEEBS_IMAGES_ORIGIN` are build-only (read by `src/lib/csp.ts` when
-  `vite.config.ts` loads, not by app code) and go in the same places.
+  `MYKEEBS_UPLOADS_ORIGIN` (space-separated upload hosts) and `MYKEEBS_IMAGES_ORIGIN` are build-only
+  (read by `src/lib/csp.ts` when `vite.config.ts` loads, not by app code) and go in the same places.
 - The CSP is built from the env's hosts by `src/lib/csp.ts` and emitted by SvelteKit as a `<meta>`
   tag with a hash of its inline script. Headers a `<meta>` can't set (`frame-ancestors`, HSTS, …)
   are in `static/_headers`, which Workers static assets apply to every response.
