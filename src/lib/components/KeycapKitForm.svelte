@@ -1,9 +1,7 @@
 <script lang="ts">
+	import ImageField from '#lib/components/ImageField.svelte';
 	import TextField from '#lib/components/TextField.svelte';
 	import FormShell from '#lib/components/FormShell.svelte';
-	import { shownUrl } from '#lib/image-moderation.js';
-	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
-	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { untrack } from 'svelte';
 	import type { KeycapKit, KeycapKitInput } from '@roguekeyboards/mykeebs-api-client';
 	import { trackDirty } from '#lib/dirty.js';
@@ -30,8 +28,6 @@
 		onImageRemove?: () => Promise<void>;
 	} = $props();
 
-	const initialImageUrl = $derived(shownUrl(initial?.image));
-
 	const seed = untrack(() => initial);
 
 	let name = $state(seed?.name ?? '');
@@ -39,64 +35,7 @@
 	let primary = $state(untrack(() => isPrimary));
 
 	let imageBusy = $state(false);
-	let imageError = $state<string | null>(null);
-	let fileInput = $state<HTMLInputElement | null>(null);
-
 	let stagedImage = $state<File | null>(null);
-	let stagedImagePreview = $state<string | null>(null);
-
-	$effect(() => {
-		return () => {
-			if (stagedImagePreview) URL.revokeObjectURL(stagedImagePreview);
-		};
-	});
-
-	function onImagePick(event: Event) {
-		const file = (event.target as HTMLInputElement).files?.[0];
-		if (!file) return;
-
-		if (!initial) {
-			if (stagedImagePreview) URL.revokeObjectURL(stagedImagePreview);
-			stagedImage = file;
-			stagedImagePreview = URL.createObjectURL(file);
-			if (fileInput) fileInput.value = '';
-			return;
-		}
-
-		uploadImage(file);
-	}
-
-	async function uploadImage(file: File) {
-		if (!onImageUpload) return;
-		imageError = null;
-		imageBusy = true;
-		try {
-			const failure = await uploadEach([file], onImageUpload);
-			if (failure) imageError = pickedUploadMessage(failure);
-		} finally {
-			imageBusy = false;
-			if (fileInput) fileInput.value = '';
-		}
-	}
-
-	function clearStagedImage() {
-		if (stagedImagePreview) URL.revokeObjectURL(stagedImagePreview);
-		stagedImage = null;
-		stagedImagePreview = null;
-	}
-
-	async function removeImage() {
-		if (!onImageRemove) return;
-		imageError = null;
-		imageBusy = true;
-		try {
-			await onImageRemove();
-		} catch {
-			imageError = 'Could not remove the image.';
-		} finally {
-			imageBusy = false;
-		}
-	}
 
 	const changed = trackDirty(() => [name, purchaseInput(purchase), primary]);
 
@@ -142,50 +81,16 @@
 	onSubmit={handleSubmit}
 	{onCancel}
 >
-	<div class="flex items-center gap-4">
-		{#if initial && initialImageUrl}
-			<img
-				src={initialImageUrl}
-				alt={initial.name}
-				class="kc-thumb h-20 w-20 shrink-0 object-contain"
-				decoding="async"
-			/>
-		{:else if initial?.image}
-			<ImagePlaceholder image={initial.image} class="h-20 w-20 shrink-0" />
-		{:else if stagedImagePreview}
-			<img
-				src={stagedImagePreview}
-				alt="Selected kit"
-				class="kc-thumb h-20 w-20 shrink-0 object-contain"
-				decoding="async"
-			/>
-		{/if}
-		<div class="flex flex-col gap-2">
-			<div class="flex gap-2">
-				<button type="button" class="btn" disabled={imageBusy} onclick={() => fileInput?.click()}>
-					{imageBusy ? 'Working…' : initial?.image || stagedImage ? 'Change photo' : 'Add photo'}
-				</button>
-				{#if initial?.image}
-					<button type="button" class="btn" disabled={imageBusy} onclick={removeImage}>
-						Remove
-					</button>
-				{:else if stagedImage}
-					<button type="button" class="btn" onclick={clearStagedImage}> Remove </button>
-				{/if}
-			</div>
-			{#if imageError}
-				<span class="text-xs" role="alert" style="color: var(--danger)">{imageError}</span>
-			{/if}
-		</div>
-		<input
-			name="images"
-			bind:this={fileInput}
-			type="file"
-			accept="image/*"
-			class="hidden"
-			onchange={onImagePick}
-		/>
-	</div>
+	<ImageField
+		editing={Boolean(initial)}
+		image={initial?.image}
+		alt={initial?.name ?? ''}
+		stagedAlt="Selected kit"
+		bind:staged={stagedImage}
+		bind:busy={imageBusy}
+		onUpload={onImageUpload}
+		onRemove={onImageRemove}
+	/>
 
 	<TextField
 		label="Name"

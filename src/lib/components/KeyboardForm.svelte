@@ -1,12 +1,10 @@
 <script lang="ts">
+	import ImagesField from '#lib/components/ImagesField.svelte';
 	import { trackDirty } from '#lib/dirty.js';
 	import { lookupList } from '#lib/lookups.svelte.js';
 	import FormShell from '#lib/components/FormShell.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
 	import TextField from '#lib/components/TextField.svelte';
-	import { shownUrl } from '#lib/image-moderation.js';
-	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
-	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { untrack } from 'svelte';
 	import type { Keyboard, KeyboardInput } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
@@ -27,7 +25,6 @@
 		purchaseInput,
 		purchaseSummary
 	} from '#lib/purchases.js';
-	import { limitNotice, MAX_IMAGES, takeWithinLimit } from '#lib/image-limit.js';
 
 	let {
 		initial,
@@ -105,71 +102,7 @@
 	});
 
 	let imageBusy = $state(false);
-	let imageError = $state<string | null>(null);
-	let fileInput = $state<HTMLInputElement | null>(null);
-
-	type StagedImage = { file: File; preview: string };
-	let stagedImages = $state<StagedImage[]>([]);
-	const imageCount = $derived(initial ? (initial.images?.length ?? 0) : stagedImages.length);
-	const atImageLimit = $derived(imageCount >= MAX_IMAGES);
-
-	$effect(() => {
-		return () => {
-			for (const staged of stagedImages) URL.revokeObjectURL(staged.preview);
-		};
-	});
-
-	function onImagePick(event: Event) {
-		const picked = Array.from((event.target as HTMLInputElement).files ?? []);
-		if (picked.length === 0) return;
-		const { accepted: files, skipped } = takeWithinLimit(picked, imageCount);
-		const notice = skipped > 0 ? limitNotice(skipped) : null;
-
-		if (!initial) {
-			stagedImages = [
-				...stagedImages,
-				...files.map((file) => ({ file, preview: URL.createObjectURL(file) }))
-			];
-			imageError = notice;
-			if (fileInput) fileInput.value = '';
-			return;
-		}
-
-		uploadImages(files, notice);
-	}
-
-	async function uploadImages(files: File[], notice: string | null) {
-		if (!onImageUpload) return;
-		imageError = null;
-		imageBusy = true;
-		try {
-			const failure = await uploadEach(files, onImageUpload);
-			imageError =
-				[notice, failure && pickedUploadMessage(failure)].filter(Boolean).join(' ') || null;
-		} finally {
-			imageBusy = false;
-			if (fileInput) fileInput.value = '';
-		}
-	}
-
-	function removeStagedImage(index: number) {
-		const [removed] = stagedImages.splice(index, 1);
-		stagedImages = [...stagedImages];
-		if (removed) URL.revokeObjectURL(removed.preview);
-	}
-
-	async function removeImage(imageId: string) {
-		if (!onImageRemove) return;
-		imageError = null;
-		imageBusy = true;
-		try {
-			await onImageRemove(imageId);
-		} catch {
-			imageError = 'Could not remove the image.';
-		} finally {
-			imageBusy = false;
-		}
-	}
+	let stagedImages = $state<File[]>([]);
 
 	const changed = trackDirty(() => [
 		brand,
@@ -275,11 +208,7 @@
 			visibility
 		};
 
-		onSubmit(
-			input,
-			stagedImages.length > 0 ? stagedImages.map((staged) => staged.file) : undefined,
-			{ plates, pcbs }
-		);
+		onSubmit(input, stagedImages.length > 0 ? stagedImages : undefined, { plates, pcbs });
 	}
 </script>
 
@@ -293,80 +222,15 @@
 	onSubmit={handleSubmit}
 	{onCancel}
 >
-	<div class="flex flex-col gap-2">
-		<span class="field-label">Images</span>
-		<div class="flex flex-wrap gap-3">
-			{#if initial}
-				{#each initial.images ?? [] as image, index (image.imageId)}
-					{@const url = shownUrl(image)}
-					<div class="relative">
-						{#if url === undefined}
-							<ImagePlaceholder {image} class="h-20 w-20" />
-						{:else}
-							<img
-								src={url}
-								alt={initial.name}
-								class="kc-thumb h-20 w-20 object-contain"
-								loading="lazy"
-								decoding="async"
-							/>
-						{/if}
-						<button
-							type="button"
-							class="btn-icon absolute -top-2 -right-2 h-6 w-6 text-xs"
-							disabled={imageBusy}
-							aria-label="Remove image {index + 1} of {initial.images?.length}"
-							onclick={() => removeImage(image.imageId)}
-						>
-							<X class="h-3.5 w-3.5" />
-						</button>
-					</div>
-				{/each}
-			{:else}
-				{#each stagedImages as staged, index (staged.preview)}
-					<div class="relative">
-						<img
-							src={staged.preview}
-							alt="Selected keyboard"
-							class="kc-thumb h-20 w-20 object-contain"
-							decoding="async"
-						/>
-						<button
-							type="button"
-							class="btn-icon absolute -top-2 -right-2 h-6 w-6 text-xs"
-							aria-label="Remove image {index + 1} of {stagedImages.length}"
-							onclick={() => removeStagedImage(index)}
-						>
-							<X class="h-3.5 w-3.5" />
-						</button>
-					</div>
-				{/each}
-			{/if}
-			<button
-				type="button"
-				class="btn"
-				disabled={imageBusy || atImageLimit}
-				onclick={() => fileInput?.click()}
-			>
-				{imageBusy ? 'Working…' : '+ Add photo'}
-			</button>
-		</div>
-		{#if atImageLimit}
-			<span class="text-faint text-xs">Up to {MAX_IMAGES} photos. Remove one to add another.</span>
-		{/if}
-		{#if imageError}
-			<span class="text-xs" role="alert" style="color: var(--danger)">{imageError}</span>
-		{/if}
-		<input
-			name="images"
-			bind:this={fileInput}
-			type="file"
-			accept="image/*"
-			multiple
-			class="hidden"
-			onchange={onImagePick}
-		/>
-	</div>
+	<ImagesField
+		existing={initial ? (initial.images ?? []) : undefined}
+		alt={initial?.name ?? ''}
+		stagedAlt="Selected keyboard"
+		bind:staged={stagedImages}
+		bind:busy={imageBusy}
+		onUpload={onImageUpload}
+		onRemove={onImageRemove}
+	/>
 
 	<fieldset class="flex flex-col items-start gap-1.5">
 		<legend class="field-label mb-1.5">Visibility</legend>
