@@ -11,6 +11,7 @@
 		type FieldFilter,
 		type SearchField
 	} from '#lib/collection-filter.js';
+	import type { SortOption } from '#lib/collection-fields.js';
 	import CollectionSearch from '#lib/components/CollectionSearch.svelte';
 	import UnavailableItemNotice from '#lib/components/UnavailableItemNotice.svelte';
 	import { syncViewWithUrl } from '#lib/url-view.svelte.js';
@@ -25,7 +26,6 @@
 	} from '#lib/order-status.js';
 
 	type Page = { items?: T[]; nextCursor?: string | null };
-	type SortOption = { label: string; getValue: (item: T) => string | number | undefined };
 
 	let {
 		userId,
@@ -45,7 +45,7 @@
 		fetchPage: (userId: string, request: PageRequest) => Promise<Page>;
 		itemKey: (item: T) => string;
 		emptyMessage: string;
-		sortOptions: SortOption[];
+		sortOptions: SortOption<T>[];
 		searchFields?: SearchField<T>[];
 		getName: (item: T) => string | undefined;
 		getOrderStatus?: (item: T) => string | undefined;

@@ -1,9 +1,8 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
 	import Modal from '#lib/components/Modal.svelte';
-	import ImageViewer from '#lib/components/ImageViewer.svelte';
+	import GalleryViewer from '#lib/components/GalleryViewer.svelte';
 	import type { DetailLoader } from '#lib/detail-loader.svelte.js';
-	import { stepIndex } from '#lib/step-index.js';
 
 	let {
 		detail,
@@ -22,7 +21,6 @@
 	let viewerOpen = $state(false);
 	let viewerIndex = $state(0);
 	const shown = $derived(detail.item === null ? [] : images(detail.item));
-	const index = $derived(Math.min(viewerIndex, shown.length - 1));
 
 	function view(at: number) {
 		viewerIndex = at;
@@ -48,15 +46,12 @@
 	{/if}
 </Modal>
 
-{#if detail.item !== null && shown.length > 0}
-	<ImageViewer
+{#if detail.item !== null}
+	<GalleryViewer
 		open={viewerOpen}
-		src={shown[index].url}
+		images={shown}
 		alt={alt(detail.item)}
-		{index}
-		count={shown.length}
+		bind:index={viewerIndex}
 		onClose={() => (viewerOpen = false)}
-		onPrev={shown.length > 1 ? () => (viewerIndex = stepIndex(index, -1, shown.length)) : undefined}
-		onNext={shown.length > 1 ? () => (viewerIndex = stepIndex(index, 1, shown.length)) : undefined}
 	/>
 {/if}

@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import type {
@@ -11,8 +10,9 @@
 	import { CollectionPage, singleImage } from '#lib/collection-page.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
+	import CollectionCard from '#lib/components/CollectionCard.svelte';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
-	import { switchFields } from '#lib/collection-fields.js';
+	import { sortsFor, switchFields, switchSorts } from '#lib/collection-fields.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
 	import DeleteControls from '#lib/components/DeleteControls.svelte';
@@ -20,7 +20,6 @@
 	import PageNotice from '#lib/components/PageNotice.svelte';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
-	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import SwitchDetails from '#lib/components/SwitchDetails.svelte';
 	import SwitchForm from '#lib/components/SwitchForm.svelte';
@@ -137,76 +136,26 @@
 	onAdd={userContext.isOwnProfile ? () => collection.openCreate() : undefined}
 	addLabel="Add switch"
 	onOpen={(sw) => collection.open(sw)}
-	sortOptions={userContext.isOwnProfile
-		? [
-				{ label: 'Name', getValue: (sw) => sw.name },
-				{ label: 'Brand', getValue: (sw) => sw.brand },
-				{ label: 'Order status', getValue: (sw) => sw.orderStatus },
-				{ label: 'Order date', getValue: (sw) => earliestDate(sw, 'orderDate') },
-				{ label: 'Delivery date', getValue: (sw) => earliestDate(sw, 'deliveryDate') },
-				{
-					label: 'Estimated delivery',
-					getValue: (sw) => earliestDate(sw, 'estimatedDeliveryDate')
-				},
-				{ label: 'Price', getValue: (sw) => sw.totalCost },
-				{ label: 'Visibility', getValue: (sw) => sw.visibility }
-			]
-		: [
-				{ label: 'Name', getValue: (sw) => sw.name },
-				{ label: 'Brand', getValue: (sw) => sw.brand },
-				{ label: 'Order status', getValue: (sw) => sw.orderStatus },
-				{ label: 'Order date', getValue: (sw) => earliestDate(sw, 'orderDate') },
-				{ label: 'Delivery date', getValue: (sw) => earliestDate(sw, 'deliveryDate') },
-				{
-					label: 'Estimated delivery',
-					getValue: (sw) => earliestDate(sw, 'estimatedDeliveryDate')
-				}
-			]}
+	sortOptions={sortsFor(switchSorts, userContext.isOwnProfile)}
 >
 	{#snippet card(sw)}
-		{@const imageUrl = shownUrl(sw.image)}
-		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
-		<button
-			type="button"
-			class="kc-card flex w-full items-start gap-3 p-4 text-left"
+		<CollectionCard
+			name={sw.name}
+			subtitle={sw.brand}
+			imageUrl={shownUrl(sw.image)}
+			{failedImages}
+			specs={[sw.type]}
+			price={formatPrice(sw.totalCost, sw.currency)}
+			orderStatus={sw.orderStatus}
+			visibility={sw.visibility}
 			onclick={() => collection.open(sw)}
 		>
-			{#if imageUrl && !imageFailed}
-				<img
-					src={imageUrl}
-					alt={sw.name}
-					class="kc-thumb h-16 w-16 shrink-0 object-contain"
-					loading="lazy"
-					decoding="async"
-					onerror={() => failedImages.add(imageUrl)}
-				/>
-			{/if}
-			<div class="min-w-0 flex-1">
-				<div class="flex items-center gap-1.5">
-					<h2 class="heading-lg truncate text-lg" title={sw.name}>{sw.name}</h2>
-					{#if isModded(sw.mods)}
-						<ModdedIcon summary={modsSummary(sw.mods)} />
-					{/if}
-				</div>
-				<p class="text-muted truncate text-sm" title={sw.brand}>{sw.brand}</p>
-				{#if sw.type}
-					<p class="text-faint font-mono text-xs">{sw.type}</p>
+			{#snippet titleExtra()}
+				{#if isModded(sw.mods)}
+					<ModdedIcon summary={modsSummary(sw.mods)} />
 				{/if}
-				{#if formatPrice(sw.totalCost, sw.currency) || sw.orderStatus || sw.visibility}
-					<div class="mt-1 flex flex-wrap items-center gap-2">
-						<p class="text-faint font-mono text-xs">
-							{formatPrice(sw.totalCost, sw.currency)}
-						</p>
-						<div class="ml-auto flex shrink-0 items-center gap-1.5">
-							{#if sw.orderStatus}
-								<OrderStatusBadge status={sw.orderStatus} />
-							{/if}
-							<VisibilityBadge visibility={sw.visibility} />
-						</div>
-					</div>
-				{/if}
-			</div>
-		</button>
+			{/snippet}
+		</CollectionCard>
 	{/snippet}
 </CollectionGrid>
 
