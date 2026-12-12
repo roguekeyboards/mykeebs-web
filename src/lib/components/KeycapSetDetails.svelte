@@ -2,10 +2,10 @@
 	import type { Artisan, KeycapKit, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
 	import { resolve } from '$app/paths';
 	import { SvelteSet } from 'svelte/reactivity';
-	import OrderStatusBadge from './OrderStatusBadge.svelte';
+	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import { formatPrice } from '#lib/format.js';
 	import { shownUrl } from '#lib/image-moderation.js';
-	import ImagePlaceholder from './ImagePlaceholder.svelte';
+	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 
 	let {
 		set,

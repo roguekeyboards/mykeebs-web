@@ -11,7 +11,7 @@ import {
 } from '#lib/api/client.js';
 import { quarterOptions } from '#lib/estimated-delivery.js';
 import { todayDateInput } from '#lib/format.js';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import OrdersPage from './+page.svelte';
 import '../../../layout.css';
 

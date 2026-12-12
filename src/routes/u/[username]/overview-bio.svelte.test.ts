@@ -1,11 +1,11 @@
 import { page } from 'vitest/browser';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import OverviewPage from './+page.svelte';
 import '../../layout.css';
 
-vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
 vi.mock('#lib/api/client.js', () => {
 	const empty = async () => ({ items: [] });

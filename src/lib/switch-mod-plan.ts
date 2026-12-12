@@ -1,5 +1,4 @@
 import {
-	ProblemFromJSON,
 	ResponseError,
 	Visibility,
 	type Build,
@@ -9,6 +8,7 @@ import {
 	type SwitchMods,
 	type SwitchSplitPurchase
 } from '@roguekeyboards/mykeebs-api-client';
+import { problemBody } from '#lib/api/problem.js';
 import { groupByKeyboard } from '#lib/build-groups.js';
 import { bulkPurchaseDrafts, bulkPurchaseInputs } from '#lib/purchases.js';
 
@@ -98,11 +98,7 @@ export async function modSaveFailure(
 	const status = err instanceof ResponseError ? err.response.status : undefined;
 	if (status === 409) return { conflict: true, message: MOD_CONFLICT_MESSAGE };
 	if (status === 422) {
-		const body: unknown = await (err as ResponseError).response
-			.clone()
-			.json()
-			.catch(() => null);
-		const detail = body && typeof body === 'object' ? ProblemFromJSON(body).detail : undefined;
+		const detail = (await problemBody(err))?.detail;
 		if (detail) return { conflict: false, message: detail };
 	}
 	return { conflict: false, message: 'Could not save the mods.' };

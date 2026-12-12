@@ -20,7 +20,7 @@
 		SwitchMods
 	} from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-	import VisibilityPicker from './VisibilityPicker.svelte';
+	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
 	import {
 		artisansApi,
 		ecPartsApi,

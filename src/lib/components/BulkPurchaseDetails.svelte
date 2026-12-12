@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { formatPrice } from '#lib/format.js';
 	import type { BulkPurchase } from '@roguekeyboards/mykeebs-api-client';
-	import PurchaseDetails from './PurchaseDetails.svelte';
+	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
 
 	let {
 		purchases,

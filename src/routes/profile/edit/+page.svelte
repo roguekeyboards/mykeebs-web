@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type { ProfileInput, ProfileLink } from '@roguekeyboards/mykeebs-api-client';
-	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
+	import { problemBody } from '#lib/api/problem.js';
 	import { auth } from '#lib/auth/auth.svelte.js';
 	import { profile, saveProfile, refreshProfile } from '#lib/profile/profile.svelte.js';
 	import { profilesApi } from '#lib/api/client.js';
@@ -16,6 +16,7 @@
 	import { deleteAccount } from '#lib/account/delete-account.js';
 
 	const MAX_LINKS = 5;
+	const USERNAME_UNAVAILABLE = 'https://mykeebs.info/errors/username-unavailable';
 
 	// For browsers without Intl.supportedValuesOf (older Safari).
 	const FALLBACK_CURRENCIES = ['USD', 'EUR', 'GBP', 'JPY', 'CAD', 'AUD'];
@@ -114,13 +115,11 @@
 			const saved = await saveProfile(input);
 			goto(resolve('/u/[username]', { username: saved.username }));
 		} catch (err) {
-			if (err instanceof ResponseError && err.response.status === 409) {
-				const body = await err.response.json().catch(() => null);
-				if (body?.type?.includes('username-unavailable')) {
-					usernameError = 'That username is already taken.';
-				} else {
-					formError = 'Your profile was changed elsewhere. Reload and try again.';
-				}
+			const conflict = await problemBody(err, 409);
+			if (conflict?.type === USERNAME_UNAVAILABLE) {
+				usernameError = 'That username is already taken.';
+			} else if (conflict) {
+				formError = 'Your profile was changed elsewhere. Reload and try again.';
 			} else {
 				formError = 'Could not save your profile.';
 			}

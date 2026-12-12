@@ -1,15 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ResponseError, type Build } from '@roguekeyboards/mykeebs-api-client';
 import { blockingBuildIdsFromError, blockingBuildLabels, deleteFailure } from './delete-blocked';
-
-function problem(status: number, body: unknown): ResponseError {
-	return new ResponseError(
-		new Response(JSON.stringify(body), {
-			status,
-			headers: { 'Content-Type': 'application/problem+json' }
-		})
-	);
-}
+import { problemError as problem } from '#lib/test-support/api-errors.js';
 
 describe('blockingBuildIdsFromError', () => {
 	it("reads the blocking builds from mykeebs-api's 409 problem response", async () => {

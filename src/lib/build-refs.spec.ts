@@ -7,6 +7,7 @@ import {
 	STALE_REFS_MESSAGE,
 	staleBuildRefs
 } from './build-refs';
+import { problemError as problem } from '#lib/test-support/api-errors.js';
 
 const input: BuildInput = {
 	keyboard: 'kb',
@@ -22,15 +23,6 @@ const input: BuildInput = {
 	],
 	artisans: new Set(['art-a', 'art-b'])
 };
-
-function problem(status: number, body: unknown): ResponseError {
-	return new ResponseError(
-		new Response(JSON.stringify(body), {
-			status,
-			headers: { 'Content-Type': 'application/problem+json' }
-		})
-	);
-}
 
 describe('staleBuildRefs', () => {
 	it('maps the indices mykeebs-api reports back to the entries that were submitted', () => {

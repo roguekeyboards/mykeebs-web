@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 import {
+	isUploadsUnavailable,
 	stagedUploadFollowUp,
 	stagedUploadMessage,
 	pickedUploadMessage,
@@ -433,5 +434,23 @@ describe('stagedUploadFollowUp', () => {
 		expect(
 			stagedUploadFollowUp({ failed: 2, tooLarge: 0, unsupported: 0, total: 3, unavailable: true })
 		).toBe("2 of its 3 photos weren't added either. Uploads unavailable, try again later.");
+	});
+});
+
+describe('isUploadsUnavailable', () => {
+	const responseError = (status: number, contentType = 'application/json') =>
+		new ResponseError(new Response(null, { status, headers: { 'Content-Type': contentType } }));
+
+	it("recognizes mykeebs-api's upload-cap 429", () => {
+		expect(isUploadsUnavailable(responseError(429, 'application/problem+json'))).toBe(true);
+	});
+
+	it("doesn't mistake API Gateway's throttle 429 for the upload cap", () => {
+		expect(isUploadsUnavailable(responseError(429))).toBe(false);
+	});
+
+	it('is false for anything else', () => {
+		expect(isUploadsUnavailable(responseError(500, 'application/problem+json'))).toBe(false);
+		expect(isUploadsUnavailable(new Error('upload failed: 403'))).toBe(false);
 	});
 });

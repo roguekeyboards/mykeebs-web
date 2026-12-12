@@ -8,7 +8,7 @@ import KeycapSetDetails from './KeycapSetDetails.svelte';
 import SwitchDetails from './SwitchDetails.svelte';
 import ECPartDetails from './ECPartDetails.svelte';
 import DeskmatDetails from './DeskmatDetails.svelte';
-import DetailsInModal from './test-support/DetailsInModal.svelte';
+import DetailsInModal from '#lib/test-support/DetailsInModal.svelte';
 import '../../routes/layout.css';
 
 const LONG_NAME = 'Ab cd ef gh ij kl mn op qr st uv wx yz '.repeat(3).trim();

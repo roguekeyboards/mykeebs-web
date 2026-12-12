@@ -1,5 +1,5 @@
 <script lang="ts">
-	import ImageViewer from '../ImageViewer.svelte';
+	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import { stepIndex } from '#lib/step-index.js';
 
 	let {

@@ -1,4 +1,5 @@
-import { ResponseError, type BuildInput } from '@roguekeyboards/mykeebs-api-client';
+import type { BuildInput } from '@roguekeyboards/mykeebs-api-client';
+import { problemBody } from '#lib/api/problem.js';
 
 // Keyed by id, not mykeebs-api's index, so the flags survive edits to the form.
 export type StaleBuildRefs = {
@@ -65,14 +66,8 @@ export function staleBuildRefs(
 }
 
 async function invalidParams(err: unknown): Promise<{ name: string }[] | null> {
-	if (!(err instanceof ResponseError) || err.response.status !== 400) return null;
-	const body: unknown = await err.response
-		.clone()
-		.json()
-		.catch(() => null);
-	const params = (body as { invalid_params?: unknown } | null)?.invalid_params;
-	if (!Array.isArray(params)) return null;
-	return params.filter((p): p is { name: string } => typeof p?.name === 'string');
+	const params = (await problemBody(err, 400))?.invalidParams;
+	return params?.filter((p): p is { name: string } => typeof p.name === 'string') ?? null;
 }
 
 export async function buildSaveFailure(

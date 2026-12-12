@@ -8,30 +8,17 @@ import {
 	type Switch
 } from '@roguekeyboards/mykeebs-api-client';
 import { buildsApi, switchesApi } from '#lib/api/client.js';
-import { deferred, openDialogs, settled } from '#lib/components/test-support/deferred.js';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import { deferred, openDialogs, settled } from '#lib/test-support/deferred.js';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import SwitchesPage from './+page.svelte';
-import { MAX_IMAGE_BYTES } from '#lib/image-errors.js';
-import {
-	activePolls,
-	resetPolls,
-	runPollChecks
-} from '#lib/components/test-support/fake-moderation-poll.js';
+import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
+import { conflict, problemError } from '#lib/test-support/api-errors.js';
+import { PIXEL, png } from '#lib/test-support/fixtures.js';
 
-vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
-vi.mock(
-	'#lib/moderation-poll.js',
-	() => import('#lib/components/test-support/fake-moderation-poll.js')
-);
-vi.mock('#lib/image-resize.js', () => ({
-	prepareImage: async (file: File) =>
-		new File(
-			[file.name === 'huge.png' ? new Uint8Array(MAX_IMAGE_BYTES + 1) : file],
-			file.name.replace(/\.\w+$/, '.webp'),
-			{ type: 'image/webp' }
-		)
-}));
+vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
+vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
 vi.mock('#lib/api/client.js', () => ({
 	switchesApi: {
@@ -59,8 +46,6 @@ vi.mock('#lib/api/client.js', () => ({
 
 const api = vi.mocked(switchesApi);
 
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
-
 const aperol: Switch = {
 	id: 'sw-1',
 	brand: 'HMX',
@@ -71,23 +56,12 @@ const aperol: Switch = {
 	image: { url: PIXEL }
 };
 
-function conflict(blockingBuildIds?: string[]): ResponseError {
-	return new ResponseError(
-		new Response(JSON.stringify({ status: 409, blocking_build_ids: blockingBuildIds }), {
-			status: 409,
-			headers: { 'Content-Type': 'application/problem+json' }
-		})
-	);
-}
-
 async function renderPage(isOwnProfile = true) {
 	await render(WithUserContext, { component: SwitchesPage, isOwnProfile });
 }
 
 const dialog = () => page.getByRole('dialog').last();
 const fileInput = () => page.elementLocator(document.querySelector('input[type="file"]')!);
-const png = (name: string) => new File([name], name, { type: 'image/png' });
-
 async function openAperol() {
 	await page.getByRole('button', { name: /Aperol/ }).click();
 	await expect.element(page.getByRole('dialog', { name: 'Aperol' })).toBeInTheDocument();
@@ -798,14 +772,7 @@ describe('switches page mods', () => {
 		purchases: [{ vendor: 'Divinikey', quantity: 90, orderStatus: 'Delivered' }]
 	};
 
-	function problem(status: number, body: object): ResponseError {
-		return new ResponseError(
-			new Response(JSON.stringify({ status, ...body }), {
-				status,
-				headers: { 'Content-Type': 'application/problem+json' }
-			})
-		);
-	}
+	const problem = (status: number, body: object) => problemError(status, { status, ...body });
 
 	async function openMods() {
 		await openAperol();

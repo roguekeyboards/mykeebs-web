@@ -2,7 +2,7 @@
 	import { formatDate, formatPrice } from '#lib/format.js';
 	import type { BulkPurchase, Purchase } from '@roguekeyboards/mykeebs-api-client';
 	import { awaitingDelivery, formatEstimate } from '#lib/estimated-delivery.js';
-	import OrderStatusBadge from './OrderStatusBadge.svelte';
+	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 
 	let {
 		purchase,

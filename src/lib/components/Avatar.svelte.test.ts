@@ -2,8 +2,7 @@ import { page } from 'vitest/browser';
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import Avatar from './Avatar.svelte';
-
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+import { PIXEL } from '#lib/test-support/fixtures.js';
 
 describe('Avatar.svelte', () => {
 	it('is decorative by default, since the name is shown beside it', async () => {

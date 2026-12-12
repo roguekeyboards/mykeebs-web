@@ -4,30 +4,21 @@ import { render } from 'vitest-browser-svelte';
 import {
 	ECPartType,
 	ImageStatus,
-	ResponseError,
 	Visibility,
 	type ECPart
 } from '@roguekeyboards/mykeebs-api-client';
 import { buildsApi, ecPartsApi } from '#lib/api/client.js';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import ECPartsPage from './+page.svelte';
-import {
-	activePolls,
-	resetPolls,
-	runPollChecks
-} from '#lib/components/test-support/fake-moderation-poll.js';
-import { deferred, settled } from '#lib/components/test-support/deferred.js';
+import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
+import { deferred, settled } from '#lib/test-support/deferred.js';
+import { conflict } from '#lib/test-support/api-errors.js';
+import { PIXEL } from '#lib/test-support/fixtures.js';
 
-vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
-vi.mock(
-	'#lib/moderation-poll.js',
-	() => import('#lib/components/test-support/fake-moderation-poll.js')
-);
-vi.mock('#lib/image-resize.js', () => ({
-	prepareImage: async (file: File) =>
-		new File([file], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' })
-}));
+vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
+vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
 vi.mock('#lib/api/client.js', () => ({
 	ecPartsApi: {
@@ -49,8 +40,6 @@ vi.mock('#lib/api/client.js', () => ({
 
 const api = vi.mocked(ecPartsApi);
 
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
-
 const domes: ECPart = {
 	id: 'ec-1',
 	brand: 'Deskeys',
@@ -69,15 +58,6 @@ const sliders: ECPart = {
 	sliders: { size: '1U', stem: 'MX' },
 	visibility: Visibility.Public
 };
-
-function conflict(blockingBuildIds?: string[]): ResponseError {
-	return new ResponseError(
-		new Response(JSON.stringify({ status: 409, blocking_build_ids: blockingBuildIds }), {
-			status: 409,
-			headers: { 'Content-Type': 'application/problem+json' }
-		})
-	);
-}
 
 async function renderPage(isOwnProfile = true) {
 	await render(WithUserContext, { component: ECPartsPage, isOwnProfile });

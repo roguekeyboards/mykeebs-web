@@ -5,7 +5,8 @@ import { Visibility, type Deskmat, type DeskmatInput } from '@roguekeyboards/myk
 import { keycapSetsApi, lookupsApi } from '#lib/api/client.js';
 import { MAX_IMAGES } from '#lib/image-limit.js';
 import DeskmatForm from './DeskmatForm.svelte';
-import FormWithDirty from './test-support/FormWithDirty.svelte';
+import FormWithDirty from '#lib/test-support/FormWithDirty.svelte';
+import { png } from '#lib/test-support/fixtures.js';
 
 vi.mock('#lib/api/client.js', () => ({
 	lookupsApi: { getLookup: vi.fn() },
@@ -62,10 +63,6 @@ const dirty = () => page.getByTestId('dirty');
 
 function fileInput() {
 	return page.elementLocator(document.querySelector('input[type="file"]')!);
-}
-
-function png(name: string) {
-	return new File(['png'], name, { type: 'image/png' });
 }
 
 describe('DeskmatForm.svelte', () => {

@@ -12,7 +12,7 @@
 		type AffectedBuild,
 		type ModPlan
 	} from '#lib/switch-mod-plan.js';
-	import ModsFields from './ModsFields.svelte';
+	import ModsFields from '#lib/components/ModsFields.svelte';
 
 	let {
 		sw,

@@ -3,8 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { ImageStatus, Visibility, type Deskmat } from '@roguekeyboards/mykeebs-api-client';
 import DeskmatDetails from './DeskmatDetails.svelte';
-
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+import { PIXEL } from '#lib/test-support/fixtures.js';
 
 const olivia: Deskmat = {
 	id: 'd-1',

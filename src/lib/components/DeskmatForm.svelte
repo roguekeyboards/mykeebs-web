@@ -5,8 +5,8 @@
 	import { untrack } from 'svelte';
 	import type { Deskmat, DeskmatInput, KeycapSetRef } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-	import VisibilityPicker from './VisibilityPicker.svelte';
-	import PurchaseFields from './PurchaseFields.svelte';
+	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
+	import PurchaseFields from '#lib/components/PurchaseFields.svelte';
 	import { keycapSetsApi, lookupsApi } from '#lib/api/client.js';
 	import { fetchAllPages } from '#lib/pagination.js';
 	import { X } from '@lucide/svelte';

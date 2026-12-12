@@ -3,7 +3,7 @@
 	import { todayDateInput } from '#lib/format.js';
 	import type { PurchaseDraft } from '#lib/keyboard-parts.js';
 	import { awaitingDelivery } from '#lib/estimated-delivery.js';
-	import EstimatedDeliveryField from './EstimatedDeliveryField.svelte';
+	import EstimatedDeliveryField from '#lib/components/EstimatedDeliveryField.svelte';
 
 	let {
 		purchase = $bindable(),

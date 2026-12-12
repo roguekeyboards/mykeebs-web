@@ -3,26 +3,22 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { ImageStatus, ResponseError, type KeycapSet } from '@roguekeyboards/mykeebs-api-client';
 import { artisansApi, buildsApi, keycapSetsApi } from '#lib/api/client.js';
-import { deferred, openDialogs, settled } from '#lib/components/test-support/deferred.js';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import { deferred, openDialogs, settled } from '#lib/test-support/deferred.js';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import KeycapSetsPage from './+page.svelte';
 import {
 	activePolls,
 	giveUpPolls,
 	resetPolls,
 	runPollChecks
-} from '#lib/components/test-support/fake-moderation-poll.js';
+} from '#lib/test-support/fake-moderation-poll.js';
+import { conflict } from '#lib/test-support/api-errors.js';
+import { PIXEL } from '#lib/test-support/fixtures.js';
 
-vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
-vi.mock(
-	'#lib/moderation-poll.js',
-	() => import('#lib/components/test-support/fake-moderation-poll.js')
-);
-vi.mock('#lib/image-resize.js', () => ({
-	prepareImage: async (file: File) =>
-		new File([file], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' })
-}));
+vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
+vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
 vi.mock('#lib/api/client.js', () => ({
 	keycapSetsApi: {
@@ -56,15 +52,6 @@ const olivia: KeycapSet = {
 		{ kitId: 'alphas', name: 'Alphas' }
 	]
 };
-
-function conflict(blockingBuildIds?: string[]): ResponseError {
-	return new ResponseError(
-		new Response(JSON.stringify({ status: 409, blocking_build_ids: blockingBuildIds }), {
-			status: 409,
-			headers: { 'Content-Type': 'application/problem+json' }
-		})
-	);
-}
 
 async function renderPage(isOwnProfile = true) {
 	await render(WithUserContext, { component: KeycapSetsPage, isOwnProfile });
@@ -411,7 +398,7 @@ describe('keycap sets page', () => {
 				kits: olivia.kits!.map((kit) => ({
 					...kit,
 					image: {
-						url: `data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==#${kit.kitId}`
+						url: `${PIXEL}#${kit.kitId}`
 					}
 				}))
 			};
@@ -438,7 +425,7 @@ describe('keycap sets page', () => {
 						: {
 								...kit,
 								image: {
-									url: `data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==#${kit.kitId}`
+									url: `${PIXEL}#${kit.kitId}`
 								}
 							}
 				)
@@ -868,7 +855,7 @@ describe('keycap sets page', () => {
 							kits: olivia.kits!.map((kit) => ({
 								...kit,
 								image: {
-									url: `data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==#${kit.kitId}`
+									url: `${PIXEL}#${kit.kitId}`
 								}
 							}))
 						}
@@ -929,7 +916,7 @@ describe('keycap sets page image moderation', () => {
 		api.listKeycapSets.mockResolvedValue({
 			items: [
 				withKitImage({
-					url: 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==',
+					url: PIXEL,
 					status: ImageStatus.Pending
 				})
 			]
@@ -1075,8 +1062,6 @@ describe('keycap sets page image moderation', () => {
 });
 
 describe('keycap sets page pending photos', () => {
-	const PIXEL =
-		'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 	const withBaseImage = (image: NonNullable<KeycapSet['kits']>[number]['image']) => ({
 		...olivia,
 		kits: [{ ...olivia.kits![0], image }, ...olivia.kits!.slice(1)]

@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { ComponentProps } from 'svelte';
 	import { setUserContext } from '#lib/user-context.js';
-	import BuildForm from '../BuildForm.svelte';
+	import BuildForm from '#lib/components/BuildForm.svelte';
 
 	let { formProps }: { formProps: ComponentProps<typeof BuildForm> } = $props();
 

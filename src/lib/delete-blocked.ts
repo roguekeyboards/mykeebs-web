@@ -1,14 +1,10 @@
-import { ProblemFromJSON, ResponseError, type Build } from '@roguekeyboards/mykeebs-api-client';
+import { ResponseError, type Build } from '@roguekeyboards/mykeebs-api-client';
+import { problemBody } from '#lib/api/problem.js';
 import { formatDate } from '#lib/format.js';
 
 export async function blockingBuildIdsFromError(err: unknown): Promise<string[] | null> {
 	if (!(err instanceof ResponseError) || err.response.status !== 409) return null;
-	const body: unknown = await err.response
-		.clone()
-		.json()
-		.catch(() => null);
-	if (!body || typeof body !== 'object') return [];
-	return ProblemFromJSON(body).blockingBuildIds ?? [];
+	return (await problemBody(err))?.blockingBuildIds ?? [];
 }
 
 export function blockingBuildLabel(build: Build): string {

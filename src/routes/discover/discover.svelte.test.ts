@@ -1,27 +1,15 @@
 import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import type { Profile, ProfileListPage } from '@roguekeyboards/mykeebs-api-client';
+import type { ProfileListPage } from '@roguekeyboards/mykeebs-api-client';
 import { profilesApi } from '#lib/api/client.js';
 import DiscoverPage from './+page.svelte';
+import { deferred } from '#lib/test-support/deferred.js';
+import { profile, profilePage } from '#lib/test-support/fixtures.js';
 
 vi.mock('#lib/api/client.js', () => ({ profilesApi: { listProfiles: vi.fn() } }));
 
 const listProfiles = vi.mocked(profilesApi.listProfiles);
-
-function profile(username: string, discordUsername?: string): Profile {
-	return { userId: `id-${username}`, username, discordUsername, discoverable: true };
-}
-
-function pageOf(items: Profile[], nextCursor?: string): ProfileListPage {
-	return { items, nextCursor };
-}
-
-function deferred<T>() {
-	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((r) => (resolve = r));
-	return { promise, resolve };
-}
 
 describe('Discover page', () => {
 	beforeEach(() => {
@@ -29,7 +17,7 @@ describe('Discover page', () => {
 	});
 
 	it('lists the whole directory on load, linking each builder to their profile', async () => {
-		listProfiles.mockResolvedValue(pageOf([profile('rogue.serenity', 'rogue#1')]));
+		listProfiles.mockResolvedValue(profilePage([profile('rogue.serenity', 'rogue#1')]));
 
 		await render(DiscoverPage);
 
@@ -47,11 +35,11 @@ describe('Discover page', () => {
 	});
 
 	it('searches by the trimmed username as the user types', async () => {
-		listProfiles.mockResolvedValue(pageOf([]));
+		listProfiles.mockResolvedValue(profilePage([]));
 		await render(DiscoverPage);
 		await vi.waitFor(() => expect(listProfiles).toHaveBeenCalledTimes(1));
 
-		listProfiles.mockResolvedValue(pageOf([profile('keebfan')]));
+		listProfiles.mockResolvedValue(profilePage([profile('keebfan')]));
 		await userEvent.fill(page.getByRole('searchbox'), '  keeb ');
 
 		await expect.element(page.getByText('@keebfan')).toBeInTheDocument();
@@ -59,7 +47,7 @@ describe('Discover page', () => {
 	});
 
 	it('says so when no builders match', async () => {
-		listProfiles.mockResolvedValue(pageOf([]));
+		listProfiles.mockResolvedValue(profilePage([]));
 
 		await render(DiscoverPage);
 
@@ -79,15 +67,15 @@ describe('Discover page', () => {
 	});
 
 	it('appends the next page, keeping the search filter, until there are no more', async () => {
-		listProfiles.mockResolvedValue(pageOf([]));
+		listProfiles.mockResolvedValue(profilePage([]));
 		await render(DiscoverPage);
 		await vi.waitFor(() => expect(listProfiles).toHaveBeenCalledTimes(1));
 
-		listProfiles.mockResolvedValueOnce(pageOf([profile('alpha')], 'cursor-2'));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('alpha')], 'cursor-2'));
 		await userEvent.fill(page.getByRole('searchbox'), 'a');
 		await expect.element(page.getByText('@alpha')).toBeInTheDocument();
 
-		listProfiles.mockResolvedValueOnce(pageOf([profile('anna')]));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('anna')]));
 		await userEvent.click(page.getByRole('button', { name: 'Load more' }));
 
 		await expect.element(page.getByText('@anna')).toBeInTheDocument();
@@ -97,15 +85,15 @@ describe('Discover page', () => {
 	});
 
 	it('loads more for the search on screen, even while a newer one is pending', async () => {
-		listProfiles.mockResolvedValue(pageOf([]));
+		listProfiles.mockResolvedValue(profilePage([]));
 		await render(DiscoverPage);
 		await vi.waitFor(() => expect(listProfiles).toHaveBeenCalledTimes(1));
 
-		listProfiles.mockResolvedValueOnce(pageOf([profile('alpha')], 'cursor-2'));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('alpha')], 'cursor-2'));
 		await userEvent.fill(page.getByRole('searchbox'), 'a');
 		await expect.element(page.getByText('@alpha')).toBeInTheDocument();
 
-		listProfiles.mockResolvedValueOnce(pageOf([profile('anna')]));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('anna')]));
 		await userEvent.fill(page.getByRole('searchbox'), 'ab');
 		await userEvent.click(page.getByRole('button', { name: 'Load more' }));
 
@@ -113,11 +101,11 @@ describe('Discover page', () => {
 	});
 
 	it('re-enables Load more when a new search replaces one that was still loading more', async () => {
-		listProfiles.mockResolvedValue(pageOf([]));
+		listProfiles.mockResolvedValue(profilePage([]));
 		await render(DiscoverPage);
 		await vi.waitFor(() => expect(listProfiles).toHaveBeenCalledTimes(1));
 
-		listProfiles.mockResolvedValueOnce(pageOf([profile('alpha')], 'cursor-2'));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('alpha')], 'cursor-2'));
 		await userEvent.fill(page.getByRole('searchbox'), 'a');
 		await expect.element(page.getByText('@alpha')).toBeInTheDocument();
 
@@ -126,10 +114,10 @@ describe('Discover page', () => {
 		await userEvent.click(page.getByRole('button', { name: 'Load more' }));
 		await expect.element(page.getByRole('button', { name: 'Loading…' })).toBeDisabled();
 
-		listProfiles.mockResolvedValueOnce(pageOf([profile('bravo')], 'cursor-b2'));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('bravo')], 'cursor-b2'));
 		await userEvent.fill(page.getByRole('searchbox'), 'b');
 		await expect.element(page.getByText('@bravo')).toBeInTheDocument();
-		pendingMore.resolve(pageOf([profile('anna')]));
+		pendingMore.resolve(profilePage([profile('anna')]));
 		await pendingMore.promise;
 
 		await expect.element(page.getByRole('button', { name: 'Load more' })).toBeEnabled();
@@ -137,7 +125,7 @@ describe('Discover page', () => {
 	});
 
 	it('keeps the loaded results when loading more fails, and lets the user retry', async () => {
-		listProfiles.mockResolvedValueOnce(pageOf([profile('alpha')], 'cursor-2'));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('alpha')], 'cursor-2'));
 		await render(DiscoverPage);
 		await expect.element(page.getByText('@alpha')).toBeInTheDocument();
 
@@ -149,7 +137,7 @@ describe('Discover page', () => {
 			.toBeInTheDocument();
 		await expect.element(page.getByText('@alpha')).toBeInTheDocument();
 
-		listProfiles.mockResolvedValueOnce(pageOf([profile('anna')]));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('anna')]));
 		await userEvent.click(page.getByRole('button', { name: 'Try again' }));
 
 		await expect.element(page.getByText('@anna')).toBeInTheDocument();
@@ -161,7 +149,7 @@ describe('Discover page', () => {
 	});
 
 	it("doesn't let a slow earlier search overwrite a newer one", async () => {
-		listProfiles.mockResolvedValue(pageOf([]));
+		listProfiles.mockResolvedValue(profilePage([]));
 		await render(DiscoverPage);
 		await vi.waitFor(() => expect(listProfiles).toHaveBeenCalledTimes(1));
 
@@ -170,11 +158,11 @@ describe('Discover page', () => {
 		await userEvent.fill(page.getByRole('searchbox'), 'ol');
 		await vi.waitFor(() => expect(listProfiles).toHaveBeenCalledTimes(2));
 
-		listProfiles.mockResolvedValueOnce(pageOf([profile('newer')]));
+		listProfiles.mockResolvedValueOnce(profilePage([profile('newer')]));
 		await userEvent.fill(page.getByRole('searchbox'), 'new');
 		await expect.element(page.getByText('@newer')).toBeInTheDocument();
 
-		slow.resolve(pageOf([profile('older')]));
+		slow.resolve(profilePage([profile('older')]));
 		await slow.promise;
 
 		await expect.element(page.getByText('@newer')).toBeInTheDocument();
@@ -184,7 +172,7 @@ describe('Discover page', () => {
 
 describe('Discover page title', () => {
 	it('titles the tab', async () => {
-		listProfiles.mockResolvedValue(pageOf([]));
+		listProfiles.mockResolvedValue(profilePage([]));
 
 		await render(DiscoverPage);
 

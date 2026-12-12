@@ -18,38 +18,18 @@ import {
 } from '#lib/api/client.js';
 import { replaceState } from '$app/navigation';
 import { STALE_REFS_MESSAGE } from '#lib/build-refs.js';
-import { deferred, openDialogs, settled } from '#lib/components/test-support/deferred.js';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import { deferred, openDialogs, settled } from '#lib/test-support/deferred.js';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import KeyboardBuildsPage from './+page.svelte';
-import {
-	activePolls,
-	resetPolls,
-	runPollChecks
-} from '#lib/components/test-support/fake-moderation-poll.js';
+import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
+import { PIXEL } from '#lib/test-support/fixtures.js';
 
-vi.mock('#lib/image-resize.js', () => ({
-	prepareImage: async (file: File) =>
-		new File([file], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' })
-}));
+vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
-const location = vi.hoisted(() => ({
-	url: new URL('http://localhost/u/rogue.serenity/builds/kb-1')
-}));
-
-vi.mock('$app/state', () => ({
-	page: {
-		params: { username: 'rogue.serenity', keyboardId: 'kb-1' },
-		get url() {
-			return location.url;
-		},
-		state: {}
-	}
-}));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
-vi.mock(
-	'#lib/moderation-poll.js',
-	() => import('#lib/components/test-support/fake-moderation-poll.js')
-);
+vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
 vi.mock('#lib/api/client.js', () => ({
 	buildsApi: {
 		listBuilds: vi.fn(),
@@ -116,7 +96,7 @@ async function openCurrent() {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1');
+	goTo('/u/rogue.serenity/builds/kb-1', { username: 'rogue.serenity', keyboardId: 'kb-1' });
 	// A card thumbnail that fails to load refetches its build, even after the test that showed it has ended.
 	builds.listBuilds.mockResolvedValue({ items: [older, undated, { ...current, images: [] }] });
 	builds.getBuild.mockResolvedValue(current);
@@ -280,7 +260,10 @@ describe('keyboard builds page', () => {
 		});
 
 		it('opens the linked build and drops the request from the address', async () => {
-			location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1?open=b-new');
+			goTo('/u/rogue.serenity/builds/kb-1?open=b-new', {
+				username: 'rogue.serenity',
+				keyboardId: 'kb-1'
+			});
 			await renderPage(false);
 
 			await expect.element(dialog().getByRole('button', { name: /Ding Ding/ })).toBeInTheDocument();
@@ -290,7 +273,10 @@ describe('keyboard builds page', () => {
 		});
 
 		it('says so when the linked build is not there', async () => {
-			location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1?open=gone');
+			goTo('/u/rogue.serenity/builds/kb-1?open=gone', {
+				username: 'rogue.serenity',
+				keyboardId: 'kb-1'
+			});
 			await renderPage(false);
 
 			await expect
@@ -301,7 +287,10 @@ describe('keyboard builds page', () => {
 		});
 
 		it("doesn't reopen the linked build when the list reloads", async () => {
-			location.url = new URL('http://localhost/u/rogue.serenity/builds/kb-1?open=b-new');
+			goTo('/u/rogue.serenity/builds/kb-1?open=b-new', {
+				username: 'rogue.serenity',
+				keyboardId: 'kb-1'
+			});
 			await renderPage();
 			await expect.element(dialog().getByRole('button', { name: 'Delete' })).toBeInTheDocument();
 
@@ -852,8 +841,7 @@ describe('keyboard builds page', () => {
 
 describe('keyboard builds page image moderation', () => {
 	it("doesn't let a build closed before it loaded change its card", async () => {
-		const photo =
-			'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+		const photo = PIXEL;
 		builds.listBuilds.mockResolvedValue({
 			items: [
 				{ ...current, images: [{ imageId: 'img-a', url: photo, status: ImageStatus.Approved }] }
@@ -877,8 +865,7 @@ describe('keyboard builds page image moderation', () => {
 	});
 
 	it("shows a card's photo once opening the build finds it approved", async () => {
-		const photo =
-			'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
+		const photo = PIXEL;
 		builds.listBuilds.mockResolvedValue({
 			items: [
 				{ ...current, images: [{ imageId: 'img-p', url: photo, status: ImageStatus.Pending }] }
@@ -920,8 +907,6 @@ describe('keyboard builds page image moderation', () => {
 });
 
 describe('keyboard builds page pending photos', () => {
-	const PIXEL =
-		'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 	const withPhoto = (photo: Partial<GalleryImage>): Build => ({
 		...current,
 		images: [{ imageId: 'img-new', ...photo }]

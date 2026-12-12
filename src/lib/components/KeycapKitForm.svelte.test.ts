@@ -12,7 +12,7 @@ import { lookupsApi } from '#lib/api/client.js';
 import { quarterOptions } from '#lib/estimated-delivery.js';
 import { todayDateInput } from '#lib/format.js';
 import KeycapKitForm from './KeycapKitForm.svelte';
-import FormWithDirty from './test-support/FormWithDirty.svelte';
+import FormWithDirty from '#lib/test-support/FormWithDirty.svelte';
 
 vi.mock('#lib/api/client.js', () => ({ lookupsApi: { getLookup: vi.fn() } }));
 

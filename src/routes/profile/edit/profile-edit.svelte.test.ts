@@ -9,6 +9,7 @@ import ProfileEditPage from './+page.svelte';
 import { MAX_IMAGE_BYTES, UnsupportedImageError } from '#lib/image-errors.js';
 import { prepareImage } from '#lib/image-resize.js';
 import { deleteAccount } from '#lib/account/delete-account.js';
+import { problemError } from '#lib/test-support/api-errors.js';
 
 vi.mock('#lib/image-resize.js', async (importOriginal) => ({
 	...(await importOriginal<typeof import('#lib/image-resize.js')>()),
@@ -123,14 +124,7 @@ describe('Profile edit page title', () => {
 const save = vi.mocked(saveProfile);
 const api = vi.mocked(profilesApi);
 
-function conflict(type: string): ResponseError {
-	return new ResponseError(
-		new Response(JSON.stringify({ type, status: 409 }), {
-			status: 409,
-			headers: { 'Content-Type': 'application/problem+json' }
-		})
-	);
-}
+const conflict = (type: string) => problemError(409, { type, status: 409 });
 
 const usernameField = () => page.getByLabelText(/^Username/);
 const saveButton = () => page.getByRole('button', { name: 'Save changes' });
@@ -274,7 +268,7 @@ describe('Profile edit page saving', () => {
 	});
 
 	it('says when the username is taken', async () => {
-		save.mockRejectedValue(conflict('https://kbdb.dev/problems/username-unavailable'));
+		save.mockRejectedValue(conflict('https://mykeebs.info/errors/username-unavailable'));
 		await render(ProfileEditPage);
 
 		await saveButton().click();
@@ -291,7 +285,7 @@ describe('Profile edit page saving', () => {
 	});
 
 	it('says when the profile changed elsewhere', async () => {
-		save.mockRejectedValue(conflict('https://kbdb.dev/problems/version-conflict'));
+		save.mockRejectedValue(conflict('https://mykeebs.info/errors/conflict'));
 		await render(ProfileEditPage);
 
 		await saveButton().click();

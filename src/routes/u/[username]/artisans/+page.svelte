@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { logApiError } from '#lib/api/problem.js';
 	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { Artisan, ArtisanInput } from '@roguekeyboards/mykeebs-api-client';
-	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { artisansApi, buildsApi } from '#lib/api/client.js';
 	import DeleteBlocked from '#lib/components/DeleteBlocked.svelte';
 	import { deleteFailure } from '#lib/delete-blocked.js';
@@ -153,12 +153,7 @@
 				modal = { mode: 'view', artisan };
 			}
 		} catch (err) {
-			if (err instanceof ResponseError) {
-				const body = await err.response.json().catch(() => null);
-				console.error('updateArtisan failed', err.response.status, body);
-			} else {
-				console.error('updateArtisan failed', err);
-			}
+			void logApiError('updateArtisan', err);
 			saveError = 'Could not save your changes.';
 		} finally {
 			saving = false;

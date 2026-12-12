@@ -4,7 +4,7 @@ import { render } from 'vitest-browser-svelte';
 import type { Build, Switch } from '@roguekeyboards/mykeebs-api-client';
 import { lookupsApi } from '#lib/api/client.js';
 import SwitchModsForm from './SwitchModsForm.svelte';
-import FormWithDirty from './test-support/FormWithDirty.svelte';
+import FormWithDirty from '#lib/test-support/FormWithDirty.svelte';
 
 vi.mock('#lib/api/client.js', () => ({ lookupsApi: { getLookup: vi.fn() } }));
 

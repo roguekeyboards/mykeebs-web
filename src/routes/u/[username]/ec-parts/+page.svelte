@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { logApiError } from '#lib/api/problem.js';
 	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { ECPart, ECPartInput } from '@roguekeyboards/mykeebs-api-client';
-	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { ecPartsApi, buildsApi } from '#lib/api/client.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImage } from '#lib/stale-images.js';
 	import { pollPendingImages } from '#lib/pending-images.svelte.js';
@@ -143,12 +143,7 @@
 			await grid?.refresh();
 			if (modal.mode === 'edit' && modal.part.id === ecPartId) modal = { mode: 'view', part };
 		} catch (err) {
-			if (err instanceof ResponseError) {
-				const body = await err.response.json().catch(() => null);
-				console.error('updateECPart failed', err.response.status, body);
-			} else {
-				console.error('updateECPart failed', err);
-			}
+			void logApiError('updateECPart', err);
 			saveError = 'Could not save your changes.';
 		} finally {
 			saving = false;

@@ -1,7 +1,7 @@
 import { cdp, page, userEvent } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import ModalHarness from './test-support/ModalHarness.svelte';
+import ModalHarness from '#lib/test-support/ModalHarness.svelte';
 import '../../routes/layout.css';
 
 async function openModal(props: Record<string, unknown> = {}) {

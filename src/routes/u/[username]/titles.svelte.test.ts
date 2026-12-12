@@ -4,7 +4,8 @@ import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 import { profilesApi } from '#lib/api/client.js';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import UserLayout from './+layout.svelte';
 import OverviewPage from './+page.svelte';
 import KeyboardsPage from './keyboards/+page.svelte';
@@ -17,12 +18,7 @@ import BuildsPage from './builds/+page.svelte';
 import KeyboardBuildsPage from './builds/[keyboardId]/+page.svelte';
 import OrdersPage from './orders/+page.svelte';
 
-vi.mock('$app/state', () => ({
-	page: {
-		params: { username: 'rogue.serenity', keyboardId: 'kb-1' },
-		url: new URL('http://localhost/u/rogue.serenity')
-	}
-}));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('#lib/auth/auth.svelte.js', () => ({
 	auth: { status: 'signed-in', user: { id: 'user-1' } }
 }));
@@ -43,6 +39,8 @@ vi.mock('#lib/api/client.js', () => {
 		lookupsApi: { getLookup: async () => ({ values: [] }) }
 	};
 });
+
+goTo('/u/rogue.serenity', { username: 'rogue.serenity', keyboardId: 'kb-1' });
 
 const title = (expected: string) => vi.waitFor(() => expect(document.title).toBe(expected));
 

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { auth } from '#lib/auth/auth.svelte.js';
-	import PageNotice from './PageNotice.svelte';
+	import PageNotice from '#lib/components/PageNotice.svelte';
 
 	let { noun, onDismiss }: { noun: string; onDismiss: () => void } = $props();
 </script>

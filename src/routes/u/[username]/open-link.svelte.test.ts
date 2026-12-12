@@ -2,7 +2,8 @@ import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { replaceState } from '$app/navigation';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import KeyboardsPage from './keyboards/+page.svelte';
 import SwitchesPage from './switches/+page.svelte';
 import ECPartsPage from './ec-parts/+page.svelte';
@@ -10,16 +11,7 @@ import KeycapSetsPage from './keycap-sets/+page.svelte';
 import ArtisansPage from './artisans/+page.svelte';
 import DeskmatsPage from './deskmats/+page.svelte';
 
-const location = vi.hoisted(() => ({ url: new URL('http://localhost/') }));
-
-vi.mock('$app/state', () => ({
-	page: {
-		get url() {
-			return location.url;
-		},
-		state: {}
-	}
-}));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
 vi.mock('#lib/api/client.js', () => {
 	const two = <T>(make: (id: string, name: string) => T) =>
@@ -79,7 +71,7 @@ describe('a link to one item', () => {
 		['artisans', ArtisansPage],
 		['deskmats', DeskmatsPage]
 	])('opens it on the %s page and drops the request from the address', async (list, component) => {
-		location.url = new URL(`http://localhost/u/rogue.serenity/${list}?open=b`);
+		goTo(`/u/rogue.serenity/${list}?open=b`);
 
 		await render(WithUserContext, { component });
 
@@ -99,7 +91,7 @@ describe('sharing an item', () => {
 		['deskmats', DeskmatsPage]
 	])('copies a link to it from the %s page, keeping the filters', async (list, component) => {
 		const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
-		location.url = new URL(`http://localhost/u/rogue.serenity/${list}?q=bra`);
+		goTo(`/u/rogue.serenity/${list}?q=bra`);
 		await render(WithUserContext, { component });
 
 		await page.getByRole('button', { name: /Bravo/ }).click();
@@ -116,7 +108,7 @@ describe('sharing an item', () => {
 
 describe('a link to an item that is not there', () => {
 	it('says so instead of opening nothing', async () => {
-		location.url = new URL('http://localhost/u/rogue.serenity/switches?open=gone');
+		goTo('/u/rogue.serenity/switches?open=gone');
 
 		await render(WithUserContext, { component: SwitchesPage });
 
