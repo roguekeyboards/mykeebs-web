@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { itemLink, shareLink } from './share';
+import { itemLink, openItemHref, shareLink } from './share';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -81,5 +81,13 @@ describe('shareLink', () => {
 		device({ touch: false }).mockRejectedValue(new Error('denied'));
 
 		expect(await shareLink(link, 'Aperol')).toBe('failed');
+	});
+});
+
+describe('openItemHref', () => {
+	it("links to the item on its owner's collection page", () => {
+		expect(openItemHref('/u/[username]/keycap-sets', 'rogue', 'set 1/2')).toBe(
+			'/u/rogue/keycap-sets?open=set%201%2F2'
+		);
 	});
 });

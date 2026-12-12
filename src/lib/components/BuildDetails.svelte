@@ -3,8 +3,8 @@
 	import type { Build } from '@roguekeyboards/mykeebs-api-client';
 	import { formatDate, formatPrice } from '#lib/format.js';
 	import { pcbLabel, plateLabel } from '#lib/keyboard-parts.js';
-	import { shownUrl, viewableImages } from '#lib/image-moderation.js';
-	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
+	import ImageGallery from '#lib/components/ImageGallery.svelte';
+	import SpecList from '#lib/components/SpecList.svelte';
 
 	let {
 		build,
@@ -14,6 +14,7 @@
 		onKeycapKitClick,
 		onArtisanClick,
 		onImageClick,
+		onImageError,
 		showPrice
 	}: {
 		build: Build;
@@ -23,10 +24,9 @@
 		onKeycapKitClick: (keycapSetId: string, kitId: string) => void;
 		onArtisanClick: (artisanId: string) => void;
 		onImageClick: (index: number) => void;
+		onImageError?: () => void;
 		showPrice: boolean;
 	} = $props();
-
-	const viewable = $derived(viewableImages(build.images));
 
 	const sortedKeycapKits = $derived(
 		[...(build.keycapSets ?? [])]
@@ -73,77 +73,27 @@
 	{/if}
 </div>
 
-{#if build.images && build.images.length > 0}
-	<div class="mt-6">
-		<h3 class="section-label">Images</h3>
-		<div class="flex flex-wrap gap-3">
-			{#each build.images as image (image.imageId)}
-				{@const url = shownUrl(image)}
-				{#if url === undefined}
-					<ImagePlaceholder {image} class="h-20 w-20 shrink-0" />
-				{:else}
-					<button
-						type="button"
-						class="kc-thumb h-20 w-20 shrink-0 overflow-hidden"
-						aria-label="View full size image"
-						onclick={() => onImageClick(viewable.findIndex((v) => v.imageId === image.imageId))}
-					>
-						<img
-							src={url}
-							alt="Build"
-							class="h-full w-full object-contain"
-							loading="lazy"
-							decoding="async"
-						/>
-					</button>
-				{/if}
-			{/each}
-		</div>
-	</div>
-{/if}
+<ImageGallery images={build.images} alt="Build" {onImageClick} {onImageError} />
 
 <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-	<div>
-		<h3 class="section-label">Build details</h3>
-		<dl class="spec-list">
-			<div class="spec-row">
-				<dt>Build type</dt>
-				<dd>{build.buildType}</dd>
-			</div>
-			{#if build.plate}
-				<div class="spec-row">
-					<dt>Plate</dt>
-					<dd>{plateLabel(build.plate)}</dd>
-				</div>
-			{/if}
-			{#if build.pcb}
-				<div class="spec-row">
-					<dt>PCB</dt>
-					<dd>{pcbLabel(build.pcb)}</dd>
-				</div>
-			{/if}
-			{#if build.caseMountType?.type}
-				<div class="spec-row">
-					<dt>Mount type</dt>
-					<dd>
-						{[build.caseMountType.type, build.caseMountType.durometer].filter(Boolean).join(' · ')}
-					</dd>
-				</div>
-			{/if}
-			{#if build.stabs?.name}
-				<div class="spec-row">
-					<dt>Stabs</dt>
-					<dd>{[build.stabs.name, build.stabs.mountType].filter(Boolean).join(' · ')}</dd>
-				</div>
-			{/if}
-			{#if build.foam != null}
-				<div class="spec-row">
-					<dt>Foam</dt>
-					<dd>{build.foam ? 'Yes' : 'No'}</dd>
-				</div>
-			{/if}
-		</dl>
-	</div>
+	<SpecList
+		title="Build details"
+		rows={[
+			['Build type', build.buildType],
+			['Plate', build.plate && plateLabel(build.plate)],
+			['PCB', build.pcb && pcbLabel(build.pcb)],
+			[
+				'Mount type',
+				build.caseMountType?.type &&
+					[build.caseMountType.type, build.caseMountType.durometer].filter(Boolean).join(' · ')
+			],
+			[
+				'Stabs',
+				build.stabs?.name && [build.stabs.name, build.stabs.mountType].filter(Boolean).join(' · ')
+			],
+			['Foam', build.foam == null ? undefined : build.foam ? 'Yes' : 'No']
+		]}
+	/>
 
 	{#if build.switches && build.switches.length > 0}
 		<div>

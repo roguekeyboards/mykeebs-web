@@ -76,8 +76,8 @@ const current = build('b-new', '2026-06-30', {
 	],
 	artisans: [{ id: 'art-1', maker: 'Jelly Key', name: 'Koi', colorway: 'Ocean' }],
 	images: [
-		{ imageId: 'img-1', url: 'https://img.example/1.png' },
-		{ imageId: 'img-2', url: 'https://img.example/2.png' }
+		{ imageId: 'img-1', url: `${PIXEL}#1` },
+		{ imageId: 'img-2', url: `${PIXEL}#2` }
 	]
 });
 const older = build('b-old', '2025-11-02');
@@ -220,6 +220,20 @@ describe('keyboard builds page', () => {
 				.element(page.getByRole('alert').filter({ hasText: 'Could not load this build.' }))
 				.toBeInTheDocument();
 			await expect.element(page.getByRole('dialog', { name: 'Build' })).toBeInTheDocument();
+		});
+
+		it('fetches the build again when one of its photos has expired', async () => {
+			builds.getBuild.mockResolvedValueOnce({
+				...current,
+				images: [{ imageId: 'img-1', url: 'data:image/png;base64,bm90IGFuIGltYWdl' }]
+			});
+			await renderPage();
+			await page.getByRole('button', { name: /Jun 30, 2026/ }).click();
+
+			await vi.waitFor(() => expect(builds.getBuild).toHaveBeenCalledTimes(2));
+			await expect
+				.element(dialog().getByRole('button', { name: 'View full size image' }))
+				.toBeInTheDocument();
 		});
 
 		it('opens a photo full size, showing where it is', async () => {
@@ -818,6 +832,31 @@ describe('keyboard builds page', () => {
 			await expect.element(page.getByRole('dialog', { name: 'Artisan' })).toBeInTheDocument();
 		});
 
+		it("pages through the keyboard's photos full size", async () => {
+			vi.mocked(keyboardsApi.getKeyboard).mockResolvedValue({
+				...neo65,
+				images: [
+					{ imageId: 'k1', url: `${PIXEL}#k1` },
+					{ imageId: 'k2', url: `${PIXEL}#k2` }
+				]
+			});
+			await renderPage();
+			await openCurrent();
+			await dialog()
+				.getByRole('button', { name: /^Neo65 Cu/ })
+				.click();
+
+			await page
+				.getByRole('dialog', { name: 'Neo65 Cu' })
+				.getByRole('button', { name: 'View full size image' })
+				.nth(1)
+				.click();
+			await expect.element(page.getByText('Photo 2 of 2')).toBeInTheDocument();
+			await page.getByRole('button', { name: 'Next photo' }).click();
+
+			await expect.element(page.getByText('Photo 1 of 2')).toBeInTheDocument();
+		});
+
 		it('says so when a kit has since been deleted', async () => {
 			vi.mocked(keycapSetsApi.getKeycapSet).mockResolvedValue({
 				id: 'set-1',
@@ -902,7 +941,7 @@ describe('keyboard builds page image moderation', () => {
 			.getByRole('button', { name: 'View full size image', exact: false })
 			.first()
 			.click();
-		await vi.waitFor(() => expect(shown()).toBe('https://img.example/1.png'));
+		await vi.waitFor(() => expect(shown()).toBe(`${PIXEL}#1`));
 	});
 });
 

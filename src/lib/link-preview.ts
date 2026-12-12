@@ -1,16 +1,16 @@
 import {
-	ImageStatus,
 	type ArtisansApi,
 	type BuildsApi,
 	type DeskmatsApi,
 	type EcPartsApi,
-	type Image,
 	type KeyboardsApi,
 	type KeycapSetsApi,
 	type ProfilesApi,
 	type SwitchesApi
 } from '@roguekeyboards/mykeebs-api-client';
 import { newestFirst } from '#lib/build-groups.js';
+import { primaryImageUrl, shownUrl } from '#lib/image-moderation.js';
+import { primaryKitImageUrl } from '#lib/keycap-set.js';
 import { formatDate } from '#lib/format.js';
 import { pageTitle } from '#lib/page-title.js';
 
@@ -54,7 +54,7 @@ const SECTIONS: Record<string, Section> = {
 			return {
 				title: `${build.keyboard.brand} ${build.keyboard.name} build`,
 				notes: build.notes || parts.join(' · ') || undefined,
-				image: firstShown(build.images)
+				image: primaryImageUrl(build.images)
 			};
 		}
 	},
@@ -63,28 +63,26 @@ const SECTIONS: Record<string, Section> = {
 		kind: 'Keyboard',
 		get: async (apis, userId, keyboardId, init) =>
 			named(await apis.keyboards.getKeyboard({ userId, keyboardId }, init), (k) =>
-				firstShown(k.images)
+				primaryImageUrl(k.images)
 			)
 	},
 	switches: {
 		label: 'Switches',
 		kind: 'Switch',
 		get: async (apis, userId, switchId, init) =>
-			named(await apis.switches.getSwitch({ userId, switchId }, init), (s) => shown(s.image))
+			named(await apis.switches.getSwitch({ userId, switchId }, init), (s) => shownUrl(s.image))
 	},
 	'ec-parts': {
 		label: 'EC parts',
 		kind: 'EC part',
 		get: async (apis, userId, ecPartId, init) =>
-			named(await apis.ecParts.getECPart({ userId, ecPartId }, init), (p) => shown(p.image))
+			named(await apis.ecParts.getECPart({ userId, ecPartId }, init), (p) => shownUrl(p.image))
 	},
 	'keycap-sets': {
 		label: 'Keycap sets',
 		kind: 'Keycap set',
 		get: async (apis, userId, keycapSetId, init) =>
-			named(await apis.keycapSets.getKeycapSet({ userId, keycapSetId }, init), (set) =>
-				shown(set.kits?.find((kit) => kit.kitId === set.primaryKitId)?.image)
-			)
+			named(await apis.keycapSets.getKeycapSet({ userId, keycapSetId }, init), primaryKitImageUrl)
 	},
 	artisans: {
 		label: 'Artisans',
@@ -94,7 +92,7 @@ const SECTIONS: Record<string, Section> = {
 			return {
 				title: `${artisan.maker} ${artisan.name}`,
 				notes: artisan.notes,
-				image: shown(artisan.image)
+				image: shownUrl(artisan.image)
 			};
 		}
 	},
@@ -103,7 +101,7 @@ const SECTIONS: Record<string, Section> = {
 		kind: 'Deskmat',
 		get: async (apis, userId, deskmatId, init) =>
 			named(await apis.deskmats.getDeskmat({ userId, deskmatId }, init), (d) =>
-				firstShown(d.images)
+				primaryImageUrl(d.images)
 			)
 	}
 };
@@ -113,17 +111,6 @@ function named<T extends { brand: string; name: string; notes?: string }>(
 	image: (item: T) => string | undefined
 ): Item {
 	return { title: `${item.brand} ${item.name}`, notes: item.notes, image: image(item) };
-}
-
-function shown(image: Image | undefined): string | undefined {
-	if (!image?.url) return undefined;
-	return image.status === undefined || image.status === ImageStatus.Approved
-		? image.url
-		: undefined;
-}
-
-function firstShown(images: Image[] | undefined): string | undefined {
-	return images?.map(shown).find((url) => url !== undefined);
 }
 
 function summary(text: string): string {
@@ -156,7 +143,7 @@ export async function linkPreview(
 	const profileCard: LinkPreview = {
 		title: section ? `${section.label} · ${owner.handle}` : owner.handle,
 		description: summary(profile.bio || 'Keyboard collection on mykeebs'),
-		image: shown(profile.avatar)
+		image: shownUrl(profile.avatar)
 	};
 	if (!section) return profileCard;
 
@@ -195,8 +182,8 @@ async function keyboardBuildsCard(
 		title: `${shownKeyboard.brand} ${shownKeyboard.name} builds`,
 		description: `${count} by ${owner.handle}`,
 		image:
-			builds.map((build) => firstShown(build.images)).find((url) => url !== undefined) ??
-			firstShown(keyboard?.images)
+			builds.map((build) => primaryImageUrl(build.images)).find((url) => url !== undefined) ??
+			primaryImageUrl(keyboard?.images)
 	};
 }
 

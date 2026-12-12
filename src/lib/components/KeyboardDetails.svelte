@@ -1,11 +1,10 @@
 <script lang="ts">
-	import { SvelteSet } from 'svelte/reactivity';
 	import type { Keyboard } from '@roguekeyboards/mykeebs-api-client';
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
 	import { formatPrice } from '#lib/format.js';
 	import { pcbLabel, plateLabel } from '#lib/keyboard-parts.js';
-	import { shownUrl, viewableImages } from '#lib/image-moderation.js';
-	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
+	import ImageGallery from '#lib/components/ImageGallery.svelte';
+	import SpecList from '#lib/components/SpecList.svelte';
 
 	let {
 		keyboard,
@@ -19,8 +18,6 @@
 		showPrice: boolean;
 	} = $props();
 
-	const failedUrls = new SvelteSet<string>();
-	const viewable = $derived(viewableImages(keyboard.images));
 	const totalCost = $derived(
 		showPrice ? formatPrice(keyboard.totalCost, keyboard.currency) : undefined
 	);
@@ -44,74 +41,19 @@
 	{/if}
 </div>
 
-{#if totalCost}
-	<dl class="spec-list mt-6 sm:w-1/2">
-		<div class="spec-row">
-			<dt>Total cost</dt>
-			<dd>{totalCost}</dd>
-		</div>
-	</dl>
-{/if}
+<SpecList rows={[['Total cost', totalCost]]} class="mt-6 sm:w-1/2" />
 
-{#if keyboard.images && keyboard.images.length > 0}
-	<div class="mt-6">
-		<h3 class="section-label">Images</h3>
-		<div class="flex flex-wrap gap-3">
-			{#each keyboard.images as image (image.imageId)}
-				{@const url = shownUrl(image)}
-				{#if url === undefined}
-					<ImagePlaceholder {image} class="h-20 w-20 shrink-0" />
-				{:else if !failedUrls.has(url)}
-					<button
-						type="button"
-						class="kc-thumb h-20 w-20 shrink-0 overflow-hidden"
-						aria-label="View full size image"
-						onclick={() => onImageClick(viewable.findIndex((v) => v.imageId === image.imageId))}
-					>
-						<img
-							src={url}
-							alt={keyboard.name}
-							class="h-full w-full object-contain"
-							loading="lazy"
-							decoding="async"
-							onerror={() => {
-								failedUrls.add(url);
-								onImageError?.();
-							}}
-						/>
-					</button>
-				{/if}
-			{/each}
-		</div>
-	</div>
-{/if}
+<ImageGallery images={keyboard.images} alt={keyboard.name} {onImageClick} {onImageError} />
 
 <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-	{#if keyboard.design}
-		<div>
-			<h3 class="section-label">Design</h3>
-			<dl class="spec-list">
-				{#if materialColorText(keyboard.design.topCase)}
-					<div class="spec-row">
-						<dt>Top case</dt>
-						<dd>{materialColorText(keyboard.design.topCase)}</dd>
-					</div>
-				{/if}
-				{#if materialColorText(keyboard.design.bottomCase)}
-					<div class="spec-row">
-						<dt>Bottom case</dt>
-						<dd>{materialColorText(keyboard.design.bottomCase)}</dd>
-					</div>
-				{/if}
-				{#if materialColorText(keyboard.design.weight)}
-					<div class="spec-row">
-						<dt>Weight</dt>
-						<dd>{materialColorText(keyboard.design.weight)}</dd>
-					</div>
-				{/if}
-			</dl>
-		</div>
-	{/if}
+	<SpecList
+		title="Design"
+		rows={[
+			['Top case', materialColorText(keyboard.design?.topCase)],
+			['Bottom case', materialColorText(keyboard.design?.bottomCase)],
+			['Weight', materialColorText(keyboard.design?.weight)]
+		]}
+	/>
 
 	{#if keyboard.plates && keyboard.plates.length > 0}
 		<div>

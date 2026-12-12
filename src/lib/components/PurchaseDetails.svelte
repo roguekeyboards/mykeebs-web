@@ -3,6 +3,7 @@
 	import type { BulkPurchase, Purchase } from '@roguekeyboards/mykeebs-api-client';
 	import { awaitingDelivery, formatEstimate } from '#lib/estimated-delivery.js';
 	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
+	import SpecList from '#lib/components/SpecList.svelte';
 
 	let {
 		purchase,
@@ -21,42 +22,20 @@
 			<OrderStatusBadge status={purchase.orderStatus} showLabel />
 		</span>
 	{/if}
-	<dl class="spec-list mt-4">
-		{#if purchase.vendor}
-			<div class="spec-row">
-				<dt>Vendor</dt>
-				<dd>{purchase.vendor}</dd>
-			</div>
-		{/if}
-		{#if 'quantity' in purchase}
-			<div class="spec-row">
-				<dt>Quantity</dt>
-				<dd>{purchase.quantity}</dd>
-			</div>
-		{/if}
-		{#if showPrice && formatPrice(purchase.price, purchase.currency)}
-			<div class="spec-row">
-				<dt>{priceLabel}</dt>
-				<dd>{formatPrice(purchase.price, purchase.currency)}</dd>
-			</div>
-		{/if}
-		{#if formatDate(purchase.orderDate)}
-			<div class="spec-row">
-				<dt>Ordered</dt>
-				<dd>{formatDate(purchase.orderDate)}</dd>
-			</div>
-		{/if}
-		{#if awaitingDelivery(purchase.orderStatus) && formatEstimate(purchase.estimatedDeliveryDate)}
-			<div class="spec-row">
-				<dt>Estimated delivery</dt>
-				<dd>{formatEstimate(purchase.estimatedDeliveryDate)}</dd>
-			</div>
-		{/if}
-		{#if formatDate(purchase.deliveryDate)}
-			<div class="spec-row">
-				<dt>Delivered</dt>
-				<dd>{formatDate(purchase.deliveryDate)}</dd>
-			</div>
-		{/if}
-	</dl>
+	<SpecList
+		class="mt-4"
+		rows={[
+			['Vendor', purchase.vendor],
+			['Quantity', 'quantity' in purchase ? purchase.quantity : undefined],
+			[priceLabel, showPrice ? formatPrice(purchase.price, purchase.currency) : undefined],
+			['Ordered', formatDate(purchase.orderDate)],
+			[
+				'Estimated delivery',
+				awaitingDelivery(purchase.orderStatus)
+					? formatEstimate(purchase.estimatedDeliveryDate)
+					: undefined
+			],
+			['Delivered', formatDate(purchase.deliveryDate)]
+		]}
+	/>
 {/if}

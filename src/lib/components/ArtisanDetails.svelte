@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { Artisan } from '@roguekeyboards/mykeebs-api-client';
-	import { resolve } from '$app/paths';
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
 	import { keycapSetLabel } from '#lib/keycap-set.js';
-	import { shownUrl } from '#lib/image-moderation.js';
-	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
+	import DetailImage from '#lib/components/DetailImage.svelte';
+	import OpenItemLink from '#lib/components/OpenItemLink.svelte';
+	import SpecList from '#lib/components/SpecList.svelte';
 
 	let {
 		artisan,
@@ -20,44 +20,17 @@
 		showPrice: boolean;
 	} = $props();
 
-	let failedUrl = $state<string | null>(null);
-	const imageUrl = $derived(shownUrl(artisan.image));
-
-	const specs = $derived(
-		(
-			[
-				['Colorway', artisan.colorway],
-				['Size', artisan.size],
-				['Profile', artisan.profile],
-				['Row', artisan.row],
-				['Material', artisan.material]
-			] as [string, string | undefined][]
-		).filter((row): row is [string, string] => Boolean(row[1]))
-	);
+	const specs = $derived<[string, string | undefined][]>([
+		['Colorway', artisan.colorway],
+		['Size', artisan.size],
+		['Profile', artisan.profile],
+		['Row', artisan.row],
+		['Material', artisan.material]
+	]);
 </script>
 
 <div class="flex flex-col items-start gap-4 sm:flex-row">
-	{#if imageUrl && imageUrl !== failedUrl}
-		<button
-			type="button"
-			class="shrink-0 cursor-zoom-in"
-			aria-label="View full size image"
-			onclick={onImageClick}
-		>
-			<img
-				src={imageUrl}
-				alt={artisan.name}
-				class="kc-thumb h-24 w-24 object-contain"
-				decoding="async"
-				onerror={() => {
-					failedUrl = imageUrl ?? null;
-					onImageError?.();
-				}}
-			/>
-		</button>
-	{:else if artisan.image && !imageUrl}
-		<ImagePlaceholder image={artisan.image} class="h-24 w-24 shrink-0" />
-	{/if}
+	<DetailImage image={artisan.image} alt={artisan.name} {onImageClick} {onImageError} />
 	<div class="w-full min-w-0">
 		<span class="header-controls-room" aria-hidden="true"></span>
 		<h2 class="heading-lg text-2xl break-words">{artisan.name}</h2>
@@ -65,17 +38,15 @@
 		{#if artisan.keycapSet}
 			<p class="mt-1 text-sm">
 				Goes with
-				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
-				<a
-					href="{resolve('/u/[username]/keycap-sets', { username })}?open={encodeURIComponent(
-						artisan.keycapSet.id
-					)}"
+				<OpenItemLink
+					route="/u/[username]/keycap-sets"
+					{username}
+					id={artisan.keycapSet.id}
 					class="hover:underline"
 					style="color: var(--accent-strong)"
 				>
 					{keycapSetLabel(artisan.keycapSet)}
-				</a>
-				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+				</OpenItemLink>
 			</p>
 		{/if}
 		{#if artisan.notes}
@@ -85,19 +56,7 @@
 </div>
 
 <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-	{#if specs.length > 0}
-		<div>
-			<h3 class="section-label">Specs</h3>
-			<dl class="spec-list">
-				{#each specs as [label, value] (label)}
-					<div class="spec-row">
-						<dt>{label}</dt>
-						<dd>{value}</dd>
-					</div>
-				{/each}
-			</dl>
-		</div>
-	{/if}
+	<SpecList title="Specs" rows={specs} />
 
 	{#if artisan.purchase}
 		<div>
