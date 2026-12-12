@@ -1,32 +1,23 @@
 <script lang="ts">
-	import { logApiError } from '#lib/api/problem.js';
 	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
-	import { SvelteSet } from 'svelte/reactivity';
 	import type { Keyboard, KeyboardInput } from '@roguekeyboards/mykeebs-api-client';
 	import { keyboardsApi, buildsApi } from '#lib/api/client.js';
-	import { anyImageFailed, staleImageRefetcher, withFreshImages } from '#lib/stale-images.js';
-	import { pollPendingImages } from '#lib/pending-images.svelte.js';
+	import { CollectionPage, galleryImages } from '#lib/collection-page.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
 	import { keyboardFields } from '#lib/collection-fields.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
-	import DeleteBlocked from '#lib/components/DeleteBlocked.svelte';
-	import { deleteFailure } from '#lib/delete-blocked.js';
+	import DeleteControls from '#lib/components/DeleteControls.svelte';
 	import type { KeyboardParts } from '#lib/keyboard-parts.js';
 	import { blockedRemovalMessage, removeParts, saveParts } from '#lib/keyboard-parts-save.js';
 	import { stepIndex } from '#lib/step-index.js';
-	import {
-		stagedUploadFollowUp,
-		stagedUploadOutcome,
-		uploadImage,
-		uploadEach
-	} from '#lib/upload.js';
+	import { uploadImage } from '#lib/upload.js';
 	import PageNotice from '#lib/components/PageNotice.svelte';
-	import { anyPending, primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
+	import { primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import KeyboardDetails from '#lib/components/KeyboardDetails.svelte';
 	import KeyboardForm from '#lib/components/KeyboardForm.svelte';
@@ -35,242 +26,64 @@
 
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
+	const userId = userContext.userId;
+	const getBuild = (buildId: string) => buildsApi.getBuild({ userId, buildId });
 
-	type ModalState =
-		| { mode: 'view'; keyboard: Keyboard }
-		| { mode: 'create' }
-		| { mode: 'edit'; keyboard: Keyboard }
-		| { mode: 'closed' };
-
-	let modal = $state<ModalState>({ mode: 'closed' });
-	// Keyed by URL, not item id: the API hands back a freshly signed URL when
-	// the old one expires, so a new key retries instead of staying hidden.
-	let failedImages = new SvelteSet<string>();
-	let galleryViewerOpen = $state(false);
-	let galleryIndex = $state(0);
-	const galleryImages = $derived(
-		modal.mode === 'view' ? viewableImages(modal.keyboard.images) : []
-	);
 	let grid = $state<ReturnType<typeof CollectionGrid<Keyboard>> | null>(null);
-	let saving = $state(false);
-	let saveError = $state<string | null>(null);
-	let photoNotice = $state<string | null>(null);
-	let notice = $state<string | null>(null);
-	let deleting = $state(false);
-	let deleteError = $state<string | null>(null);
-	let blockingBuilds = $state<string[] | null>(null);
-	let confirmingDelete = $state(false);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
-	const fetchKeyboard = (keyboardId: string) =>
-		keyboardsApi.getKeyboard({ userId: userContext.userId, keyboardId });
-
-	function mergeFreshImages(fresh: Keyboard, id: string) {
-		grid?.updateItem(id, (row) => withFreshImages(row, fresh));
-		if ((modal.mode === 'view' || modal.mode === 'edit') && modal.keyboard.id === id)
-			modal = { mode: modal.mode, keyboard: withFreshImages(modal.keyboard, fresh) };
-	}
-
-	const staleImages = staleImageRefetcher(fetchKeyboard, mergeFreshImages);
-	const pendingImages = pollPendingImages(
-		{
-			key: (keyboard) => keyboard.id,
-			hasPending: (keyboard) => anyPending(keyboard.images),
-			fetchItem: fetchKeyboard,
-			onFresh: mergeFreshImages
-		},
-		() => grid?.getItems()
+	const collection = new CollectionPage<Keyboard, KeyboardInput>({
+		noun: 'keyboard',
+		key: (keyboard) => keyboard.id,
+		get: (keyboardId) => keyboardsApi.getKeyboard({ userId, keyboardId }),
+		create: (keyboardInput) => keyboardsApi.createKeyboard({ userId, keyboardInput }),
+		update: (keyboardId, keyboardInput) =>
+			keyboardsApi.updateKeyboard({ userId, keyboardId, keyboardInput }),
+		delete: (keyboardId) => keyboardsApi.deleteKeyboard({ userId, keyboardId }),
+		uploadImage: (keyboardId, file) =>
+			uploadImage(file, (imageUploadRequest) =>
+				keyboardsApi.createKeyboardImage({ userId, keyboardId, imageUploadRequest })
+			),
+		deleteImage: (keyboardId, imageId) =>
+			keyboardsApi.deleteKeyboardImage({ userId, keyboardId, imageId }),
+		list: () => grid,
+		images: galleryImages(),
+		getBuild
+	});
+	const failedImages = collection.failedImages;
+	const shownImages = $derived(
+		collection.modal.mode === 'view' ? viewableImages(collection.modal.item.images) : []
 	);
 
-	function openKeyboard(keyboard: Keyboard) {
-		staleImages.reset();
-		modal = { mode: 'view', keyboard };
-		if (
-			anyPending(keyboard.images) ||
-			anyImageFailed(
-				keyboard.images?.map((image) => image.url),
-				failedImages
-			)
-		)
-			staleImages.refetch(keyboard.id);
-	}
-
-	function openCreate() {
-		notice = null;
-		saveError = null;
-		photoNotice = null;
-		modal = { mode: 'create' };
-	}
-
-	function openEdit(keyboard: Keyboard) {
-		saveError = null;
-		photoNotice = null;
-		modal = { mode: 'edit', keyboard };
-	}
-
-	function closeModal() {
-		modal = { mode: 'closed' };
-		galleryViewerOpen = false;
-		galleryIndex = 0;
-		saveError = null;
-		photoNotice = null;
-		deleteError = null;
-		blockingBuilds = null;
-		confirmingDelete = false;
-	}
-
-	async function handleCreate(
+	function handleCreate(
 		input: KeyboardInput,
 		stagedImages: File[] | undefined,
 		parts: KeyboardParts
 	) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		saving = true;
-		saveError = null;
-		photoNotice = null;
-		let keyboard: Keyboard;
-		try {
-			keyboard = await keyboardsApi.createKeyboard({ userId, keyboardInput: input });
-		} catch {
-			saveError = 'Could not create this keyboard.';
-			saving = false;
-			return;
-		}
-		try {
-			const partsSaved = await saveParts(keyboardsApi, userId, keyboard, parts).then(
-				() => true,
-				() => false
-			);
-			const photoFailure = await uploadEach(stagedImages ?? [], (file) =>
-				uploadKeyboardImage(keyboard.id, file)
-			);
-			await grid?.refresh().catch(() => {});
-			const photos = stagedUploadOutcome('keyboard', photoFailure, true);
-			const stillOpen = modal.mode === 'create';
-			if (!stillOpen || (partsSaved && !photos.reopen)) {
-				if (stillOpen) closeModal();
-				notice = photos.message;
-			} else {
-				const fresh = await keyboardsApi
-					.getKeyboard({ userId, keyboardId: keyboard.id })
-					.catch(() => keyboard);
-				if (modal.mode === 'create') modal = { mode: 'edit', keyboard: fresh };
-				if (partsSaved) {
-					photoNotice = photos.message;
-				} else {
-					saveError =
-						"The keyboard was added, but some of its plates or PCBs weren't. Add them again and save.";
-					photoNotice = photoFailure && stagedUploadFollowUp(photoFailure);
-				}
-			}
-		} finally {
-			saving = false;
-		}
-	}
-
-	async function handleUpdate(saved: Keyboard, input: KeyboardInput, parts: KeyboardParts) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		saving = true;
-		saveError = null;
-		photoNotice = null;
-		try {
-			const blocked = await removeParts(keyboardsApi, userId, saved, parts);
-			if (blocked.length > 0) {
-				saveError = await blockedRemovalMessage(blocked, (buildId) =>
-					buildsApi.getBuild({ userId, buildId })
-				);
-				await refreshEditingKeyboard(saved.id).catch(() => {});
-				return;
-			}
-			await keyboardsApi.updateKeyboard({ userId, keyboardId: saved.id, keyboardInput: input });
-			await saveParts(keyboardsApi, userId, saved, parts);
-			const keyboard = await keyboardsApi.getKeyboard({ userId, keyboardId: saved.id });
-			await grid?.refresh();
-			if (modal.mode === 'edit' && modal.keyboard.id === saved.id) {
-				modal = { mode: 'view', keyboard };
-			}
-		} catch (err) {
-			void logApiError('updateKeyboard', err);
-			saveError = 'Could not save your changes.';
-			await refreshEditingKeyboard(saved.id).catch(() => {});
-		} finally {
-			saving = false;
-		}
-	}
-
-	async function refreshEditingKeyboard(keyboardId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-		const keyboard = await keyboardsApi.getKeyboard({ userId, keyboardId });
-		await grid?.refresh();
-		if (modal.mode === 'edit' && modal.keyboard.id === keyboardId) {
-			modal = { mode: 'edit', keyboard };
-		}
-	}
-
-	async function uploadKeyboardImage(keyboardId: string, file: File) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		await uploadImage(file, (imageUploadRequest) =>
-			keyboardsApi.createKeyboardImage({ userId, keyboardId, imageUploadRequest })
+		return collection.create(input, stagedImages, (keyboard) =>
+			saveParts(keyboardsApi, userId, keyboard, parts).then(
+				() => null,
+				() =>
+					"The keyboard was added, but some of its plates or PCBs weren't. Add them again and save."
+			)
 		);
 	}
 
-	async function handleImageUpload(keyboardId: string, file: File) {
-		photoNotice = null;
-		await pendingImages.pause(keyboardId, async () => {
-			await uploadKeyboardImage(keyboardId, file);
-			await refreshEditingKeyboard(keyboardId).catch(() => {});
+	function handleUpdate(saved: Keyboard, input: KeyboardInput, parts: KeyboardParts) {
+		return collection.update(saved.id, input, {
+			before: async () => {
+				const blocked = await removeParts(keyboardsApi, userId, saved, parts);
+				return blocked.length > 0 ? blockedRemovalMessage(blocked, getBuild) : null;
+			},
+			after: () => saveParts(keyboardsApi, userId, saved, parts)
 		});
-	}
-
-	async function handleImageRemove(keyboardId: string, imageId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-		photoNotice = null;
-		await pendingImages.pause(keyboardId, async () => {
-			await keyboardsApi.deleteKeyboardImage({ userId, keyboardId, imageId });
-			galleryIndex = 0;
-			await refreshEditingKeyboard(keyboardId);
-		});
-	}
-
-	async function deleteKeyboard(keyboardId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		deleting = true;
-		deleteError = null;
-		try {
-			await keyboardsApi.deleteKeyboard({ userId, keyboardId });
-			await grid?.refresh();
-			closeModal();
-		} catch (err) {
-			const failure = await deleteFailure(
-				err,
-				(buildId) => buildsApi.getBuild({ userId, buildId }),
-				{
-					stillUsed: 'This keyboard is still used by one or more builds.',
-					failed: 'Could not delete this keyboard.'
-				}
-			);
-			if ('blockingBuilds' in failure) blockingBuilds = failure.blockingBuilds;
-			else deleteError = failure.error;
-		} finally {
-			deleting = false;
-		}
 	}
 </script>
 
 <svelte:head><title>{pageTitle('Keyboards', `@${userContext.username}`)}</title></svelte:head>
 
-{#if notice}
-	<PageNotice onDismiss={() => (notice = null)}>{notice}</PageNotice>
+{#if collection.notice}
+	<PageNotice onDismiss={() => (collection.notice = null)}>{collection.notice}</PageNotice>
 {/if}
 
 <CollectionGrid
@@ -278,14 +91,14 @@
 	userId={userContext.userId}
 	fetchPage={(userId: string, request: PageRequest) =>
 		keyboardsApi.listKeyboards({ userId, ...request })}
-	itemKey={(keyboard) => keyboard.id ?? ''}
+	itemKey={(keyboard) => keyboard.id}
 	emptyMessage="No keyboards yet."
 	getName={(keyboard) => keyboard.name}
 	searchFields={keyboardFields}
 	getOrderStatus={(keyboard) => keyboard.purchase?.orderStatus}
-	onAdd={userContext.isOwnProfile ? openCreate : undefined}
+	onAdd={userContext.isOwnProfile ? () => collection.openCreate() : undefined}
 	addLabel="Add keyboard"
-	onOpen={openKeyboard}
+	onOpen={(keyboard) => collection.open(keyboard)}
 	sortOptions={userContext.isOwnProfile
 		? [
 				{ label: 'Name', getValue: (keyboard) => keyboard.name },
@@ -326,7 +139,7 @@
 		<button
 			type="button"
 			class="kc-card flex w-full items-start gap-3 p-4 text-left"
-			onclick={() => openKeyboard(keyboard)}
+			onclick={() => collection.open(keyboard)}
 		>
 			{#if imageUrl && !imageFailed}
 				<img
@@ -365,115 +178,78 @@
 </CollectionGrid>
 
 <Modal
-	open={modal.mode !== 'closed'}
-	onClose={closeModal}
-	obscured={galleryViewerOpen}
+	open={collection.modal.mode !== 'closed'}
+	onClose={() => collection.close()}
+	obscured={collection.viewerOpen}
 	isDirty={() => form?.isDirty() ?? false}
 >
 	{#snippet headerExtra()}
-		{#if modal.mode === 'view'}
-			<VisibilityBadge visibility={modal.keyboard.visibility} />
+		{#if collection.modal.mode === 'view'}
+			<VisibilityBadge visibility={collection.modal.item.visibility} />
 			<ShareButton
-				id={modal.keyboard.id ?? ''}
-				title={modal.keyboard.name}
-				visibility={modal.keyboard.visibility}
+				id={collection.modal.item.id}
+				title={collection.modal.item.name}
+				visibility={collection.modal.item.visibility}
 			/>
 		{/if}
 	{/snippet}
-	{#if modal.mode === 'view'}
-		{@const viewedId = modal.keyboard.id}
+	{#if collection.modal.mode === 'view'}
+		{@const keyboard = collection.modal.item}
 		<KeyboardDetails
-			keyboard={modal.keyboard}
-			onImageError={() => staleImages.refetch(viewedId)}
+			{keyboard}
+			onImageError={() => collection.refetchImages(keyboard.id)}
 			onImageClick={(index) => {
-				galleryIndex = index;
-				galleryViewerOpen = true;
+				collection.galleryIndex = index;
+				collection.viewerOpen = true;
 			}}
 			{showPrice}
 		/>
 
 		{#if userContext.isOwnProfile}
-			{@const keyboard = modal.keyboard}
-			<div
-				class="mt-6 flex flex-wrap items-center gap-2 border-t pt-4"
-				style="border-color: var(--border)"
-			>
-				<button type="button" class="btn" onclick={() => openEdit(keyboard)}>Edit</button>
-				{#if blockingBuilds}
-					<DeleteBlocked builds={blockingBuilds} onCancel={() => (blockingBuilds = null)} />
-				{:else if confirmingDelete}
-					<span class="text-sm">Delete "{keyboard.name}"?</span>
-					<button
-						type="button"
-						class="btn"
-						style="color: var(--danger)"
-						disabled={deleting}
-						onclick={() => deleteKeyboard(keyboard.id ?? '')}
-					>
-						{deleting ? 'Deleting…' : 'Confirm delete'}
-					</button>
-					<button
-						type="button"
-						class="btn"
-						disabled={deleting}
-						onclick={() => (confirmingDelete = false)}
-					>
-						Cancel
-					</button>
-				{:else}
-					<button
-						type="button"
-						class="btn"
-						style="color: var(--danger)"
-						onclick={() => (confirmingDelete = true)}
-					>
-						Delete
-					</button>
-				{/if}
-			</div>
-			{#if deleteError}
-				<p class="mt-2 text-sm" role="alert" style="color: var(--danger)">{deleteError}</p>
-			{/if}
+			<DeleteControls
+				question={`Delete "${keyboard.name}"?`}
+				onEdit={() => collection.openEdit(keyboard)}
+				onDelete={() => collection.delete(keyboard.id)}
+			/>
 		{/if}
-	{:else if modal.mode === 'create'}
+	{:else if collection.modal.mode === 'create'}
 		<KeyboardForm
-			{saving}
-			error={saveError}
+			saving={collection.saving}
+			error={collection.saveError}
 			onSubmit={handleCreate}
-			onCancel={closeModal}
+			onCancel={() => collection.close()}
 			bind:this={form}
 		/>
-	{:else if modal.mode === 'edit'}
-		{@const keyboard = modal.keyboard}
+	{:else if collection.modal.mode === 'edit'}
+		{@const keyboard = collection.modal.item}
 		<KeyboardForm
 			initial={keyboard}
-			{saving}
-			error={[saveError, photoNotice].filter(Boolean).join(' ') || null}
+			saving={collection.saving}
+			error={collection.formError}
 			onSubmit={(input, _images, parts) => handleUpdate(keyboard, input, parts)}
-			onCancel={() => {
-				modal = { mode: 'view', keyboard };
-			}}
-			onImageUpload={(file) => handleImageUpload(keyboard.id ?? '', file)}
-			onImageRemove={(imageId) => handleImageRemove(keyboard.id ?? '', imageId)}
+			onCancel={() => (collection.modal = { mode: 'view', item: keyboard })}
+			onImageUpload={(file) => collection.addPhoto(keyboard.id, file)}
+			onImageRemove={(imageId) => collection.removePhoto(keyboard.id, imageId)}
 			bind:this={form}
 		/>
 	{/if}
 </Modal>
 
-{#if modal.mode === 'view' && galleryImages.length > 0}
-	{@const images = galleryImages}
+{#if collection.modal.mode === 'view' && shownImages.length > 0}
+	{@const images = shownImages}
+	{@const index = Math.min(collection.galleryIndex, images.length - 1)}
 	<ImageViewer
-		open={galleryViewerOpen}
-		src={images[Math.min(galleryIndex, images.length - 1)].url}
-		alt={modal.keyboard.name}
-		index={Math.min(galleryIndex, images.length - 1)}
+		open={collection.viewerOpen}
+		src={images[index].url}
+		alt={collection.modal.item.name}
+		{index}
 		count={images.length}
-		onClose={() => (galleryViewerOpen = false)}
+		onClose={() => (collection.viewerOpen = false)}
 		onPrev={images.length > 1
-			? () => (galleryIndex = stepIndex(galleryIndex, -1, images.length))
+			? () => (collection.galleryIndex = stepIndex(collection.galleryIndex, -1, images.length))
 			: undefined}
 		onNext={images.length > 1
-			? () => (galleryIndex = stepIndex(galleryIndex, 1, images.length))
+			? () => (collection.galleryIndex = stepIndex(collection.galleryIndex, 1, images.length))
 			: undefined}
 	/>
 {/if}

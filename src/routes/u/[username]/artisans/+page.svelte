@@ -1,15 +1,11 @@
 <script lang="ts">
-	import { logApiError } from '#lib/api/problem.js';
 	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
-	import { SvelteSet } from 'svelte/reactivity';
 	import type { Artisan, ArtisanInput } from '@roguekeyboards/mykeebs-api-client';
 	import { artisansApi, buildsApi } from '#lib/api/client.js';
-	import DeleteBlocked from '#lib/components/DeleteBlocked.svelte';
-	import { deleteFailure } from '#lib/delete-blocked.js';
-	import { anyImageFailed, staleImageRefetcher, withFreshImage } from '#lib/stale-images.js';
-	import { pollPendingImages } from '#lib/pending-images.svelte.js';
+	import { artisanCalls } from '#lib/artisan-calls.js';
+	import { CollectionPage, singleImage } from '#lib/collection-page.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
@@ -17,9 +13,9 @@
 	import { artisanSpecs } from '#lib/artisans.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
-	import { stagedUploadOutcome, uploadImage, uploadEach } from '#lib/upload.js';
+	import DeleteControls from '#lib/components/DeleteControls.svelte';
 	import PageNotice from '#lib/components/PageNotice.svelte';
-	import { isPending, shownUrl } from '#lib/image-moderation.js';
+	import { shownUrl } from '#lib/image-moderation.js';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import ArtisanDetails from '#lib/components/ArtisanDetails.svelte';
 	import ArtisanForm from '#lib/components/ArtisanForm.svelte';
@@ -29,206 +25,27 @@
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
 
-	type ModalState =
-		| { mode: 'view'; artisan: Artisan }
-		| { mode: 'create' }
-		| { mode: 'edit'; artisan: Artisan }
-		| { mode: 'closed' };
-
-	let modal = $state<ModalState>({ mode: 'closed' });
-	// Keyed by URL, not item id: the API hands back a freshly signed URL when
-	// the old one expires, so a new key retries instead of staying hidden.
-	let failedImages = new SvelteSet<string>();
-	let viewerOpen = $state(false);
-	const viewerUrl = $derived(modal.mode === 'view' ? shownUrl(modal.artisan.image) : undefined);
 	let grid = $state<ReturnType<typeof CollectionGrid<Artisan>> | null>(null);
-	let saving = $state(false);
-	let saveError = $state<string | null>(null);
-	let photoNotice = $state<string | null>(null);
-	let notice = $state<string | null>(null);
-	let deleting = $state(false);
-	let deleteError = $state<string | null>(null);
-	let confirmingDelete = $state(false);
-	let blockingBuilds = $state<string[] | null>(null);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
-	const fetchArtisan = (artisanId: string) =>
-		artisansApi.getArtisan({ userId: userContext.userId, artisanId });
-
-	function mergeFreshImages(fresh: Artisan, id: string) {
-		grid?.updateItem(id, (row) => withFreshImage(row, fresh));
-		if ((modal.mode === 'view' || modal.mode === 'edit') && modal.artisan.id === id)
-			modal = { mode: modal.mode, artisan: withFreshImage(modal.artisan, fresh) };
-	}
-
-	const staleImages = staleImageRefetcher(fetchArtisan, mergeFreshImages);
-	const pendingImages = pollPendingImages(
-		{
-			key: (artisan) => artisan.id,
-			hasPending: (artisan) => isPending(artisan.image),
-			fetchItem: fetchArtisan,
-			onFresh: mergeFreshImages
-		},
-		() => grid?.getItems()
+	const collection = new CollectionPage<Artisan, ArtisanInput>({
+		noun: 'artisan',
+		key: (artisan) => artisan.id,
+		...artisanCalls(userContext.userId),
+		list: () => grid,
+		images: singleImage(),
+		getBuild: (buildId) => buildsApi.getBuild({ userId: userContext.userId, buildId })
+	});
+	const failedImages = collection.failedImages;
+	const viewerUrl = $derived(
+		collection.modal.mode === 'view' ? shownUrl(collection.modal.item.image) : undefined
 	);
-
-	function openArtisan(artisan: Artisan) {
-		staleImages.reset();
-		modal = { mode: 'view', artisan };
-		if (isPending(artisan.image) || anyImageFailed([artisan.image?.url], failedImages))
-			staleImages.refetch(artisan.id);
-	}
-
-	function openCreate() {
-		notice = null;
-		saveError = null;
-		photoNotice = null;
-		modal = { mode: 'create' };
-	}
-
-	function openEdit(artisan: Artisan) {
-		saveError = null;
-		photoNotice = null;
-		modal = { mode: 'edit', artisan };
-	}
-
-	function closeModal() {
-		modal = { mode: 'closed' };
-		viewerOpen = false;
-		saveError = null;
-		photoNotice = null;
-		deleteError = null;
-		confirmingDelete = false;
-		blockingBuilds = null;
-	}
-
-	async function handleCreate(input: ArtisanInput, stagedImage?: File) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		saving = true;
-		saveError = null;
-		photoNotice = null;
-		let artisan: Artisan;
-		try {
-			artisan = await artisansApi.createArtisan({ userId, artisanInput: input });
-		} catch {
-			saveError = 'Could not create this artisan.';
-			saving = false;
-			return;
-		}
-		try {
-			const photoFailure = await uploadEach(stagedImage ? [stagedImage] : [], (file) =>
-				uploadArtisanImage(artisan.id, file)
-			);
-			await grid?.refresh().catch(() => {});
-			const photos = stagedUploadOutcome('artisan', photoFailure, true);
-			const stillOpen = modal.mode === 'create';
-			if (!stillOpen || !photos.reopen) {
-				if (stillOpen) closeModal();
-				notice = photos.message;
-			} else {
-				const fresh = await artisansApi
-					.getArtisan({ userId, artisanId: artisan.id })
-					.catch(() => artisan);
-				if (modal.mode === 'create') modal = { mode: 'edit', artisan: fresh };
-				photoNotice = photos.message;
-			}
-		} finally {
-			saving = false;
-		}
-	}
-
-	async function handleUpdate(artisanId: string, input: ArtisanInput) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		saving = true;
-		saveError = null;
-		photoNotice = null;
-		try {
-			const artisan = await artisansApi.updateArtisan({ userId, artisanId, artisanInput: input });
-			await grid?.refresh();
-			if (modal.mode === 'edit' && modal.artisan.id === artisanId) {
-				modal = { mode: 'view', artisan };
-			}
-		} catch (err) {
-			void logApiError('updateArtisan', err);
-			saveError = 'Could not save your changes.';
-		} finally {
-			saving = false;
-		}
-	}
-
-	async function refreshEditingArtisan(artisanId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-		const artisan = await artisansApi.getArtisan({ userId, artisanId });
-		await grid?.refresh();
-		if (modal.mode === 'edit' && modal.artisan.id === artisanId) {
-			modal = { mode: 'edit', artisan };
-		}
-	}
-
-	async function uploadArtisanImage(artisanId: string, file: File) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		await uploadImage(file, (imageUploadRequest) =>
-			artisansApi.setArtisanImage({ userId, artisanId, imageUploadRequest })
-		);
-	}
-
-	async function handleImageUpload(artisanId: string, file: File) {
-		photoNotice = null;
-		staleImages.cancel();
-		await pendingImages.pause(artisanId, async () => {
-			await uploadArtisanImage(artisanId, file);
-			await refreshEditingArtisan(artisanId).catch(() => {});
-		});
-	}
-
-	async function handleImageRemove(artisanId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-		photoNotice = null;
-		await pendingImages.pause(artisanId, async () => {
-			await artisansApi.deleteArtisanImage({ userId, artisanId });
-			await refreshEditingArtisan(artisanId);
-		});
-	}
-
-	async function deleteArtisan(artisanId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		deleting = true;
-		deleteError = null;
-		try {
-			await artisansApi.deleteArtisan({ userId, artisanId });
-			await grid?.refresh();
-			closeModal();
-		} catch (err) {
-			const failure = await deleteFailure(
-				err,
-				(buildId) => buildsApi.getBuild({ userId, buildId }),
-				{
-					stillUsed: 'This artisan is still used by one or more builds.',
-					failed: 'Could not delete this artisan.'
-				}
-			);
-			if ('blockingBuilds' in failure) blockingBuilds = failure.blockingBuilds;
-			else deleteError = failure.error;
-		} finally {
-			deleting = false;
-		}
-	}
 </script>
 
 <svelte:head><title>{pageTitle('Artisans', `@${userContext.username}`)}</title></svelte:head>
 
-{#if notice}
-	<PageNotice onDismiss={() => (notice = null)}>{notice}</PageNotice>
+{#if collection.notice}
+	<PageNotice onDismiss={() => (collection.notice = null)}>{collection.notice}</PageNotice>
 {/if}
 
 <CollectionGrid
@@ -236,14 +53,14 @@
 	userId={userContext.userId}
 	fetchPage={(userId: string, request: PageRequest) =>
 		artisansApi.listArtisans({ userId, ...request })}
-	itemKey={(artisan) => artisan.id ?? ''}
+	itemKey={(artisan) => artisan.id}
 	emptyMessage="No artisans yet."
 	getName={(artisan) => artisan.name}
 	searchFields={artisanFields}
 	getOrderStatus={(artisan) => artisan.purchase?.orderStatus}
-	onAdd={userContext.isOwnProfile ? openCreate : undefined}
+	onAdd={userContext.isOwnProfile ? () => collection.openCreate() : undefined}
 	addLabel="Add artisan"
-	onOpen={openArtisan}
+	onOpen={(artisan) => collection.open(artisan)}
 	sortOptions={[
 		{ label: 'Name', getValue: (artisan) => artisan.name },
 		{ label: 'Maker', getValue: (artisan) => artisan.maker },
@@ -271,7 +88,7 @@
 		<button
 			type="button"
 			class="kc-card flex w-full items-start gap-3 p-4 text-left"
-			onclick={() => openArtisan(artisan)}
+			onclick={() => collection.open(artisan)}
 		>
 			{#if imageUrl && !imageFailed}
 				<img
@@ -306,106 +123,68 @@
 </CollectionGrid>
 
 <Modal
-	open={modal.mode !== 'closed'}
-	onClose={closeModal}
-	obscured={viewerOpen}
+	open={collection.modal.mode !== 'closed'}
+	onClose={() => collection.close()}
+	obscured={collection.viewerOpen}
 	isDirty={() => form?.isDirty() ?? false}
 >
 	{#snippet headerExtra()}
-		{#if modal.mode === 'view'}
-			<VisibilityBadge visibility={modal.artisan.visibility} />
+		{#if collection.modal.mode === 'view'}
+			<VisibilityBadge visibility={collection.modal.item.visibility} />
 			<ShareButton
-				id={modal.artisan.id ?? ''}
-				title={modal.artisan.name}
-				visibility={modal.artisan.visibility}
+				id={collection.modal.item.id}
+				title={collection.modal.item.name}
+				visibility={collection.modal.item.visibility}
 			/>
 		{/if}
 	{/snippet}
-	{#if modal.mode === 'view'}
-		{@const viewedId = modal.artisan.id}
+	{#if collection.modal.mode === 'view'}
+		{@const artisan = collection.modal.item}
 		<ArtisanDetails
-			artisan={modal.artisan}
+			{artisan}
 			username={userContext.username}
-			onImageError={() => staleImages.refetch(viewedId)}
-			onImageClick={() => (viewerOpen = true)}
+			onImageError={() => collection.refetchImages(artisan.id)}
+			onImageClick={() => (collection.viewerOpen = true)}
 			{showPrice}
 		/>
 
 		{#if userContext.isOwnProfile}
-			{@const artisan = modal.artisan}
-			<div
-				class="mt-6 flex flex-wrap items-center gap-2 border-t pt-4"
-				style="border-color: var(--border)"
-			>
-				<button type="button" class="btn" onclick={() => openEdit(artisan)}>Edit</button>
-				{#if blockingBuilds}
-					<DeleteBlocked builds={blockingBuilds} onCancel={() => (blockingBuilds = null)} />
-				{:else if confirmingDelete}
-					<span class="text-sm">Delete "{artisan.name}"?</span>
-					<button
-						type="button"
-						class="btn"
-						style="color: var(--danger)"
-						disabled={deleting}
-						onclick={() => deleteArtisan(artisan.id)}
-					>
-						{deleting ? 'Deleting…' : 'Confirm delete'}
-					</button>
-					<button
-						type="button"
-						class="btn"
-						disabled={deleting}
-						onclick={() => (confirmingDelete = false)}
-					>
-						Cancel
-					</button>
-				{:else}
-					<button
-						type="button"
-						class="btn"
-						style="color: var(--danger)"
-						onclick={() => (confirmingDelete = true)}
-					>
-						Delete
-					</button>
-				{/if}
-			</div>
-			{#if deleteError}
-				<p class="mt-2 text-sm" role="alert" style="color: var(--danger)">{deleteError}</p>
-			{/if}
+			<DeleteControls
+				question={`Delete "${artisan.name}"?`}
+				onEdit={() => collection.openEdit(artisan)}
+				onDelete={() => collection.delete(artisan.id)}
+			/>
 		{/if}
-	{:else if modal.mode === 'create'}
+	{:else if collection.modal.mode === 'create'}
 		<ArtisanForm
 			userId={userContext.userId}
-			{saving}
-			error={saveError}
-			onSubmit={handleCreate}
-			onCancel={closeModal}
+			saving={collection.saving}
+			error={collection.saveError}
+			onSubmit={(input, image) => collection.create(input, image ? [image] : [])}
+			onCancel={() => collection.close()}
 			bind:this={form}
 		/>
-	{:else if modal.mode === 'edit'}
-		{@const artisan = modal.artisan}
+	{:else if collection.modal.mode === 'edit'}
+		{@const artisan = collection.modal.item}
 		<ArtisanForm
 			userId={userContext.userId}
 			initial={artisan}
-			{saving}
-			error={[saveError, photoNotice].filter(Boolean).join(' ') || null}
-			onSubmit={(input) => handleUpdate(artisan.id, input)}
-			onCancel={() => {
-				modal = { mode: 'view', artisan };
-			}}
-			onImageUpload={(file) => handleImageUpload(artisan.id, file)}
-			onImageRemove={() => handleImageRemove(artisan.id)}
+			saving={collection.saving}
+			error={collection.formError}
+			onSubmit={(input) => collection.update(artisan.id, input)}
+			onCancel={() => (collection.modal = { mode: 'view', item: artisan })}
+			onImageUpload={(file) => collection.addPhoto(artisan.id, file)}
+			onImageRemove={() => collection.removePhoto(artisan.id)}
 			bind:this={form}
 		/>
 	{/if}
 </Modal>
 
-{#if modal.mode === 'view' && viewerUrl}
+{#if collection.modal.mode === 'view' && viewerUrl}
 	<ImageViewer
-		open={viewerOpen}
+		open={collection.viewerOpen}
 		src={viewerUrl}
-		alt={modal.artisan.name}
-		onClose={() => (viewerOpen = false)}
+		alt={collection.modal.item.name}
+		onClose={() => (collection.viewerOpen = false)}
 	/>
 {/if}
