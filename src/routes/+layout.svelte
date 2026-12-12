@@ -11,7 +11,9 @@
 	import AuthControl from '#lib/auth/AuthControl.svelte';
 	import BuilderSearch from '#lib/components/BuilderSearch.svelte';
 	import PageNotice from '#lib/components/PageNotice.svelte';
-	import { isAtOrUnder, isProfileTabActive } from '#lib/nav-active.js';
+	import NavKey from '#lib/components/NavKey.svelte';
+	import ProfileNavLinks from '#lib/components/ProfileNavLinks.svelte';
+	import { isAtOrUnder } from '#lib/nav-active.js';
 	import {
 		setProfileSubNavContext,
 		type ProfileSubNavContext
@@ -19,7 +21,7 @@
 
 	let { children } = $props();
 
-	const profileSubNav: ProfileSubNavContext = $state({ items: [] });
+	const profileSubNav: ProfileSubNavContext = $state({ profile: null });
 	setProfileSubNavContext(profileSubNav);
 
 	onMount(() => {
@@ -71,14 +73,11 @@
 	<div class="hidden shrink-0 md:block">
 		<nav class="app-nav" aria-label="Main">
 			{#each navItems as item (item.href)}
-				{@const active = isAtOrUnder(page.url.pathname, item.activeUnder)}
-				<a
+				<NavKey
 					href={item.href}
-					class="nav-key {active ? 'is-active' : ''}"
-					aria-current={active ? 'page' : undefined}
-				>
-					{item.label}
-				</a>
+					label={item.label}
+					active={isAtOrUnder(page.url.pathname, item.activeUnder)}
+				/>
 			{/each}
 		</nav>
 	</div>
@@ -91,34 +90,17 @@
 	<div class="app-mobile-menu md:hidden">
 		<nav class="flex flex-col gap-1" aria-label="Main">
 			{#each navItems as item (item.href)}
-				{@const active = isAtOrUnder(page.url.pathname, item.activeUnder)}
-				<a
+				<NavKey
 					href={item.href}
-					class="nav-key {active ? 'is-active' : ''}"
-					aria-current={active ? 'page' : undefined}
-				>
-					{item.label}
-				</a>
+					label={item.label}
+					active={isAtOrUnder(page.url.pathname, item.activeUnder)}
+				/>
 			{/each}
 		</nav>
-		{#if profileSubNav.items.length > 0}
+		{#if profileSubNav.profile}
 			<div class="profile-menu-divider"></div>
 			<nav class="flex flex-col gap-1" aria-label="Profile">
-				{#each profileSubNav.items as item (item.route)}
-					{@const href = resolve(item.route, { username: item.username })}
-					{@const active = isProfileTabActive(
-						page.url.pathname,
-						href,
-						resolve('/u/[username]', { username: item.username })
-					)}
-					<a
-						{href}
-						class="nav-key {active ? 'is-active' : ''}"
-						aria-current={active ? 'page' : undefined}
-					>
-						{item.label}
-					</a>
-				{/each}
+				<ProfileNavLinks {...profileSubNav.profile} />
 			</nav>
 		{/if}
 	</div>

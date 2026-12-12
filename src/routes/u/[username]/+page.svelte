@@ -1,15 +1,9 @@
 <script lang="ts">
 	import { pageTitle } from '#lib/page-title.js';
 	import { fetchAllPages } from '#lib/pagination.js';
-	import {
-		buildsApi,
-		artisansApi,
-		deskmatsApi,
-		ecPartsApi,
-		keyboardsApi,
-		switchesApi,
-		keycapSetsApi
-	} from '#lib/api/client.js';
+	import { buildsApi } from '#lib/api/client.js';
+	import { COLLECTION_KEYS, fetchCollection } from '#lib/collection-lists.js';
+	import { PROFILE_SECTIONS } from '#lib/profile-sections.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import { resolve } from '$app/paths';
@@ -42,29 +36,14 @@
 	let stats = $state<CollectionStats | null>(null);
 	let countsLoading = $state(false);
 
-	// The API scopes these to what the viewer may see.
 	async function loadCounts(userId: string) {
 		countsLoading = true;
 		try {
-			const [keyboards, switches, ecParts, keycapSets, artisans, deskmats, builds] =
-				await Promise.all([
-					fetchAllPages((request) => keyboardsApi.listKeyboards({ userId, ...request })),
-					fetchAllPages((request) => switchesApi.listSwitches({ userId, ...request })),
-					fetchAllPages((request) => ecPartsApi.listECParts({ userId, ...request })),
-					fetchAllPages((request) => keycapSetsApi.listKeycapSets({ userId, ...request })),
-					fetchAllPages((request) => artisansApi.listArtisans({ userId, ...request })),
-					fetchAllPages((request) => deskmatsApi.listDeskmats({ userId, ...request })),
-					fetchAllPages((request) => buildsApi.listBuilds({ userId, ...request }))
-				]);
-			stats = collectionStats({
-				keyboards,
-				switches,
-				ecParts,
-				keycapSets,
-				artisans,
-				deskmats,
-				builds
-			});
+			const [lists, builds] = await Promise.all([
+				fetchCollection(userId),
+				fetchAllPages((request) => buildsApi.listBuilds({ userId, ...request }))
+			]);
+			stats = collectionStats({ ...lists, builds });
 		} catch {
 			stats = null;
 		} finally {
@@ -84,62 +63,23 @@
 	const currency = $derived(stats?.currency);
 
 	const grandTotal = $derived(
-		totals
-			? totals.keyboards +
-					totals.switches +
-					totals.ecParts +
-					totals.keycapSets +
-					totals.artisans +
-					totals.deskmats
-			: null
+		totals ? COLLECTION_KEYS.reduce((sum, key) => sum + totals[key], 0) : null
 	);
 
 	const statTiles = $derived(
 		counts
-			? [
-					{
-						label: 'Keyboards',
-						value: counts.keyboards,
-						price: totals?.keyboards,
-						href: resolve('/u/[username]/keyboards', { username: userContext.username })
-					},
-					{
-						label: 'Switches',
-						value: counts.switches,
-						price: totals?.switches,
-						href: resolve('/u/[username]/switches', { username: userContext.username })
-					},
-					{
-						label: 'EC Parts',
-						value: counts.ecParts,
-						price: totals?.ecParts,
-						href: resolve('/u/[username]/ec-parts', { username: userContext.username })
-					},
-					{
-						label: 'Keycap Sets',
-						value: counts.keycapSets,
-						price: totals?.keycapSets,
-						href: resolve('/u/[username]/keycap-sets', { username: userContext.username })
-					},
-					{
-						label: 'Artisans',
-						value: counts.artisans,
-						price: totals?.artisans,
-						href: resolve('/u/[username]/artisans', { username: userContext.username })
-					},
-					{
-						label: 'Deskmats',
-						value: counts.deskmats,
-						price: totals?.deskmats,
-						href: resolve('/u/[username]/deskmats', { username: userContext.username })
-					},
-					{
-						label: 'Builds',
-						value: counts.builds,
-						price: totals?.builds,
-						href: resolve('/u/[username]/builds', { username: userContext.username })
-					}
-				]
+			? PROFILE_SECTIONS.flatMap(({ route, label, stat }) =>
+					stat
+						? [
+								{
+									label,
+									value: counts[stat],
+									price: totals?.[stat],
+									href: resolve(route, { username: userContext.username })
+								}
+							]
+						: []
+				)
 			: []
 	);
 </script>

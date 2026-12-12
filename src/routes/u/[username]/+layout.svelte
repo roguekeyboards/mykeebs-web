@@ -2,7 +2,6 @@
 	import { shownUrl } from '#lib/image-moderation.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import { page } from '$app/state';
-	import { resolve } from '$app/paths';
 	import type { Profile } from '@roguekeyboards/mykeebs-api-client';
 	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { profilesApi } from '#lib/api/client.js';
@@ -10,7 +9,8 @@
 	import { profile as ownProfile } from '#lib/profile/profile.svelte.js';
 	import { setUserContext } from '#lib/user-context.js';
 	import { getProfileSubNavContext } from '#lib/profile-subnav-context.js';
-	import { isProfileTabActive } from '#lib/nav-active.js';
+	import ProfileNavLinks from '#lib/components/ProfileNavLinks.svelte';
+	import PageStatus from '#lib/components/PageStatus.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 
 	const profileSubNav = getProfileSubNavContext();
@@ -83,73 +83,12 @@
 		}
 	});
 
-	const subNavItems = $derived(
-		view.status === 'ready'
-			? [
-					{
-						href: resolve('/u/[username]', { username: view.profile.username }),
-						label: 'Overview'
-					},
-					{
-						href: resolve('/u/[username]/keyboards', { username: view.profile.username }),
-						label: 'Keyboards'
-					},
-					{
-						href: resolve('/u/[username]/switches', { username: view.profile.username }),
-						label: 'Switches'
-					},
-					{
-						href: resolve('/u/[username]/ec-parts', { username: view.profile.username }),
-						label: 'EC Parts'
-					},
-					{
-						href: resolve('/u/[username]/keycap-sets', { username: view.profile.username }),
-						label: 'Keycap Sets'
-					},
-					{
-						href: resolve('/u/[username]/artisans', { username: view.profile.username }),
-						label: 'Artisans'
-					},
-					{
-						href: resolve('/u/[username]/deskmats', { username: view.profile.username }),
-						label: 'Deskmats'
-					},
-					{
-						href: resolve('/u/[username]/builds', { username: view.profile.username }),
-						label: 'Builds'
-					},
-					...(isOwnProfile
-						? [
-								{
-									href: resolve('/u/[username]/orders', { username: view.profile.username }),
-									label: 'Orders'
-								}
-							]
-						: [])
-				]
-			: []
-	);
-
-	// Registered for the root layout's hamburger menu, which shows these below
-	// md where the tab strip is hidden.
+	// The root layout's hamburger menu shows these below md, where the tab strip is hidden.
 	$effect(() => {
 		if (!profileSubNav || view.status !== 'ready') return;
-		const username = view.profile.username;
-		profileSubNav.items = [
-			{ route: '/u/[username]', username, label: 'Overview' },
-			{ route: '/u/[username]/keyboards', username, label: 'Keyboards' },
-			{ route: '/u/[username]/switches', username, label: 'Switches' },
-			{ route: '/u/[username]/ec-parts', username, label: 'EC Parts' },
-			{ route: '/u/[username]/keycap-sets', username, label: 'Keycap Sets' },
-			{ route: '/u/[username]/artisans', username, label: 'Artisans' },
-			{ route: '/u/[username]/deskmats', username, label: 'Deskmats' },
-			{ route: '/u/[username]/builds', username, label: 'Builds' },
-			...(isOwnProfile
-				? [{ route: '/u/[username]/orders' as const, username, label: 'Orders' }]
-				: [])
-		];
+		profileSubNav.profile = { username: view.profile.username, isOwnProfile };
 		return () => {
-			if (profileSubNav) profileSubNav.items = [];
+			if (profileSubNav) profileSubNav.profile = null;
 		};
 	});
 </script>
@@ -164,18 +103,14 @@
 
 <div class="mx-auto max-w-6xl px-4 py-10">
 	{#if view.status === 'loading'}
-		<p class="text-muted p-16 text-center font-mono text-sm tracking-wide" role="status">
-			Loading&hellip;
-		</p>
+		<PageStatus />
 	{:else if view.status === 'not-found'}
 		<div class="flex flex-col items-center gap-2 py-24 text-center">
 			<h1 class="heading-lg text-xl">No one here.</h1>
 			<p class="text-muted text-sm">There's no profile at this username.</p>
 		</div>
 	{:else if view.status === 'error'}
-		<p class="p-16 text-center text-lg" role="alert" style="color: var(--danger)">
-			Could not load this profile.
-		</p>
+		<PageStatus error>Could not load this profile.</PageStatus>
 	{:else}
 		{@const profile = view.profile}
 		<div class="flex items-center gap-4">
@@ -187,20 +122,7 @@
 
 		<div class="mt-6 hidden border-b pb-2 md:block" style="border-color: var(--border)">
 			<nav class="app-nav profile-tabs" aria-label="Profile">
-				{#each subNavItems as item (item.href)}
-					{@const active = isProfileTabActive(
-						page.url.pathname,
-						item.href,
-						resolve('/u/[username]', { username: profile.username })
-					)}
-					<a
-						href={item.href}
-						class="nav-key {active ? 'is-active' : ''}"
-						aria-current={active ? 'page' : undefined}
-					>
-						{item.label}
-					</a>
-				{/each}
+				<ProfileNavLinks username={profile.username} {isOwnProfile} />
 			</nav>
 		</div>
 
