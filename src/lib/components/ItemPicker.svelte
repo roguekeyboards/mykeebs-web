@@ -39,6 +39,9 @@
 		cache?: ItemPickerCache<T>;
 	} = $props();
 
+	const uid = $props.id();
+	const listboxId = `${uid}-options`;
+
 	let items = $state<T[]>(untrack(() => cache?.items ?? []));
 	let loading = $state(untrack(() => cache?.items == null));
 	let loadError = $state<string | null>(null);
@@ -164,15 +167,15 @@
 		data-autofocus
 		role="combobox"
 		aria-expanded="true"
-		aria-controls="item-picker-listbox"
+		aria-controls={listboxId}
 		aria-activedescendant={filteredItems[activeIndex]
-			? `item-picker-option-${itemKey(filteredItems[activeIndex])}`
+			? `${listboxId}-${itemKey(filteredItems[activeIndex])}`
 			: undefined}
 		onkeydown={handleSearchKeydown}
 	/>
 	<div
 		bind:this={listEl}
-		id="item-picker-listbox"
+		id={listboxId}
 		role="listbox"
 		aria-label={label}
 		class="max-h-64 overflow-y-auto rounded border"
@@ -187,7 +190,7 @@
 		{:else}
 			{#each filteredItems as item, index (itemKey(item))}
 				<button
-					id="item-picker-option-{itemKey(item)}"
+					id="{listboxId}-{itemKey(item)}"
 					type="button"
 					role="option"
 					tabindex="-1"

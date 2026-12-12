@@ -5,3 +5,7 @@ export function artisanSpecs(artisan: Artisan): string[] {
 		(spec): spec is string => Boolean(spec)
 	);
 }
+
+export function artisanByline(artisan: { maker: string; colorway?: string }): string {
+	return [artisan.maker, artisan.colorway].filter(Boolean).join(' · ');
+}

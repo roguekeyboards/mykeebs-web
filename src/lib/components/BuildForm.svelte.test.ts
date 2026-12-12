@@ -152,6 +152,44 @@ describe('BuildForm.svelte pickers', () => {
 	});
 });
 
+describe('BuildForm.svelte focus', () => {
+	const button = (name: string) => page.getByRole('button', { name, exact: true });
+
+	it('returns focus to the trigger when a picker is closed', async () => {
+		await renderForm(null);
+
+		await button('+ Add switch').click();
+		await button('Done').click();
+		await expect.element(button('+ Add switch')).toHaveFocus();
+
+		await button('Change').click();
+		await button('Cancel').first().click();
+		await expect.element(button('Change')).toHaveFocus();
+	});
+
+	it('focuses the count of a picked switch', async () => {
+		vi.mocked(switchesApi.listSwitches).mockResolvedValueOnce({
+			items: [{ id: 'sw-c', brand: 'Cherry', name: 'Black', type: 'Linear', availableQuantity: 1 }]
+		});
+		await renderForm(null);
+
+		await button('+ Add switch').click();
+		await page.getByRole('option', { name: /Black/ }).click();
+
+		await expect.element(page.getByLabelText('Count of Black (Cherry)')).toHaveFocus();
+	});
+
+	it("moves focus to the section's add button after a row is removed", async () => {
+		await renderForm(null);
+
+		await page.getByRole('button', { name: 'Remove Aperol (HMX)' }).click();
+		await expect.element(button('+ Add switch')).toHaveFocus();
+
+		await page.getByRole('button', { name: 'Remove 8008 2 — Base' }).click();
+		await expect.element(button('+ Add keycap kit')).toHaveFocus();
+	});
+});
+
 describe('BuildForm.svelte cleared stabilizer price', () => {
 	async function renderWithStabs(stabs: Build['stabs']) {
 		const onSubmit = vi.fn();

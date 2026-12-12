@@ -37,6 +37,24 @@ describe('ItemPicker.svelte', () => {
 		expect(document.activeElement?.getAttribute('role')).not.toBe('option');
 	});
 
+	it('gives each open picker its own list ids', async () => {
+		const props = {
+			userId: 'u1',
+			fetchPage,
+			itemKey: (item: unknown) => (item as Item).id,
+			getLabel: (item: unknown) => (item as Item).name,
+			onPick: vi.fn()
+		};
+		await render(ItemPicker, { ...props, placeholder: 'Search keyboards…' });
+		await render(ItemPicker, { ...props, placeholder: 'Search switches…' });
+
+		const listIds = [...document.querySelectorAll('[role=listbox]')].map((list) => list.id);
+		expect(new Set(listIds).size).toBe(2);
+		for (const id of listIds) {
+			expect(document.querySelector(`[aria-controls="${id}"]`)).not.toBeNull();
+		}
+	});
+
 	it('navigates and picks with the keyboard', async () => {
 		const onPick = vi.fn();
 		await render(ItemPicker, {

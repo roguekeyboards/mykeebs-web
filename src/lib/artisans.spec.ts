@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-import { artisanSpecs } from './artisans';
+import { artisanByline, artisanSpecs } from './artisans';
 
 describe('artisanSpecs', () => {
 	it('lists colorway, size, profile, row and material in that order, skipping what is unset', () => {
@@ -17,5 +17,12 @@ describe('artisanSpecs', () => {
 				visibility: Visibility.Public
 			})
 		).toEqual(['Ocean', 'SA', 'R1', 'Resin']);
+	});
+});
+
+describe('artisanByline', () => {
+	it('joins the maker and colorway, leaving out a missing colorway', () => {
+		expect(artisanByline({ maker: 'Jelly Key', colorway: 'Ocean' })).toBe('Jelly Key · Ocean');
+		expect(artisanByline({ maker: 'Jelly Key' })).toBe('Jelly Key');
 	});
 });
