@@ -3,20 +3,23 @@
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
 	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { untrack } from 'svelte';
-	import type { Deskmat, DeskmatInput, KeycapSetRef } from '@roguekeyboards/mykeebs-api-client';
+	import type { Deskmat, DeskmatInput } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
 	import PurchaseFields from '#lib/components/PurchaseFields.svelte';
-	import { keycapSetsApi, lookupsApi } from '#lib/api/client.js';
-	import { fetchAllPages } from '#lib/pagination.js';
+	import FormShell from '#lib/components/FormShell.svelte';
+	import KeycapSetSelect from '#lib/components/KeycapSetSelect.svelte';
+	import SelectField from '#lib/components/SelectField.svelte';
+	import TextField from '#lib/components/TextField.svelte';
 	import { X } from '@lucide/svelte';
 	import {
 		purchaseDateError,
 		purchaseDraft,
 		purchaseInput,
 		purchaseSummary
-	} from '#lib/keyboard-parts.js';
-	import { dimensionError, keycapSetLabel } from '#lib/deskmats.js';
+	} from '#lib/purchases.js';
+	import { dimensionError } from '#lib/deskmats.js';
+	import { trackDirty } from '#lib/dirty.js';
 	import { limitNotice, MAX_IMAGES, takeWithinLimit } from '#lib/image-limit.js';
 
 	let {
@@ -39,7 +42,6 @@
 		onImageRemove?: (imageId: string) => Promise<void>;
 	} = $props();
 
-	// Read once: a form keeps its in-progress edits when `initial` refreshes.
 	const seed = untrack(() => initial);
 
 	const stitchedValue = (stitched: boolean | undefined) =>
@@ -59,53 +61,6 @@
 
 	let purchaseOpen = $state(Boolean(seed?.purchase));
 	let deskmatPurchaseSummary = $derived(purchaseSummary(purchase) ?? 'Not set');
-
-	let materials = $state<string[]>([]);
-	let vendors = $state<string[]>([]);
-	let orderStatuses = $state<string[]>([]);
-	let keycapSets = $state<KeycapSetRef[]>([]);
-
-	function optionsWith(loaded: string[], current: string): string[] {
-		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
-	}
-
-	const keycapSetOptions = $derived.by(() => {
-		const current = seed?.keycapSet;
-		const sets =
-			current && !keycapSets.some((set) => set.id === current.id)
-				? [current, ...keycapSets]
-				: keycapSets;
-		return sets
-			.map((set) => ({ id: set.id, label: keycapSetLabel(set) }))
-			.sort((a, b) => a.label.localeCompare(b.label));
-	});
-
-	$effect(() => {
-		Promise.all([
-			lookupsApi.getLookup({ category: 'deskmat_material' }),
-			lookupsApi.getLookup({ category: 'vendor' }),
-			lookupsApi.getLookup({ category: 'order_status' })
-		])
-			.then(([materialLookup, vendorLookup, statusLookup]) => {
-				materials = materialLookup.values;
-				vendors = vendorLookup.values;
-				orderStatuses = statusLookup.values;
-			})
-			// Lookups only populate suggestions; the fields work without them.
-			.catch(() => {});
-	});
-
-	let keycapSetsError = $state(false);
-
-	$effect(() => {
-		const owner = userId;
-		fetchAllPages((request) => keycapSetsApi.listKeycapSets({ userId: owner, ...request }))
-			.then((sets) => {
-				keycapSets = sets;
-				keycapSetsError = false;
-			})
-			.catch(() => (keycapSetsError = true));
-	});
 
 	let imageBusy = $state(false);
 	let imageError = $state<string | null>(null);
@@ -174,39 +129,27 @@
 		}
 	}
 
-	const snapshot = () =>
-		JSON.stringify([
-			brand,
-			name,
-			widthMm ?? null,
-			heightMm ?? null,
-			thicknessMm ?? null,
-			material,
-			stitched,
-			keycapSetId,
-			purchaseInput(purchase),
-			notes,
-			visibility
-		]);
-	const initialSnapshot = snapshot();
+	const changed = trackDirty(() => [
+		brand,
+		name,
+		widthMm,
+		heightMm,
+		thicknessMm,
+		material,
+		stitched,
+		keycapSetId,
+		purchaseInput(purchase),
+		notes,
+		visibility
+	]);
 
 	export function isDirty(): boolean {
-		return snapshot() !== initialSnapshot || stagedImages.length > 0;
+		return changed() || stagedImages.length > 0;
 	}
 
 	let validationError = $state<string | null>(null);
-	const uid = $props.id();
-	const validationId = `validation-${uid}`;
 
-	function guardEnterSubmit(event: KeyboardEvent) {
-		if (event.key !== 'Enter') return;
-		const target = event.target as HTMLElement;
-		if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
-		event.preventDefault();
-	}
-
-	function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
+	function handleSubmit() {
 		validationError = null;
 
 		if (!brand.trim() || !name.trim()) {
@@ -248,10 +191,16 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form class="flex flex-col gap-5" onsubmit={handleSubmit} onkeydown={guardEnterSubmit}>
-	<h2 class="heading-lg text-2xl">{initial ? 'Edit deskmat' : 'Add deskmat'}</h2>
-
+<FormShell
+	heading={initial ? 'Edit deskmat' : 'Add deskmat'}
+	submitLabel={initial ? 'Save changes' : 'Add deskmat'}
+	{saving}
+	busy={imageBusy}
+	{error}
+	{validationError}
+	onSubmit={handleSubmit}
+	{onCancel}
+>
 	<div class="flex flex-col gap-2">
 		<span class="field-label">Images</span>
 		<div class="flex flex-wrap gap-3">
@@ -333,38 +282,8 @@
 	</fieldset>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Brand <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="brand"
-				type="text"
-				class="field-input"
-				bind:value={brand}
-				aria-required="true"
-				aria-invalid={validationError !== null && !brand.trim()}
-				aria-describedby={validationError !== null && !brand.trim() ? validationId : undefined}
-				autocomplete="off"
-				data-autofocus
-			/>
-		</label>
-
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Name <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="name"
-				type="text"
-				class="field-input"
-				bind:value={name}
-				aria-required="true"
-				aria-invalid={validationError !== null && !name.trim()}
-				aria-describedby={validationError !== null && !name.trim() ? validationId : undefined}
-				autocomplete="off"
-			/>
-		</label>
+		<TextField label="Brand" name="brand" bind:value={brand} required autofocus />
+		<TextField label="Name" name="name" bind:value={name} required />
 	</div>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -407,15 +326,12 @@
 	</div>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">Material</span>
-			<select name="material" class="field-select w-full" bind:value={material}>
-				<option value="">—</option>
-				{#each optionsWith(materials, material) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField
+			label="Material"
+			name="material"
+			category="deskmat_material"
+			bind:value={material}
+		/>
 
 		<label class="flex flex-col gap-1.5">
 			<span class="field-label">Stitched edges</span>
@@ -426,20 +342,13 @@
 			</select>
 		</label>
 
-		<label class="flex flex-col gap-1.5 sm:col-span-2">
-			<span class="field-label">Matching keycap set</span>
-			<select name="keycapSetId" class="field-select w-full" bind:value={keycapSetId}>
-				<option value="">None</option>
-				{#each keycapSetOptions as option (option.id)}
-					<option value={option.id}>{option.label}</option>
-				{/each}
-			</select>
-			{#if keycapSetsError}
-				<span class="text-xs" role="alert" style="color: var(--danger)">
-					Could not load your keycap sets.
-				</span>
-			{/if}
-		</label>
+		<KeycapSetSelect
+			{userId}
+			current={seed?.keycapSet}
+			label="Matching keycap set"
+			bind:value={keycapSetId}
+			class="sm:col-span-2"
+		/>
 	</div>
 
 	<details class="field-group" bind:open={purchaseOpen}>
@@ -448,7 +357,7 @@
 			<span class="field-group-hint">— {deskmatPurchaseSummary}</span>
 		</summary>
 		<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<PurchaseFields bind:purchase {vendors} {orderStatuses} />
+			<PurchaseFields bind:purchase />
 		</div>
 	</details>
 
@@ -457,20 +366,4 @@
 		<textarea name="notes" class="field-input" rows="5" maxlength="1000" bind:value={notes}
 		></textarea>
 	</label>
-
-	{#if validationError}
-		<p id={validationId} class="text-sm" role="alert" style="color: var(--danger)">
-			{validationError}
-		</p>
-	{/if}
-	{#if error}
-		<p class="text-sm" role="alert" style="color: var(--danger)">{error}</p>
-	{/if}
-
-	<div class="mt-2 flex gap-2">
-		<button type="submit" class="btn btn-accent" disabled={saving || imageBusy}>
-			{saving ? 'Saving…' : initial ? 'Save changes' : 'Add deskmat'}
-		</button>
-		<button type="button" class="btn" disabled={saving} onclick={onCancel}>Cancel</button>
-	</div>
-</form>
+</FormShell>

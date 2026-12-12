@@ -1,21 +1,18 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import { todayDateInput } from '#lib/format.js';
-	import type { PurchaseDraft } from '#lib/keyboard-parts.js';
+	import type { PurchaseDraft } from '#lib/purchases.js';
 	import { awaitingDelivery } from '#lib/estimated-delivery.js';
 	import EstimatedDeliveryField from '#lib/components/EstimatedDeliveryField.svelte';
+	import SelectField from '#lib/components/SelectField.svelte';
 
 	let {
 		purchase = $bindable(),
-		vendors,
-		orderStatuses,
 		priceLabel = 'Price',
 		priceHint,
 		namePrefix = ''
 	}: {
 		purchase: PurchaseDraft;
-		vendors: string[];
-		orderStatuses: string[];
 		priceLabel?: string;
 		priceHint?: string;
 		namePrefix?: string;
@@ -41,34 +38,20 @@
 		else if (!purchase.deliveryDate) purchase.deliveryDate = todayDateInput();
 		if (!awaiting) purchase.estimatedDeliveryDate = '';
 	});
-
-	function optionsWith(loaded: string[], current: string): string[] {
-		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
-	}
 </script>
 
-<label class="flex flex-col gap-1.5">
-	<span class="field-label">Vendor</span>
-	<select name="{namePrefix}vendor" class="field-select w-full" bind:value={purchase.vendor}>
-		<option value="">—</option>
-		{#each optionsWith(vendors, purchase.vendor) as value (value)}
-			<option {value}>{value}</option>
-		{/each}
-	</select>
-</label>
-<label class="flex flex-col gap-1.5">
-	<span class="field-label">Order status</span>
-	<select
-		name="{namePrefix}orderStatus"
-		class="field-select w-full"
-		bind:value={purchase.orderStatus}
-	>
-		<option value="">—</option>
-		{#each optionsWith(orderStatuses, purchase.orderStatus) as value (value)}
-			<option {value}>{value}</option>
-		{/each}
-	</select>
-</label>
+<SelectField
+	label="Vendor"
+	name="{namePrefix}vendor"
+	category="vendor"
+	bind:value={purchase.vendor}
+/>
+<SelectField
+	label="Order status"
+	name="{namePrefix}orderStatus"
+	category="order_status"
+	bind:value={purchase.orderStatus}
+/>
 <label class="flex flex-col gap-1.5">
 	<span class="field-label">{priceLabel}</span>
 	<input

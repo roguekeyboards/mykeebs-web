@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { ImageStatus, type KeycapKit, type KeycapSet } from '@roguekeyboards/mykeebs-api-client';
-import { adjacentKitId, earliestKitDate, kitsWithPhotos, primaryKitImageUrl } from './keycap-set';
+import {
+	keycapSetLabel,
+	adjacentKitId,
+	earliestKitDate,
+	kitsWithPhotos,
+	primaryKitImageUrl
+} from './keycap-set';
 
 function kit(kitId: string, url?: string): KeycapKit {
 	return { kitId, name: kitId, image: url ? { url } : undefined };
@@ -126,5 +132,11 @@ describe('kitsWithPhotos', () => {
 
 	it('is empty for a set without kits', () => {
 		expect(kitsWithPhotos(set(undefined))).toEqual([]);
+	});
+});
+
+describe('keycapSetLabel', () => {
+	it('puts the brand first', () => {
+		expect(keycapSetLabel({ brand: 'GMK', name: 'Olivia' })).toBe('GMK Olivia');
 	});
 });

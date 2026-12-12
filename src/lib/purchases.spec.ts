@@ -5,9 +5,13 @@ import {
 	bulkPurchaseDrafts,
 	bulkPurchaseError,
 	bulkPurchaseInputs,
-	bulkPurchasesKey,
+	filledPurchases,
 	bulkPurchasesSummary,
-	earliestDate
+	earliestDate,
+	purchaseDateError,
+	purchaseDraft,
+	purchaseInput,
+	purchaseSummary
 } from './purchases.js';
 
 const of = (...purchases: Purchase[]) => ({ purchases });
@@ -125,7 +129,7 @@ describe('drafts', () => {
 	it('leaves out a purchase with no quantity, but still notices it changed', () => {
 		const drafts = [{ ...bulkPurchaseDraft(), vendor: 'NovelKeys' }];
 		expect(bulkPurchaseInputs(drafts)).toEqual([]);
-		expect(bulkPurchasesKey(drafts)).not.toBe(bulkPurchasesKey([bulkPurchaseDraft()]));
+		expect(filledPurchases(drafts)).not.toEqual(filledPurchases([bulkPurchaseDraft()]));
 	});
 
 	it('summarizes one purchase by its vendor and status, and several by count', () => {
@@ -135,5 +139,71 @@ describe('drafts', () => {
 			bulkPurchasesSummary(bulkPurchaseDrafts([{ vendor: 'A', quantity: 1 }, { quantity: 5 }]))
 		).toBe('2 purchases');
 		expect(bulkPurchasesSummary([bulkPurchaseDraft()])).toBeUndefined();
+	});
+});
+
+const purchase = {
+	vendor: 'CannonKeys',
+	price: 40,
+	currency: 'USD',
+	orderDate: new Date('2026-03-01'),
+	deliveryDate: new Date('2026-04-02'),
+	orderStatus: 'Delivered'
+};
+
+describe('purchaseSummary', () => {
+	it('names the vendor and status, or nothing when neither is set', () => {
+		expect(purchaseSummary(purchaseDraft(purchase))).toBe('CannonKeys · Delivered');
+		expect(purchaseSummary(purchaseDraft({ price: 10 }))).toBeUndefined();
+	});
+});
+
+describe('purchaseInput', () => {
+	it('round-trips a purchase, leaving out the read-only currency', () => {
+		expect(purchaseInput(purchaseDraft(purchase))).toEqual({
+			vendor: 'CannonKeys',
+			price: 40,
+			orderDate: new Date('2026-03-01'),
+			deliveryDate: new Date('2026-04-02'),
+			orderStatus: 'Delivered'
+		});
+	});
+
+	it('carries an estimated delivery date', () => {
+		const estimate = { orderStatus: 'Ordered', estimatedDeliveryDate: new Date('2027-03-31') };
+		expect(purchaseInput(purchaseDraft(estimate))).toEqual(estimate);
+		expect(purchaseInput(purchaseDraft({ estimatedDeliveryDate: new Date('2027-03-31') }))).toEqual(
+			{ estimatedDeliveryDate: new Date('2027-03-31') }
+		);
+	});
+
+	it('is undefined when nothing is filled in', () => {
+		expect(purchaseInput(purchaseDraft())).toBeUndefined();
+		expect(
+			purchaseInput({ ...purchaseDraft(), vendor: '  ', price: null as never })
+		).toBeUndefined();
+	});
+});
+
+describe('purchaseDateError', () => {
+	const draft = (dates: Partial<ReturnType<typeof purchaseDraft>>) => ({
+		...purchaseDraft(),
+		orderDate: '2026-03-01',
+		...dates
+	});
+
+	it('rejects a delivery or estimated delivery before the order date', () => {
+		expect(purchaseDateError(draft({ deliveryDate: '2026-02-28' }))).toBe(
+			"Delivery date can't be before the order date."
+		);
+		expect(purchaseDateError(draft({ estimatedDeliveryDate: '2025-12-31' }))).toBe(
+			"Estimated delivery can't be before the order date."
+		);
+	});
+
+	it('allows the same day, a later day, or no order date to compare against', () => {
+		expect(purchaseDateError(draft({ deliveryDate: '2026-03-01' }))).toBeUndefined();
+		expect(purchaseDateError(draft({ estimatedDeliveryDate: '2026-06-30' }))).toBeUndefined();
+		expect(purchaseDateError(draft({ orderDate: '', deliveryDate: '2020-01-01' }))).toBeUndefined();
 	});
 });

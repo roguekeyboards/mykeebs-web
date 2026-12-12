@@ -1,4 +1,4 @@
-import type { Deskmat, KeycapSetRef } from '@roguekeyboards/mykeebs-api-client';
+import type { Deskmat } from '@roguekeyboards/mykeebs-api-client';
 
 const mm = (value: number) => `${value}mm`;
 
@@ -22,10 +22,6 @@ export function deskmatSpecs(mat: Deskmat): string[] {
 export function stitchedEdgesLabel(stitched: boolean | undefined): string | undefined {
 	if (stitched == null) return undefined;
 	return stitched ? 'Yes' : 'No';
-}
-
-export function keycapSetLabel(set: Pick<KeycapSetRef, 'brand' | 'name'>): string {
-	return `${set.brand} ${set.name}`;
 }
 
 const outside = (value: number | null | undefined, max: number) =>

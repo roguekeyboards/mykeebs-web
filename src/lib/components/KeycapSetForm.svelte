@@ -1,9 +1,12 @@
 <script lang="ts">
+	import FormShell from '#lib/components/FormShell.svelte';
+	import SelectField from '#lib/components/SelectField.svelte';
+	import TextField from '#lib/components/TextField.svelte';
 	import { untrack } from 'svelte';
 	import type { KeycapSet, KeycapSetInput } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
-	import { lookupsApi } from '#lib/api/client.js';
+	import { trackDirty } from '#lib/dirty.js';
 
 	let {
 		initial,
@@ -19,7 +22,6 @@
 		onCancel: () => void;
 	} = $props();
 
-	// Read once: a form keeps its in-progress edits when `initial` refreshes.
 	const seed = untrack(() => initial);
 
 	let brand = $state(seed?.brand ?? '');
@@ -30,58 +32,19 @@
 	let notes = $state(seed?.notes ?? '');
 	let visibility = $state<Visibility>(seed?.visibility ?? Visibility.Private);
 
-	let profiles = $state<string[]>([]);
-	let materials = $state<string[]>([]);
-	let legendMethods = $state<string[]>([]);
-
-	function optionsWith(loaded: string[], current: string): string[] {
-		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
-	}
-
-	$effect(() => {
-		const load = (category: string, set: (values: string[]) => void) =>
-			lookupsApi
-				.getLookup({ category })
-				.then((lookup) => set(lookup.values))
-				.catch((err) => console.error(`getLookup ${category} failed`, err));
-		load('keycap_profile', (values) => (profiles = values));
-		load('keycap_material', (values) => (materials = values));
-		load('keycap_legend_method', (values) => (legendMethods = values));
-	});
-
-	const initialBrand = seed?.brand ?? '';
-	const initialName = seed?.name ?? '';
-	const initialProfile = seed?.profile ?? '';
-	const initialMaterial = seed?.material ?? '';
-	const initialLegendMethod = seed?.legendMethod ?? '';
-	const initialNotes = seed?.notes ?? '';
-	const initialVisibility = seed?.visibility ?? Visibility.Private;
-
-	export function isDirty(): boolean {
-		return (
-			brand !== initialBrand ||
-			name !== initialName ||
-			profile !== initialProfile ||
-			material !== initialMaterial ||
-			legendMethod !== initialLegendMethod ||
-			notes !== initialNotes ||
-			visibility !== initialVisibility
-		);
-	}
+	export const isDirty = trackDirty(() => [
+		brand,
+		name,
+		profile,
+		material,
+		legendMethod,
+		notes,
+		visibility
+	]);
 
 	let validationError = $state<string | null>(null);
-	const uid = $props.id();
-	const validationId = `validation-${uid}`;
 
-	function guardEnterSubmit(event: KeyboardEvent) {
-		if (event.key !== 'Enter') return;
-		const target = event.target as HTMLElement;
-		if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
-		event.preventDefault();
-	}
-
-	function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
+	function handleSubmit() {
 		validationError = null;
 
 		if (!brand.trim() || !name.trim()) {
@@ -103,78 +66,55 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form class="flex flex-col gap-5" onsubmit={handleSubmit} onkeydown={guardEnterSubmit}>
-	<h2 class="heading-lg text-2xl">{initial ? 'Edit keycap set' : 'Add keycap set'}</h2>
-
+<FormShell
+	heading={initial ? 'Edit keycap set' : 'Add keycap set'}
+	submitLabel={initial ? 'Save changes' : 'Add keycap set'}
+	{saving}
+	{error}
+	{validationError}
+	onSubmit={handleSubmit}
+	{onCancel}
+>
 	<fieldset class="flex flex-col items-start gap-1.5">
 		<legend class="field-label mb-1.5">Visibility</legend>
 		<VisibilityPicker bind:value={visibility} />
 	</fieldset>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-6">
-		<label class="flex flex-col gap-1.5 sm:col-span-3">
-			<span class="field-label">
-				Brand <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="brand"
-				type="text"
-				class="field-input"
-				bind:value={brand}
-				aria-required="true"
-				aria-invalid={validationError !== null && !brand.trim()}
-				aria-describedby={validationError !== null && !brand.trim() ? validationId : undefined}
-				autocomplete="off"
-				data-autofocus
-			/>
-		</label>
+		<TextField
+			label="Brand"
+			name="brand"
+			bind:value={brand}
+			required
+			autofocus
+			class="sm:col-span-3"
+		/>
 
-		<label class="flex flex-col gap-1.5 sm:col-span-3">
-			<span class="field-label">
-				Name <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="name"
-				type="text"
-				class="field-input"
-				bind:value={name}
-				aria-required="true"
-				aria-invalid={validationError !== null && !name.trim()}
-				aria-describedby={validationError !== null && !name.trim() ? validationId : undefined}
-				autocomplete="off"
-			/>
-		</label>
+		<TextField label="Name" name="name" bind:value={name} required class="sm:col-span-3" />
 
-		<label class="flex flex-col gap-1.5 sm:col-span-2">
-			<span class="field-label">Profile</span>
-			<select name="profile" class="field-select w-full" bind:value={profile}>
-				<option value="">—</option>
-				{#each optionsWith(profiles, profile) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField
+			label="Profile"
+			name="profile"
+			category="keycap_profile"
+			bind:value={profile}
+			class="sm:col-span-2"
+		/>
 
-		<label class="flex flex-col gap-1.5 sm:col-span-2">
-			<span class="field-label">Material</span>
-			<select name="material" class="field-select w-full" bind:value={material}>
-				<option value="">—</option>
-				{#each optionsWith(materials, material) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField
+			label="Material"
+			name="material"
+			category="keycap_material"
+			bind:value={material}
+			class="sm:col-span-2"
+		/>
 
-		<label class="flex flex-col gap-1.5 sm:col-span-2">
-			<span class="field-label">Legends</span>
-			<select name="legendMethod" class="field-select w-full" bind:value={legendMethod}>
-				<option value="">—</option>
-				{#each optionsWith(legendMethods, legendMethod) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField
+			label="Legends"
+			name="legendMethod"
+			category="keycap_legend_method"
+			bind:value={legendMethod}
+			class="sm:col-span-2"
+		/>
 	</div>
 
 	<label class="flex flex-col gap-1.5">
@@ -182,20 +122,4 @@
 		<textarea name="notes" class="field-input" rows="5" maxlength="1000" bind:value={notes}
 		></textarea>
 	</label>
-
-	{#if validationError}
-		<p id={validationId} class="text-sm" role="alert" style="color: var(--danger)">
-			{validationError}
-		</p>
-	{/if}
-	{#if error}
-		<p class="text-sm" role="alert" style="color: var(--danger)">{error}</p>
-	{/if}
-
-	<div class="mt-2 flex gap-2">
-		<button type="submit" class="btn btn-accent" disabled={saving}>
-			{saving ? 'Saving…' : initial ? 'Save changes' : 'Add keycap set'}
-		</button>
-		<button type="button" class="btn" disabled={saving} onclick={onCancel}>Cancel</button>
-	</div>
-</form>
+</FormShell>

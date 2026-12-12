@@ -1,4 +1,8 @@
 <script lang="ts">
+	import FormShell from '#lib/components/FormShell.svelte';
+	import SelectField from '#lib/components/SelectField.svelte';
+	import { trackDirty } from '#lib/dirty.js';
+	import { lookupList, optionsWith } from '#lib/lookups.svelte.js';
 	import { primaryImageUrl, shownUrl } from '#lib/image-moderation.js';
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
 	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
@@ -24,7 +28,6 @@
 	import {
 		artisansApi,
 		ecPartsApi,
-		lookupsApi,
 		keyboardsApi,
 		switchesApi,
 		keycapSetsApi
@@ -62,7 +65,6 @@
 		onImageRemove?: (imageId: string) => Promise<void>;
 	} = $props();
 
-	// Read once: a form keeps its in-progress edits when `initial` refreshes.
 	const seed = untrack(() => initial);
 
 	const userContext = getUserContext();
@@ -140,7 +142,6 @@
 
 	const EC = 'EC';
 	let buildType = $state(seed?.buildType ?? 'MX');
-	let buildTypes = $state<string[]>([]);
 	let caseMountType = $state(seed?.caseMountType?.type ?? '');
 	let durometer = $state(seed?.caseMountType?.durometer ?? '');
 	let stabsName = $state(seed?.stabs?.name ?? '');
@@ -156,23 +157,18 @@
 	let caseMountOpen = $state(Boolean(seed?.caseMountType));
 	let stabsOpen = $state(Boolean(seed?.stabs));
 
-	type MountTypeValue = { name: string; supportsDurometer: boolean };
-	let mountTypes = $state<MountTypeValue[]>([]);
-	let stabNames = $state<string[]>([]);
-	let stabMountTypes = $state<string[]>([]);
-	let durometers = $state<string[]>([]);
+	const mountTypes = lookupList<{ name: string; supports_durometer: boolean }>(
+		'build_case_mount_type'
+	);
+	const buildTypes = lookupList('build_type');
 
 	let supportsDurometer = $derived(
-		mountTypes.find((m) => m.name === caseMountType)?.supportsDurometer ?? false
+		mountTypes.values.find((m) => m.name === caseMountType)?.supports_durometer ?? false
 	);
 	$effect(() => {
-		if (mountTypes.length === 0) return;
+		if (mountTypes.values.length === 0) return;
 		if (!supportsDurometer) durometer = '';
 	});
-
-	function optionsWith(loaded: string[], current: string): string[] {
-		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
-	}
 
 	// Closing a picker unmounts its buttons, dropping focus to <body>. The
 	// flag is consumed here so a later remount doesn't steal focus again.
@@ -182,27 +178,6 @@
 			shouldFocus.value = false;
 		}
 	}
-
-	$effect(() => {
-		Promise.all([
-			lookupsApi.getLookup({ category: 'build_case_mount_type' }),
-			lookupsApi.getLookup({ category: 'build_stabilizer' }),
-			lookupsApi.getLookup({ category: 'build_stabilizer_mount_type' }),
-			lookupsApi.getLookup({ category: 'build_durometer' }),
-			lookupsApi.getLookup({ category: 'build_type' })
-		])
-			.then(([mountLookup, stabLookup, stabMountLookup, durometerLookup, buildTypeLookup]) => {
-				mountTypes = (mountLookup.values as { name: string; supports_durometer: boolean }[]).map(
-					(v) => ({ name: v.name, supportsDurometer: v.supports_durometer })
-				);
-				stabNames = stabLookup.values;
-				stabMountTypes = stabMountLookup.values;
-				durometers = durometerLookup.values;
-				buildTypes = buildTypeLookup.values;
-			})
-			// Lookups only populate suggestions; the fields work without them.
-			.catch(() => {});
-	});
 
 	type CountedKind = 'switch' | 'ecPart';
 	type CountedEntry = {
@@ -517,52 +492,28 @@
 		}
 	}
 
-	const initialKeyboardId = seed?.keyboard.id ?? '';
-	const initialPlate = seed?.plate?.id ?? '';
-	const initialPcb = seed?.pcb?.id ?? '';
-	const initialCaseMountType = seed?.caseMountType?.type ?? '';
-	const initialDurometer = seed?.caseMountType?.durometer ?? '';
-	const initialStabsName = seed?.stabs?.name ?? '';
-	const initialStabsMountType = seed?.stabs?.mountType ?? '';
-	const initialStabsPrice = seed?.stabs?.price;
-	const initialFoam = seed?.foam ?? false;
-	const initialBuildDate = seed ? toDateInput(seed.buildDate) : todayDateInput();
-	const initialNotes = seed?.notes ?? '';
-	const initialVisibility = seed?.visibility ?? Visibility.Private;
-	const initialBuildType = seed?.buildType ?? 'MX';
-	const countKeys = (entries: CountedEntry[]) =>
-		JSON.stringify(entries.map((e) => `${e.id}:${e.count}`).sort());
-	const initialSwitchKeys = untrack(() => countKeys(switchEntries));
-	const initialECPartKeys = untrack(() => countKeys(ecPartEntries));
-	const initialKeycapKitIds = untrack(() =>
-		keycapKitEntries.map((e) => `${e.keycapSetId}:${e.kitId}`).sort()
-	);
-	const artisanIdsKey = (entries: ArtisanEntryDisplay[]) =>
-		JSON.stringify(entries.map((e) => e.id).sort());
-	const initialArtisanIds = untrack(() => artisanIdsKey(artisanEntries));
+	const changed = trackDirty(() => [
+		keyboard?.id ?? '',
+		buildType,
+		plate,
+		pcb,
+		caseMountType,
+		durometer,
+		stabsName,
+		stabsMountType,
+		stabsPrice,
+		foam,
+		buildDate,
+		notes,
+		visibility,
+		switchEntries.map((e) => `${e.id}:${e.count}`).sort(),
+		ecPartEntries.map((e) => `${e.id}:${e.count}`).sort(),
+		keycapKitEntries.map((e) => `${e.keycapSetId}:${e.kitId}`).sort(),
+		artisanEntries.map((e) => e.id).sort()
+	]);
 
 	export function isDirty(): boolean {
-		return (
-			(keyboard?.id ?? '') !== initialKeyboardId ||
-			buildType !== initialBuildType ||
-			plate !== initialPlate ||
-			pcb !== initialPcb ||
-			caseMountType !== initialCaseMountType ||
-			durometer !== initialDurometer ||
-			stabsName !== initialStabsName ||
-			stabsMountType !== initialStabsMountType ||
-			stabsPrice != initialStabsPrice ||
-			foam !== initialFoam ||
-			buildDate !== initialBuildDate ||
-			notes !== initialNotes ||
-			visibility !== initialVisibility ||
-			stagedImages.length > 0 ||
-			countKeys(switchEntries) !== initialSwitchKeys ||
-			countKeys(ecPartEntries) !== initialECPartKeys ||
-			JSON.stringify(keycapKitEntries.map((e) => `${e.keycapSetId}:${e.kitId}`).sort()) !==
-				JSON.stringify(initialKeycapKitIds) ||
-			artisanIdsKey(artisanEntries) !== initialArtisanIds
-		);
+		return changed() || stagedImages.length > 0;
 	}
 
 	let validationError = $state<string | null>(null);
@@ -570,16 +521,7 @@
 	const validationId = `validation-${uid}`;
 	const keyboardMissing = $derived(validationError !== null && !keyboard);
 
-	function guardEnterSubmit(event: KeyboardEvent) {
-		if (event.key !== 'Enter') return;
-		const target = event.target as HTMLElement;
-		if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
-		if (target.getAttribute('role') === 'combobox') return;
-		event.preventDefault();
-	}
-
-	function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
+	function handleSubmit() {
 		validationError = null;
 
 		if (!keyboard) {
@@ -644,10 +586,136 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form class="flex flex-col gap-5" onsubmit={handleSubmit} onkeydown={guardEnterSubmit}>
-	<h2 class="heading-lg text-2xl">{initial ? 'Edit build' : 'Add build'}</h2>
+{#snippet artisanAvailableBadge(artisan: Artisan)}
+	{#if artisanEntries.some((e) => e.id === artisan.id)}
+		<span class="text-faint shrink-0 text-xs">Added</span>
+	{:else if artisan.available}
+		<span class="text-faint shrink-0 font-mono text-xs uppercase">Available</span>
+	{/if}
+{/snippet}
 
+{#snippet switchModdedBadge(sw: Switch)}
+	{#if isModded(sw.mods)}
+		<ModdedIcon summary={modsSummary(sw.mods)} />
+	{/if}
+{/snippet}
+
+{#snippet countedSection(kind: CountedKind, heading: string, staleIds: Set<string> | undefined)}
+	{@const entries = entriesOf(kind)}
+	<div class="flex flex-col gap-1.5">
+		<span class="field-label">{heading}</span>
+		{#if entries.length > 0}
+			<ul class="flex flex-col gap-2">
+				{#each entries as entry (entry.id)}
+					{@const stale = staleIds?.has(entry.id)}
+					{@const invalidCount =
+						validationError !== null && (entry.count == null || entry.count < 1)}
+					<li
+						class="kc-card flex items-center gap-3 p-2"
+						style:border-color={stale ? 'var(--danger)' : undefined}
+					>
+						{#if entry.imageUrl}
+							<img
+								src={entry.imageUrl}
+								alt=""
+								class="kc-thumb h-8 w-8 shrink-0 object-contain"
+								loading="lazy"
+								decoding="async"
+							/>
+						{/if}
+						<div class="min-w-0 flex-1">
+							<div class="flex items-center gap-1.5">
+								<p class="truncate text-sm">{entry.label}</p>
+								{#if entry.modded}
+									<ModdedIcon summary={entry.modsSummary} />
+								{/if}
+							</div>
+							{#if stale}
+								{@render staleNote()}
+							{/if}
+						</div>
+						<input
+							name="{kind}Count"
+							type="number"
+							class="field-input w-20"
+							aria-label="Count of {entry.label}"
+							aria-invalid={invalidCount}
+							aria-describedby={invalidCount ? validationId : undefined}
+							min="1"
+							step="1"
+							bind:value={entry.count}
+							use:focusCountInput={`${kind}:${entry.id}`}
+						/>
+						<button
+							type="button"
+							class="btn-icon h-7 w-7 text-xs"
+							aria-label="Remove {entry.label}"
+							onclick={() => removeCounted(kind, entry.id)}
+						>
+							<X class="h-3.5 w-3.5" />
+						</button>
+					</li>
+				{/each}
+			</ul>
+		{/if}
+		{#if countedPickerOpen === kind}
+			{#if kind === 'switch'}
+				<ItemPicker
+					userId={userContext.userId}
+					fetchPage={(userId, request) => switchesApi.listSwitches({ userId, ...request })}
+					itemKey={(sw) => sw.id ?? ''}
+					getLabel={(sw) => sw.name}
+					getSublabel={(sw) => sw.brand}
+					getImageUrl={(sw) => shownUrl(sw.image)}
+					placeholder="Search switches…"
+					labelBadge={switchModdedBadge}
+					cache={switchPickerCache}
+					onPick={(sw) => addCounted('switch', sw, shownUrl(sw.image), sw.mods)}
+					onCancel={closeCountedPicker}
+				/>
+			{:else}
+				<ItemPicker
+					userId={userContext.userId}
+					fetchPage={(userId, request) => ecPartsApi.listECParts({ userId, ...request })}
+					itemKey={(part) => part.id}
+					getLabel={(part) => part.name}
+					getSublabel={(part) => `${part.brand} · ${ecPartTypeLabel(part.partType)}`}
+					getImageUrl={(part) => shownUrl(part.image)}
+					placeholder="Search EC parts…"
+					cache={ecPartPickerCache}
+					onPick={(part) => addCounted('ecPart', part, shownUrl(part.image))}
+					onCancel={closeCountedPicker}
+				/>
+			{/if}
+			<button type="button" class="btn self-start" onclick={closeCountedPicker}>Done</button>
+		{:else}
+			<button
+				type="button"
+				class="btn self-start"
+				use:focusOnMount={refocusCountedTrigger}
+				onclick={() => (countedPickerOpen = kind)}
+			>
+				{kind === 'switch' ? '+ Add switch' : '+ Add EC part'}
+			</button>
+		{/if}
+	</div>
+{/snippet}
+
+{#snippet staleNote()}
+	<p class="text-xs" style="color: var(--danger)">No longer in your collection</p>
+{/snippet}
+
+<FormShell
+	heading={initial ? 'Edit build' : 'Add build'}
+	submitLabel={initial ? 'Save changes' : 'Add build'}
+	{saving}
+	busy={imageBusy}
+	{error}
+	{validationError}
+	{validationId}
+	onSubmit={handleSubmit}
+	{onCancel}
+>
 	<div class="flex flex-col gap-2">
 		<span class="field-label">Images</span>
 		<div class="flex flex-wrap gap-3">
@@ -814,7 +882,7 @@
 			bind:value={buildType}
 			onchange={() => (countedPickerOpen = null)}
 		>
-			{#each optionsWith(buildTypes, buildType) as value (value)}
+			{#each optionsWith(buildTypes.values, buildType) as value (value)}
 				<option {value}>{value}</option>
 			{/each}
 		</select>
@@ -855,25 +923,19 @@
 			</span>
 		</summary>
 		<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Mount type</span>
-				<select name="caseMountType" class="field-select w-full" bind:value={caseMountType}>
-					<option value="">—</option>
-					{#each optionsWith( mountTypes.map((m) => m.name), caseMountType ) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
+			<SelectField
+				label="Mount type"
+				name="caseMountType"
+				options={mountTypes.values.map((m) => m.name)}
+				bind:value={caseMountType}
+			/>
 			{#if supportsDurometer}
-				<label class="flex flex-col gap-1.5">
-					<span class="field-label">Durometer</span>
-					<select name="durometer" class="field-select w-full" bind:value={durometer}>
-						<option value="">—</option>
-						{#each optionsWith(durometers, durometer) as value (value)}
-							<option {value}>{value}</option>
-						{/each}
-					</select>
-				</label>
+				<SelectField
+					label="Durometer"
+					name="durometer"
+					category="build_durometer"
+					bind:value={durometer}
+				/>
 			{/if}
 		</div>
 	</details>
@@ -884,24 +946,18 @@
 			<span class="field-group-hint">— {stabsName.trim() || 'Not set'}</span>
 		</summary>
 		<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Name</span>
-				<select name="stabsName" class="field-select w-full" bind:value={stabsName}>
-					<option value="">—</option>
-					{#each optionsWith(stabNames, stabsName) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Mount type</span>
-				<select name="stabsMountType" class="field-select w-full" bind:value={stabsMountType}>
-					<option value="">—</option>
-					{#each optionsWith(stabMountTypes, stabsMountType) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
+			<SelectField
+				label="Name"
+				name="stabsName"
+				category="build_stabilizer"
+				bind:value={stabsName}
+			/>
+			<SelectField
+				label="Mount type"
+				name="stabsMountType"
+				category="build_stabilizer_mount_type"
+				bind:value={stabsMountType}
+			/>
 			<label class="flex flex-col gap-1.5">
 				<span class="field-label">Price</span>
 				<input
@@ -926,121 +982,6 @@
 	{:else}
 		{@render countedSection('switch', 'Switches', staleRefs?.switchIds)}
 	{/if}
-
-	{#snippet artisanAvailableBadge(artisan: Artisan)}
-		{#if artisanEntries.some((e) => e.id === artisan.id)}
-			<span class="text-faint shrink-0 text-xs">Added</span>
-		{:else if artisan.available}
-			<span class="text-faint shrink-0 font-mono text-xs uppercase">Available</span>
-		{/if}
-	{/snippet}
-
-	{#snippet switchModdedBadge(sw: Switch)}
-		{#if isModded(sw.mods)}
-			<ModdedIcon summary={modsSummary(sw.mods)} />
-		{/if}
-	{/snippet}
-
-	{#snippet countedSection(kind: CountedKind, heading: string, staleIds: Set<string> | undefined)}
-		{@const entries = entriesOf(kind)}
-		<div class="flex flex-col gap-1.5">
-			<span class="field-label">{heading}</span>
-			{#if entries.length > 0}
-				<ul class="flex flex-col gap-2">
-					{#each entries as entry (entry.id)}
-						{@const stale = staleIds?.has(entry.id)}
-						{@const invalidCount =
-							validationError !== null && (entry.count == null || entry.count < 1)}
-						<li
-							class="kc-card flex items-center gap-3 p-2"
-							style:border-color={stale ? 'var(--danger)' : undefined}
-						>
-							{#if entry.imageUrl}
-								<img
-									src={entry.imageUrl}
-									alt=""
-									class="kc-thumb h-8 w-8 shrink-0 object-contain"
-									loading="lazy"
-									decoding="async"
-								/>
-							{/if}
-							<div class="min-w-0 flex-1">
-								<div class="flex items-center gap-1.5">
-									<p class="truncate text-sm">{entry.label}</p>
-									{#if entry.modded}
-										<ModdedIcon summary={entry.modsSummary} />
-									{/if}
-								</div>
-								{#if stale}
-									{@render staleNote()}
-								{/if}
-							</div>
-							<input
-								name="{kind}Count"
-								type="number"
-								class="field-input w-20"
-								aria-label="Count of {entry.label}"
-								aria-invalid={invalidCount}
-								aria-describedby={invalidCount ? validationId : undefined}
-								min="1"
-								step="1"
-								bind:value={entry.count}
-								use:focusCountInput={`${kind}:${entry.id}`}
-							/>
-							<button
-								type="button"
-								class="btn-icon h-7 w-7 text-xs"
-								aria-label="Remove {entry.label}"
-								onclick={() => removeCounted(kind, entry.id)}
-							>
-								<X class="h-3.5 w-3.5" />
-							</button>
-						</li>
-					{/each}
-				</ul>
-			{/if}
-			{#if countedPickerOpen === kind}
-				{#if kind === 'switch'}
-					<ItemPicker
-						userId={userContext.userId}
-						fetchPage={(userId, request) => switchesApi.listSwitches({ userId, ...request })}
-						itemKey={(sw) => sw.id ?? ''}
-						getLabel={(sw) => sw.name}
-						getSublabel={(sw) => sw.brand}
-						getImageUrl={(sw) => shownUrl(sw.image)}
-						placeholder="Search switches…"
-						labelBadge={switchModdedBadge}
-						cache={switchPickerCache}
-						onPick={(sw) => addCounted('switch', sw, shownUrl(sw.image), sw.mods)}
-						onCancel={closeCountedPicker}
-					/>
-				{:else}
-					<ItemPicker
-						userId={userContext.userId}
-						fetchPage={(userId, request) => ecPartsApi.listECParts({ userId, ...request })}
-						itemKey={(part) => part.id}
-						getLabel={(part) => part.name}
-						getSublabel={(part) => `${part.brand} · ${ecPartTypeLabel(part.partType)}`}
-						getImageUrl={(part) => shownUrl(part.image)}
-						placeholder="Search EC parts…"
-						cache={ecPartPickerCache}
-						onPick={(part) => addCounted('ecPart', part, shownUrl(part.image))}
-						onCancel={closeCountedPicker}
-					/>
-				{/if}
-				<button type="button" class="btn self-start" onclick={closeCountedPicker}>Done</button>
-			{:else}
-				<button
-					type="button"
-					class="btn self-start"
-					use:focusOnMount={refocusCountedTrigger}
-					onclick={() => (countedPickerOpen = kind)}
-				>
-					{kind === 'switch' ? '+ Add switch' : '+ Add EC part'}
-				</button>
-			{/if}
-		</div>
-	{/snippet}
 
 	<div class="flex flex-col gap-1.5">
 		<span class="field-label">Keycap kits</span>
@@ -1322,24 +1263,4 @@
 		<textarea name="notes" class="field-input" rows="5" maxlength="1000" bind:value={notes}
 		></textarea>
 	</label>
-
-	{#if validationError}
-		<p id={validationId} class="text-sm" role="alert" style="color: var(--danger)">
-			{validationError}
-		</p>
-	{/if}
-	{#snippet staleNote()}
-		<p class="text-xs" style="color: var(--danger)">No longer in your collection</p>
-	{/snippet}
-
-	{#if error}
-		<p class="text-sm" role="alert" style="color: var(--danger)">{error}</p>
-	{/if}
-
-	<div class="mt-2 flex gap-2">
-		<button type="submit" class="btn btn-accent" disabled={saving || imageBusy}>
-			{saving ? 'Saving…' : initial ? 'Save changes' : 'Add build'}
-		</button>
-		<button type="button" class="btn" disabled={saving} onclick={onCancel}>Cancel</button>
-	</div>
-</form>
+</FormShell>

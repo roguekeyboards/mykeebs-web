@@ -1,4 +1,8 @@
 <script lang="ts">
+	import { trackDirty } from '#lib/dirty.js';
+	import FormShell from '#lib/components/FormShell.svelte';
+	import SelectField from '#lib/components/SelectField.svelte';
+	import TextField from '#lib/components/TextField.svelte';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
 	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
@@ -7,12 +11,11 @@
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
 	import BulkPurchaseFields from '#lib/components/BulkPurchaseFields.svelte';
-	import { lookupsApi } from '#lib/api/client.js';
 	import {
 		bulkPurchaseDrafts,
 		bulkPurchaseError,
 		bulkPurchaseInputs,
-		bulkPurchasesKey,
+		filledPurchases,
 		bulkPurchasesSummary
 	} from '#lib/purchases.js';
 
@@ -36,7 +39,6 @@
 
 	const initialImageUrl = $derived(shownUrl(initial?.image));
 
-	// Read once: a form keeps its in-progress edits when `initial` refreshes.
 	const seed = untrack(() => initial);
 
 	const uid = $props.id();
@@ -91,35 +93,6 @@
 		const n = Number(trimmed);
 		return Number.isNaN(n) ? undefined : n;
 	}
-
-	let switchTypes = $state<string[]>([]);
-	let switchMaterials = $state<string[]>([]);
-	let springMaterials = $state<string[]>([]);
-	let vendors = $state<string[]>([]);
-	let orderStatuses = $state<string[]>([]);
-
-	function optionsWith(loaded: string[], current: string): string[] {
-		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
-	}
-
-	$effect(() => {
-		Promise.all([
-			lookupsApi.getLookup({ category: 'switch_type' }),
-			lookupsApi.getLookup({ category: 'switch_material' }),
-			lookupsApi.getLookup({ category: 'switch_spring_material' }),
-			lookupsApi.getLookup({ category: 'vendor' }),
-			lookupsApi.getLookup({ category: 'order_status' })
-		])
-			.then(([type, material, spring, vendor, status]) => {
-				switchTypes = type.values;
-				switchMaterials = material.values;
-				springMaterials = spring.values;
-				vendors = vendor.values;
-				orderStatuses = status.values;
-			})
-			// Lookups only populate suggestions; the fields work without them.
-			.catch(() => {});
-	});
 
 	let imageBusy = $state(false);
 	let imageError = $state<string | null>(null);
@@ -181,61 +154,34 @@
 		}
 	}
 
-	const initialBrand = seed?.brand ?? '';
-	const initialManufacturer = seed?.manufacturer ?? '';
-	const initialName = seed?.name ?? '';
-	const initialType = seed?.type ?? '';
-	const initialPins = seed?.pins != null ? String(seed.pins) : '';
-	const initialFactoryLubed = seed?.factoryLubed ?? false;
-	const initialTopHousing = seed?.material?.topHousing ?? '';
-	const initialBottomHousing = seed?.material?.bottomHousing ?? '';
-	const initialStem = seed?.material?.stem ?? '';
-	const initialActuation = seed?.force?.actuation;
-	const initialBottomOut = seed?.force?.bottomOut;
-	const initialSpringMaterial = seed?.spring?.material ?? '';
-	const initialSpringLength = seed?.spring?.length;
-	const initialPreTravel = seed?.spring?.preTravel;
-	const initialTotalTravel = seed?.spring?.totalTravel;
-	const initialPurchases = bulkPurchasesKey(bulkPurchaseDrafts(seed?.purchases));
-	const initialNotes = seed?.notes ?? '';
-	const initialVisibility = seed?.visibility ?? Visibility.Private;
+	const changed = trackDirty(() => [
+		brand,
+		manufacturer,
+		name,
+		type,
+		pins,
+		factoryLubed,
+		topHousing,
+		bottomHousing,
+		stem,
+		actuation,
+		bottomOut,
+		springMaterial,
+		springLength,
+		preTravel,
+		totalTravel,
+		filledPurchases(purchases),
+		notes,
+		visibility
+	]);
 
 	export function isDirty(): boolean {
-		return (
-			brand !== initialBrand ||
-			manufacturer !== initialManufacturer ||
-			name !== initialName ||
-			type !== initialType ||
-			pins !== initialPins ||
-			factoryLubed !== initialFactoryLubed ||
-			topHousing !== initialTopHousing ||
-			bottomHousing !== initialBottomHousing ||
-			stem !== initialStem ||
-			actuation != initialActuation ||
-			bottomOut != initialBottomOut ||
-			springMaterial !== initialSpringMaterial ||
-			springLength != initialSpringLength ||
-			preTravel != initialPreTravel ||
-			totalTravel != initialTotalTravel ||
-			bulkPurchasesKey(purchases) !== initialPurchases ||
-			notes !== initialNotes ||
-			visibility !== initialVisibility ||
-			stagedImage != null
-		);
+		return changed() || stagedImage != null;
 	}
 
 	let validationError = $state<string | null>(null);
-	const validationId = `validation-${uid}`;
 
-	function guardEnterSubmit(event: KeyboardEvent) {
-		if (event.key !== 'Enter') return;
-		const target = event.target as HTMLElement;
-		if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
-		event.preventDefault();
-	}
-
-	function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
+	function handleSubmit() {
 		validationError = null;
 
 		if (!brand.trim() || !name.trim() || !type.trim()) {
@@ -293,10 +239,16 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form class="flex flex-col gap-5" onsubmit={handleSubmit} onkeydown={guardEnterSubmit}>
-	<h2 class="heading-lg text-2xl">{initial ? 'Edit switch' : 'Add switch'}</h2>
-
+<FormShell
+	heading={initial ? 'Edit switch' : 'Add switch'}
+	submitLabel={initial ? 'Save changes' : 'Add switch'}
+	{saving}
+	busy={imageBusy}
+	{error}
+	{validationError}
+	onSubmit={handleSubmit}
+	{onCancel}
+>
 	<div class="flex items-center gap-4">
 		{#if initial && initialImageUrl}
 			<img
@@ -348,68 +300,21 @@
 	</fieldset>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Brand <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="brand"
-				type="text"
-				class="field-input"
-				bind:value={brand}
-				aria-required="true"
-				aria-invalid={validationError !== null && !brand.trim()}
-				aria-describedby={validationError !== null && !brand.trim() ? validationId : undefined}
-				autocomplete="off"
-				data-autofocus
-			/>
-		</label>
+		<TextField label="Brand" name="brand" bind:value={brand} required autofocus />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Name <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="name"
-				type="text"
-				class="field-input"
-				bind:value={name}
-				aria-required="true"
-				aria-invalid={validationError !== null && !name.trim()}
-				aria-describedby={validationError !== null && !name.trim() ? validationId : undefined}
-				autocomplete="off"
-			/>
-		</label>
+		<TextField label="Name" name="name" bind:value={name} required />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Type <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<select
-				name="type"
-				class="field-select w-full"
-				bind:value={type}
-				aria-required="true"
-				aria-invalid={validationError !== null && !type.trim()}
-				aria-describedby={validationError !== null && !type.trim() ? validationId : undefined}
-			>
-				<option value="" disabled>Select a type…</option>
-				{#each optionsWith(switchTypes, type) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField
+			label="Type"
+			name="type"
+			category="switch_type"
+			bind:value={type}
+			placeholder="Select a type…"
+			placeholderDisabled
+			required
+		/>
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">Manufacturer</span>
-			<input
-				name="manufacturer"
-				type="text"
-				class="field-input"
-				bind:value={manufacturer}
-				autocomplete="off"
-			/>
-		</label>
+		<TextField label="Manufacturer" name="manufacturer" bind:value={manufacturer} />
 
 		<div class="flex flex-col gap-1.5">
 			<label class="field-label" for="{uid}-pins">Pins</label>
@@ -438,33 +343,19 @@
 			<span class="field-group-hint">— {constructionSummary}</span>
 		</summary>
 		<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-3">
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Top housing</span>
-				<select name="topHousing" class="field-select w-full" bind:value={topHousing}>
-					<option value="">—</option>
-					{#each optionsWith(switchMaterials, topHousing) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Bottom housing</span>
-				<select name="bottomHousing" class="field-select w-full" bind:value={bottomHousing}>
-					<option value="">—</option>
-					{#each optionsWith(switchMaterials, bottomHousing) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Stem</span>
-				<select name="stem" class="field-select w-full" bind:value={stem}>
-					<option value="">—</option>
-					{#each optionsWith(switchMaterials, stem) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
+			<SelectField
+				label="Top housing"
+				name="topHousing"
+				category="switch_material"
+				bind:value={topHousing}
+			/>
+			<SelectField
+				label="Bottom housing"
+				name="bottomHousing"
+				category="switch_material"
+				bind:value={bottomHousing}
+			/>
+			<SelectField label="Stem" name="stem" category="switch_material" bind:value={stem} />
 		</div>
 	</details>
 
@@ -496,15 +387,12 @@
 					bind:value={bottomOut}
 				/>
 			</label>
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Spring material</span>
-				<select name="springMaterial" class="field-select w-full" bind:value={springMaterial}>
-					<option value="">—</option>
-					{#each optionsWith(springMaterials, springMaterial) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
+			<SelectField
+				label="Spring material"
+				name="springMaterial"
+				category="switch_spring_material"
+				bind:value={springMaterial}
+			/>
 			<label class="flex flex-col gap-1.5">
 				<span class="field-label">Spring length (mm)</span>
 				<input
@@ -547,12 +435,7 @@
 			<span class="field-group-hint">— {purchaseSummary}</span>
 		</summary>
 		<div class="field-group-body">
-			<BulkPurchaseFields
-				bind:purchases
-				{vendors}
-				{orderStatuses}
-				priceHint="The total paid for all of them."
-			/>
+			<BulkPurchaseFields bind:purchases priceHint="The total paid for all of them." />
 		</div>
 	</details>
 
@@ -561,20 +444,4 @@
 		<textarea name="notes" class="field-input" rows="5" maxlength="1000" bind:value={notes}
 		></textarea>
 	</label>
-
-	{#if validationError}
-		<p id={validationId} class="text-sm" role="alert" style="color: var(--danger)">
-			{validationError}
-		</p>
-	{/if}
-	{#if error}
-		<p class="text-sm" role="alert" style="color: var(--danger)">{error}</p>
-	{/if}
-
-	<div class="mt-2 flex gap-2">
-		<button type="submit" class="btn btn-accent" disabled={saving || imageBusy}>
-			{saving ? 'Saving…' : initial ? 'Save changes' : 'Add switch'}
-		</button>
-		<button type="button" class="btn" disabled={saving} onclick={onCancel}>Cancel</button>
-	</div>
-</form>
+</FormShell>

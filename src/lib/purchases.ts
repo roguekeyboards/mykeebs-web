@@ -5,22 +5,65 @@ import type {
 	PurchaseInput
 } from '@roguekeyboards/mykeebs-api-client';
 import { awaitingDelivery } from '#lib/estimated-delivery.js';
-import {
-	purchaseDateError,
-	purchaseDraft,
-	purchaseInput,
-	purchaseSummary,
-	type PurchaseDraft
-} from '#lib/keyboard-parts.js';
+import { toDateInput } from '#lib/format.js';
+
+export type PurchaseDraft = {
+	vendor: string;
+	price: number | undefined;
+	orderDate: string;
+	deliveryDate: string;
+	estimatedDeliveryDate: string;
+	orderStatus: string;
+};
+
+export function purchaseDraft(purchase?: Purchase): PurchaseDraft {
+	return {
+		vendor: purchase?.vendor ?? '',
+		price: purchase?.price,
+		orderDate: toDateInput(purchase?.orderDate),
+		deliveryDate: toDateInput(purchase?.deliveryDate),
+		estimatedDeliveryDate: toDateInput(purchase?.estimatedDeliveryDate),
+		orderStatus: purchase?.orderStatus ?? ''
+	};
+}
+
+export function purchaseInput(draft: PurchaseDraft): PurchaseInput | undefined {
+	const input: PurchaseInput = {
+		vendor: draft.vendor.trim() || undefined,
+		price: draft.price ?? undefined,
+		orderDate: toDate(draft.orderDate),
+		deliveryDate: toDate(draft.deliveryDate),
+		estimatedDeliveryDate: toDate(draft.estimatedDeliveryDate),
+		orderStatus: draft.orderStatus.trim() || undefined
+	};
+	return Object.values(input).some((v) => v !== undefined) ? input : undefined;
+}
+
+function toDate(input: string): Date | undefined {
+	return input.trim() ? new Date(input.trim()) : undefined;
+}
+
+export function purchaseDateError(draft: PurchaseDraft): string | undefined {
+	const orderDate = draft.orderDate.trim();
+	const before = (date: string) =>
+		orderDate !== '' && date.trim() !== '' && date.trim() < orderDate;
+	if (before(draft.deliveryDate)) return "Delivery date can't be before the order date.";
+	if (before(draft.estimatedDeliveryDate))
+		return "Estimated delivery can't be before the order date.";
+	return undefined;
+}
+
+export function purchaseSummary(draft: PurchaseDraft): string | undefined {
+	return [draft.vendor.trim(), draft.orderStatus.trim()].filter(Boolean).join(' · ') || undefined;
+}
+
+export type PurchaseDateField = 'orderDate' | 'deliveryDate' | 'estimatedDeliveryDate';
 
 type WithPurchases = { purchases?: Purchase[] };
 
 const isCancelled = (p: Purchase) => p.orderStatus?.toLowerCase() === 'cancelled';
 
-export function earliestDate(
-	item: WithPurchases,
-	field: 'orderDate' | 'deliveryDate' | 'estimatedDeliveryDate'
-): number | undefined {
+export function earliestDate(item: WithPurchases, field: PurchaseDateField): number | undefined {
 	const purchases = item.purchases ?? [];
 	if (field === 'estimatedDeliveryDate') {
 		return earliest(
@@ -32,10 +75,7 @@ export function earliestDate(
 	return earliest(live.length > 0 ? live : purchases, field);
 }
 
-function earliest(
-	purchases: Purchase[],
-	field: 'orderDate' | 'deliveryDate' | 'estimatedDeliveryDate'
-): number | undefined {
+function earliest(purchases: Purchase[], field: PurchaseDateField): number | undefined {
 	const times = purchases.flatMap((p) => {
 		const date = p[field];
 		return date ? [date.getTime()] : [];
@@ -62,7 +102,7 @@ export function bulkPurchaseDrafts(purchases: BulkPurchase[] | undefined): BulkP
 const isFilled = (draft: BulkPurchaseDraft) =>
 	purchaseInput(draft) !== undefined || draft.quantity != null;
 
-function filledPurchases(
+export function filledPurchases(
 	drafts: BulkPurchaseDraft[]
 ): (PurchaseInput & { quantity: number | undefined })[] {
 	return drafts
@@ -74,10 +114,6 @@ export function bulkPurchaseInputs(drafts: BulkPurchaseDraft[]): BulkPurchaseInp
 	return filledPurchases(drafts).flatMap(({ quantity, ...purchase }) =>
 		quantity != null ? [{ ...purchase, quantity }] : []
 	);
-}
-
-export function bulkPurchasesKey(drafts: BulkPurchaseDraft[]): string {
-	return JSON.stringify(filledPurchases(drafts));
 }
 
 function bulkPurchaseDraftError(draft: BulkPurchaseDraft): string | undefined {

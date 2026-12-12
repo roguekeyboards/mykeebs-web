@@ -2,7 +2,7 @@
 	import type { Artisan } from '@roguekeyboards/mykeebs-api-client';
 	import { resolve } from '$app/paths';
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
-	import { keycapSetLabel } from '#lib/deskmats.js';
+	import { keycapSetLabel } from '#lib/keycap-set.js';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 
