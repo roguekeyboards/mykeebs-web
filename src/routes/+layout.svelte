@@ -18,11 +18,13 @@
 		setProfileSubNavContext,
 		type ProfileSubNavContext
 	} from '#lib/profile-subnav-context.js';
+	import { createLookupCache, setLookupCache } from '#lib/lookups.svelte.js';
 
 	let { children } = $props();
 
 	const profileSubNav: ProfileSubNavContext = $state({ profile: null });
 	setProfileSubNavContext(profileSubNav);
+	setLookupCache(createLookupCache());
 
 	onMount(() => {
 		initAuth();
