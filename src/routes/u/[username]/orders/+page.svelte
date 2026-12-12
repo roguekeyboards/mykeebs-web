@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { resolve } from '$app/paths';
+	import OpenItemLink from '#lib/components/OpenItemLink.svelte';
 	import { fetchCollection } from '#lib/collection-lists.js';
 	import PageStatus from '#lib/components/PageStatus.svelte';
 	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
@@ -10,7 +10,6 @@
 		ORDER_KIND_LABELS,
 		ordersAwaitingDelivery,
 		sectionsByQuarter,
-		type Order,
 		type OrderSection
 	} from '#lib/order-tracker.js';
 	import { pageTitle } from '#lib/page-title.js';
@@ -60,11 +59,6 @@
 		artisan: '/u/[username]/artisans',
 		deskmat: '/u/[username]/deskmats'
 	} as const;
-
-	function orderHref(order: Order): string {
-		const list = resolve(LIST_ROUTES[order.kind], { username: userContext.username });
-		return `${list}?open=${encodeURIComponent(order.itemId)}`;
-	}
 
 	function sectionSummary(section: OrderSection): string {
 		const count = `${section.orders.length} ${section.orders.length === 1 ? 'order' : 'orders'}`;
@@ -145,9 +139,10 @@
 					{#each section.orders as order (order.key)}
 						{@const late = isLate(order, today)}
 						<li>
-							<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
-							<a
-								href={orderHref(order)}
+							<OpenItemLink
+								route={LIST_ROUTES[order.kind]}
+								username={userContext.username}
+								id={order.itemId}
 								class="order-row grid items-center gap-x-4 gap-y-1 rounded-lg px-3 py-3"
 							>
 								<span class="area-kind text-faint text-xs tracking-wider uppercase">
@@ -182,8 +177,7 @@
 										? (formatPrice(order.purchase.price, order.purchase.currency) ?? '')
 										: ''}
 								</span>
-							</a>
-							<!-- eslint-enable svelte/no-navigation-without-resolve -->
+							</OpenItemLink>
 						</li>
 					{/each}
 				</ul>
@@ -196,13 +190,13 @@
 	.order-list {
 		container-type: inline-size;
 	}
-	.order-row {
+	.order-list :global(.order-row) {
 		grid-template-columns: 6rem minmax(0, 1fr) 9rem 7.5rem 7.5rem 8rem minmax(6.5rem, max-content);
 		grid-template-areas: 'kind name vendor status ordered est price';
 		color: var(--text);
 		border-bottom: 1px solid var(--surface);
 	}
-	.order-row:hover {
+	.order-list :global(.order-row:hover) {
 		background: var(--surface-hover);
 	}
 	.area-kind {
@@ -227,7 +221,7 @@
 		grid-area: price;
 	}
 	@container (max-width: 64rem) {
-		.order-row {
+		.order-list :global(.order-row) {
 			grid-template-columns: 6rem minmax(0, 1fr) auto auto auto;
 			grid-template-areas:
 				'kind name name name vendor'
@@ -240,17 +234,17 @@
 		}
 	}
 	@container (max-width: 32rem) {
-		.order-row {
+		.order-list :global(.order-row) {
 			grid-template-columns: minmax(0, 1fr) auto auto;
 			grid-template-areas:
 				'kind vendor vendor'
 				'name name price'
 				'status ordered est';
 		}
-		.order-row :global(.status-badge) {
+		.order-list :global(.order-row) :global(.status-badge) {
 			padding: 0.2rem 0.4rem;
 		}
-		.order-row :global(.status-badge-label) {
+		.order-list :global(.order-row) :global(.status-badge-label) {
 			position: absolute;
 			width: 1px;
 			height: 1px;

@@ -1,3 +1,4 @@
+import { PIXEL } from '#lib/test-support/fixtures.js';
 import { page } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -166,8 +167,8 @@ describe('BuildDetails.svelte image moderation', () => {
 				...build,
 				images: [
 					{ imageId: 'rejected', status: ImageStatus.Rejected, rejectionReason: 'Explicit' },
-					{ imageId: 'pending', url: 'https://img.example/p.png', status: ImageStatus.Pending },
-					{ imageId: 'approved', url: 'https://img.example/a.png', status: ImageStatus.Approved }
+					{ imageId: 'pending', url: `${PIXEL}#p`, status: ImageStatus.Pending },
+					{ imageId: 'approved', url: `${PIXEL}#a`, status: ImageStatus.Approved }
 				]
 			},
 			onKeyboardClick: vi.fn(),
@@ -187,6 +188,31 @@ describe('BuildDetails.svelte image moderation', () => {
 			.toBeInTheDocument();
 		await page.getByRole('button', { name: 'View full size image' }).click();
 		expect(onImageClick).toHaveBeenCalledWith(0);
+	});
+});
+
+describe('BuildDetails.svelte expired photos', () => {
+	it('hides a photo that fails to load and reports it', async () => {
+		const onImageError = vi.fn();
+		await render(BuildDetails, {
+			build: {
+				...build,
+				images: [{ imageId: 'i1', url: 'data:image/png;base64,bm90IGFuIGltYWdl' }]
+			},
+			onKeyboardClick: vi.fn(),
+			onSwitchClick: vi.fn(),
+			onECPartClick: vi.fn(),
+			onKeycapKitClick: vi.fn(),
+			onArtisanClick: vi.fn(),
+			onImageClick: vi.fn(),
+			onImageError,
+			showPrice: true
+		});
+
+		await vi.waitFor(() => expect(onImageError).toHaveBeenCalledOnce());
+		await expect
+			.element(page.getByRole('button', { name: 'View full size image' }))
+			.not.toBeInTheDocument();
 	});
 });
 

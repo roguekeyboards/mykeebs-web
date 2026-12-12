@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { artisanByline } from '#lib/artisans.js';
 	import type { Artisan, KeycapKit, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
-	import { resolve } from '$app/paths';
+	import OpenItemLink from '#lib/components/OpenItemLink.svelte';
+	import SpecList from '#lib/components/SpecList.svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import { formatPrice } from '#lib/format.js';
@@ -52,14 +53,7 @@
 	{/if}
 </div>
 
-{#if totalCost}
-	<dl class="spec-list mt-6 sm:w-1/2">
-		<div class="spec-row">
-			<dt>Total cost</dt>
-			<dd>{totalCost}</dd>
-		</div>
-	</dl>
-{/if}
+<SpecList rows={[['Total cost', totalCost]]} class="mt-6 sm:w-1/2" />
 
 <div class="mt-6 flex items-center justify-between">
 	<h3 class="section-label">Kits</h3>
@@ -134,14 +128,12 @@
 				{@const imageUrl = shownUrl(artisan.image)}
 				{@const byline = artisanByline(artisan)}
 				<li>
-					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
-					<a
-						href="{resolve('/u/[username]/artisans', { username })}?open={encodeURIComponent(
-							artisan.id
-						)}"
+					<OpenItemLink
+						route="/u/[username]/artisans"
+						{username}
+						id={artisan.id}
 						class="kc-card flex items-center gap-3 p-2"
 					>
-						<!-- eslint-enable svelte/no-navigation-without-resolve -->
 						{#if imageUrl && !failedArtisanImages.has(imageUrl)}
 							<img
 								src={imageUrl}
@@ -156,7 +148,7 @@
 							<span class="block truncate font-semibold" title={artisan.name}>{artisan.name}</span>
 							<span class="text-muted block truncate text-sm" title={byline}>{byline}</span>
 						</span>
-					</a>
+					</OpenItemLink>
 				</li>
 			{/each}
 		</ul>

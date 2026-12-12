@@ -12,8 +12,7 @@
 		BuildInput,
 		ECPart,
 		Keyboard,
-		Purchase,
-		Image,
+		KeycapKit,
 		Switch as SwitchModel
 	} from '@roguekeyboards/mykeebs-api-client';
 	import {
@@ -32,9 +31,11 @@
 	import { fetchAllPages } from '#lib/pagination.js';
 	import { stepIndex } from '#lib/step-index.js';
 	import { uploadImage } from '#lib/upload.js';
-	import { anyPending, primaryImageUrl, shownUrl, viewableImages } from '#lib/image-moderation.js';
+	import { anyPending, primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import Modal from '#lib/components/Modal.svelte';
+	import DetailModal from '#lib/components/DetailModal.svelte';
+	import { detailLoader } from '#lib/detail-loader.svelte.js';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import BuildDetails from '#lib/components/BuildDetails.svelte';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
@@ -58,10 +59,43 @@
 		| { status: 'ready'; keyboard: Keyboard | null; builds: Build[] };
 
 	let view = $state<ViewState>({ status: 'loading' });
+	let loadToken = 0;
+	let shownKey = '';
+	let refreshFailed = $state(false);
+	let missingBuild = $state(false);
 
 	const buildsHeading = $derived(
 		view.status === 'ready' ? `${view.keyboard?.name ?? 'Deleted keyboard'} builds` : 'Builds'
 	);
+
+	type FormMode = { mode: 'edit'; build: Build } | { mode: 'closed' };
+
+	let selectedBuild = $state<Build | null>(null);
+	let detailError = $state<string | null>(null);
+	let detailLoading = $state(false);
+	let formMode = $state<FormMode>({ mode: 'closed' });
+	let saving = $state(false);
+	let saveError = $state<string | null>(null);
+	let staleRefs = $state<StaleBuildRefs | null>(null);
+	let deleting = $state(false);
+	let deleteError = $state<string | null>(null);
+	let confirmingDelete = $state(false);
+	let form = $state<{ isDirty(): boolean } | null>(null);
+
+	let galleryViewerOpen = $state(false);
+	let galleryIndex = $state(0);
+	const buildGalleryImages = $derived(viewableImages(selectedBuild?.images));
+
+	let detailToken = 0;
+
+	const keyboardDetail = detailLoader<Keyboard>({ failed: 'Could not load this keyboard.' });
+	const switchDetail = detailLoader<SwitchModel>({ failed: 'Could not load this switch.' });
+	const ecPartDetail = detailLoader<ECPart>({ failed: 'Could not load this EC part.' });
+	const kitDetail = detailLoader<KeycapKit>({
+		failed: 'Could not load this kit.',
+		missing: 'This kit no longer exists.'
+	});
+	const artisanDetail = detailLoader<Artisan>({ failed: 'Could not load this artisan.' });
 
 	const failedImages = new SvelteSet<string>();
 	function mergeFreshImages(fresh: Build, buildId: string) {
@@ -90,11 +124,6 @@
 		},
 		() => (view.status === 'ready' ? view.builds : [])
 	);
-
-	let loadToken = 0;
-	let shownKey = '';
-	let refreshFailed = $state(false);
-	let missingBuild = $state(false);
 
 	async function load(userId: string, kId: string) {
 		const token = ++loadToken;
@@ -137,66 +166,6 @@
 	$effect(() => {
 		if (userContext.userId && keyboardId) load(userContext.userId, keyboardId);
 	});
-
-	type FormMode = { mode: 'edit'; build: Build } | { mode: 'closed' };
-
-	let selectedBuild = $state<Build | null>(null);
-	let detailError = $state<string | null>(null);
-	let detailLoading = $state(false);
-	let formMode = $state<FormMode>({ mode: 'closed' });
-	let saving = $state(false);
-	let saveError = $state<string | null>(null);
-	let staleRefs = $state<StaleBuildRefs | null>(null);
-	let deleting = $state(false);
-	let deleteError = $state<string | null>(null);
-	let confirmingDelete = $state(false);
-	let form = $state<{ isDirty(): boolean } | null>(null);
-
-	let galleryViewerOpen = $state(false);
-	let galleryIndex = $state(0);
-	const buildGalleryImages = $derived(viewableImages(selectedBuild?.images));
-
-	let keyboardDetail = $state<Keyboard | null>(null);
-	let keyboardDetailError = $state<string | null>(null);
-	let keyboardDetailLoading = $state(false);
-	let keyboardGalleryViewerOpen = $state(false);
-	let keyboardGalleryIndex = $state(0);
-	const keyboardGalleryImages = $derived(viewableImages(keyboardDetail?.images));
-
-	let switchDetail = $state<SwitchModel | null>(null);
-	let switchDetailError = $state<string | null>(null);
-	let switchDetailLoading = $state(false);
-	let switchViewerOpen = $state(false);
-	const switchImageUrl = $derived(shownUrl(switchDetail?.image));
-
-	let ecPartDetail = $state<ECPart | null>(null);
-	let ecPartDetailError = $state<string | null>(null);
-	let ecPartDetailLoading = $state(false);
-	let ecPartViewerOpen = $state(false);
-	const ecPartImageUrl = $derived(shownUrl(ecPartDetail?.image));
-
-	let kitDetail = $state<{
-		name: string;
-		image: Image | undefined;
-		purchase: Purchase | undefined;
-	} | null>(null);
-	let kitDetailError = $state<string | null>(null);
-	let kitDetailLoading = $state(false);
-	let kitViewerOpen = $state(false);
-	const kitImageUrl = $derived(shownUrl(kitDetail?.image));
-
-	let artisanDetail = $state<Artisan | null>(null);
-	let artisanDetailError = $state<string | null>(null);
-	let artisanDetailLoading = $state(false);
-	let artisanViewerOpen = $state(false);
-	const artisanImageUrl = $derived(shownUrl(artisanDetail?.image));
-
-	let detailToken = 0;
-	let keyboardDetailToken = 0;
-	let switchDetailToken = 0;
-	let ecPartDetailToken = 0;
-	let kitDetailToken = 0;
-	let artisanDetailToken = 0;
 
 	async function openBuild(buildId: string) {
 		const userId = userContext.userId;
@@ -315,160 +284,40 @@
 		}
 	}
 
-	async function openKeyboardDetail(kId: string) {
+	function openKeyboardDetail(kId: string) {
+		const userId = userContext.userId;
+		if (userId)
+			void keyboardDetail.load(() => keyboardsApi.getKeyboard({ userId, keyboardId: kId }));
+	}
+
+	function openSwitchDetail(switchId: string) {
+		const userId = userContext.userId;
+		if (userId) void switchDetail.load(() => switchesApi.getSwitch({ userId, switchId }));
+	}
+
+	function openECPartDetail(ecPartId: string) {
+		const userId = userContext.userId;
+		if (userId) void ecPartDetail.load(() => ecPartsApi.getECPart({ userId, ecPartId }));
+	}
+
+	function openKitDetail(keycapSetId: string, kitId: string) {
 		const userId = userContext.userId;
 		if (!userId) return;
-
-		const token = ++keyboardDetailToken;
-		keyboardDetailError = null;
-		keyboardDetailLoading = true;
-		keyboardDetail = null;
-		try {
-			const keyboard = await keyboardsApi.getKeyboard({ userId, keyboardId: kId });
-			if (token === keyboardDetailToken) keyboardDetail = keyboard;
-		} catch {
-			if (token === keyboardDetailToken) keyboardDetailError = 'Could not load this keyboard.';
-		} finally {
-			if (token === keyboardDetailToken) keyboardDetailLoading = false;
-		}
-	}
-
-	function closeKeyboardDetail() {
-		keyboardDetailToken++;
-		keyboardDetail = null;
-		keyboardDetailError = null;
-		keyboardDetailLoading = false;
-		keyboardGalleryViewerOpen = false;
-		keyboardGalleryIndex = 0;
-	}
-
-	async function openSwitchDetail(switchId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		const token = ++switchDetailToken;
-		switchDetailError = null;
-		switchDetailLoading = true;
-		switchDetail = null;
-		try {
-			const sw = await switchesApi.getSwitch({ userId, switchId });
-			if (token === switchDetailToken) switchDetail = sw;
-		} catch {
-			if (token === switchDetailToken) switchDetailError = 'Could not load this switch.';
-		} finally {
-			if (token === switchDetailToken) switchDetailLoading = false;
-		}
-	}
-
-	function closeSwitchDetail() {
-		switchDetailToken++;
-		switchDetail = null;
-		switchDetailError = null;
-		switchDetailLoading = false;
-		switchViewerOpen = false;
-	}
-
-	async function openECPartDetail(ecPartId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		const token = ++ecPartDetailToken;
-		ecPartDetailError = null;
-		ecPartDetailLoading = true;
-		ecPartDetail = null;
-		try {
-			const part = await ecPartsApi.getECPart({ userId, ecPartId });
-			if (token === ecPartDetailToken) ecPartDetail = part;
-		} catch {
-			if (token === ecPartDetailToken) ecPartDetailError = 'Could not load this EC part.';
-		} finally {
-			if (token === ecPartDetailToken) ecPartDetailLoading = false;
-		}
-	}
-
-	function closeECPartDetail() {
-		ecPartDetailToken++;
-		ecPartDetail = null;
-		ecPartDetailError = null;
-		ecPartDetailLoading = false;
-		ecPartViewerOpen = false;
-	}
-
-	async function openKitDetail(keycapSetId: string, kitId: string) {
-		const userId = userContext.userId;
-		if (!userId) return;
-
-		const token = ++kitDetailToken;
-		kitDetailError = null;
-		kitDetailLoading = true;
-		kitDetail = null;
-		try {
+		void kitDetail.load(async () => {
 			const set = await keycapSetsApi.getKeycapSet({ userId, keycapSetId });
-			if (token !== kitDetailToken) return;
-			const kit = set.kits?.find((k) => k.kitId === kitId);
-			if (!kit) {
-				kitDetailError = 'This kit no longer exists.';
-			} else {
-				kitDetail = { name: kit.name, image: kit.image, purchase: kit.purchase };
-			}
-		} catch {
-			if (token === kitDetailToken) kitDetailError = 'Could not load this kit.';
-		} finally {
-			if (token === kitDetailToken) kitDetailLoading = false;
-		}
+			return set.kits?.find((kit) => kit.kitId === kitId) ?? null;
+		});
 	}
 
-	function closeKitDetail() {
-		kitDetailToken++;
-		kitDetail = null;
-		kitDetailError = null;
-		kitDetailLoading = false;
-		kitViewerOpen = false;
-	}
-
-	async function openArtisanDetail(artisanId: string) {
+	function openArtisanDetail(artisanId: string) {
 		const userId = userContext.userId;
-		if (!userId) return;
-
-		const token = ++artisanDetailToken;
-		artisanDetailError = null;
-		artisanDetailLoading = true;
-		artisanDetail = null;
-		try {
-			const artisan = await artisansApi.getArtisan({ userId, artisanId });
-			if (token === artisanDetailToken) artisanDetail = artisan;
-		} catch {
-			if (token === artisanDetailToken) artisanDetailError = 'Could not load this artisan.';
-		} finally {
-			if (token === artisanDetailToken) artisanDetailLoading = false;
-		}
-	}
-
-	function closeArtisanDetail() {
-		artisanDetailToken++;
-		artisanDetail = null;
-		artisanDetailError = null;
-		artisanDetailLoading = false;
-		artisanViewerOpen = false;
+		if (userId) void artisanDetail.load(() => artisansApi.getArtisan({ userId, artisanId }));
 	}
 
 	const anyNestedOpen = $derived(
-		keyboardDetailLoading ||
-			keyboardDetailError !== null ||
-			keyboardDetail !== null ||
-			switchDetailLoading ||
-			switchDetailError !== null ||
-			switchDetail !== null ||
-			ecPartDetailLoading ||
-			ecPartDetailError !== null ||
-			ecPartDetail !== null ||
-			kitDetailLoading ||
-			kitDetailError !== null ||
-			kitDetail !== null ||
-			artisanDetailLoading ||
-			artisanDetailError !== null ||
-			artisanDetail !== null ||
-			galleryViewerOpen
+		[keyboardDetail, switchDetail, ecPartDetail, kitDetail, artisanDetail].some(
+			(detail) => detail.open
+		) || galleryViewerOpen
 	);
 </script>
 
@@ -618,6 +467,7 @@
 				galleryIndex = index;
 				galleryViewerOpen = true;
 			}}
+			onImageError={() => refetchStaleImages(build.id)}
 			{showPrice}
 		/>
 
@@ -682,162 +532,70 @@
 	/>
 {/if}
 
-<Modal
-	open={keyboardDetailLoading || keyboardDetailError !== null || keyboardDetail !== null}
+<DetailModal
+	detail={keyboardDetail}
 	label="Keyboard"
-	onClose={closeKeyboardDetail}
-	obscured={keyboardGalleryViewerOpen}
+	images={(keyboard) => viewableImages(keyboard.images)}
+	alt={(keyboard) => keyboard.name}
 >
-	{#if keyboardDetailLoading}
-		<p class="text-muted p-8 text-center text-lg" role="status">Loading&hellip;</p>
-	{:else if keyboardDetailError}
-		<p class="p-8 text-center text-lg" role="alert" style="color: var(--danger)">
-			{keyboardDetailError}
-		</p>
-	{:else if keyboardDetail}
-		<KeyboardDetails
-			keyboard={keyboardDetail}
-			onImageClick={(index) => {
-				keyboardGalleryIndex = index;
-				keyboardGalleryViewerOpen = true;
-			}}
-			{showPrice}
-		/>
-	{/if}
-</Modal>
+	{#snippet children(keyboard, view)}
+		<KeyboardDetails {keyboard} onImageClick={view} {showPrice} />
+	{/snippet}
+</DetailModal>
 
-{#if keyboardDetail && keyboardGalleryImages.length > 0}
-	{@const images = keyboardGalleryImages}
-	<ImageViewer
-		open={keyboardGalleryViewerOpen}
-		src={images[Math.min(keyboardGalleryIndex, images.length - 1)].url}
-		alt={keyboardDetail.name}
-		index={Math.min(keyboardGalleryIndex, images.length - 1)}
-		count={images.length}
-		onClose={() => (keyboardGalleryViewerOpen = false)}
-		onPrev={images.length > 1
-			? () => (keyboardGalleryIndex = stepIndex(keyboardGalleryIndex, -1, images.length))
-			: undefined}
-		onNext={images.length > 1
-			? () => (keyboardGalleryIndex = stepIndex(keyboardGalleryIndex, 1, images.length))
-			: undefined}
-	/>
-{/if}
-
-<Modal
-	open={switchDetailLoading || switchDetailError !== null || switchDetail !== null}
+<DetailModal
+	detail={switchDetail}
 	label="Switch"
-	onClose={closeSwitchDetail}
-	obscured={switchViewerOpen}
+	images={(sw) => viewableImages(sw.image && [sw.image])}
+	alt={(sw) => sw.name}
 >
-	{#if switchDetailLoading}
-		<p class="text-muted p-8 text-center text-lg" role="status">Loading&hellip;</p>
-	{:else if switchDetailError}
-		<p class="p-8 text-center text-lg" role="alert" style="color: var(--danger)">
-			{switchDetailError}
-		</p>
-	{:else if switchDetail}
-		<SwitchDetails sw={switchDetail} onImageClick={() => (switchViewerOpen = true)} {showPrice} />
-	{/if}
-</Modal>
+	{#snippet children(sw, view)}
+		<SwitchDetails {sw} onImageClick={() => view(0)} {showPrice} />
+	{/snippet}
+</DetailModal>
 
-{#if switchDetail && switchImageUrl}
-	<ImageViewer
-		open={switchViewerOpen}
-		src={switchImageUrl}
-		alt={switchDetail.name}
-		onClose={() => (switchViewerOpen = false)}
-	/>
-{/if}
-
-<Modal
-	open={ecPartDetailLoading || ecPartDetailError !== null || ecPartDetail !== null}
+<DetailModal
+	detail={ecPartDetail}
 	label="EC part"
-	onClose={closeECPartDetail}
-	obscured={ecPartViewerOpen}
+	images={(part) => viewableImages(part.image && [part.image])}
+	alt={(part) => part.name}
 >
-	{#if ecPartDetailLoading}
-		<p class="text-muted p-8 text-center text-lg" role="status">Loading&hellip;</p>
-	{:else if ecPartDetailError}
-		<p class="p-8 text-center text-lg" role="alert" style="color: var(--danger)">
-			{ecPartDetailError}
-		</p>
-	{:else if ecPartDetail}
-		<ECPartDetails part={ecPartDetail} onImageClick={() => (ecPartViewerOpen = true)} {showPrice} />
-	{/if}
-</Modal>
+	{#snippet children(part, view)}
+		<ECPartDetails {part} onImageClick={() => view(0)} {showPrice} />
+	{/snippet}
+</DetailModal>
 
-{#if ecPartDetail && ecPartImageUrl}
-	<ImageViewer
-		open={ecPartViewerOpen}
-		src={ecPartImageUrl}
-		alt={ecPartDetail.name}
-		onClose={() => (ecPartViewerOpen = false)}
-	/>
-{/if}
-
-<Modal
-	open={kitDetailLoading || kitDetailError !== null || kitDetail !== null}
+<DetailModal
+	detail={kitDetail}
 	label="Keycap kit"
-	onClose={closeKitDetail}
-	obscured={kitViewerOpen}
+	images={(kit) => viewableImages(kit.image && [kit.image])}
+	alt={(kit) => kit.name}
 >
-	{#if kitDetailLoading}
-		<p class="text-muted p-8 text-center text-lg" role="status">Loading&hellip;</p>
-	{:else if kitDetailError}
-		<p class="p-8 text-center text-lg" role="alert" style="color: var(--danger)">
-			{kitDetailError}
-		</p>
-	{:else if kitDetail}
-		{@const kit = kitDetail}
+	{#snippet children(kit, view)}
 		<KeycapKitDetails
 			name={kit.name}
 			image={kit.image}
 			imageFailed={false}
 			onImageError={() => {}}
-			onImageClick={() => (kitViewerOpen = true)}
+			onImageClick={() => view(0)}
 			purchase={kit.purchase}
 			{showPrice}
 		/>
-	{/if}
-</Modal>
+	{/snippet}
+</DetailModal>
 
-{#if kitDetail && kitImageUrl}
-	<ImageViewer
-		open={kitViewerOpen}
-		src={kitImageUrl}
-		alt={kitDetail.name}
-		onClose={() => (kitViewerOpen = false)}
-	/>
-{/if}
-
-<Modal
-	open={artisanDetailLoading || artisanDetailError !== null || artisanDetail !== null}
+<DetailModal
+	detail={artisanDetail}
 	label="Artisan"
-	onClose={closeArtisanDetail}
-	obscured={artisanViewerOpen}
+	images={(artisan) => viewableImages(artisan.image && [artisan.image])}
+	alt={(artisan) => artisan.name}
 >
-	{#if artisanDetailLoading}
-		<p class="text-muted p-8 text-center text-lg" role="status">Loading&hellip;</p>
-	{:else if artisanDetailError}
-		<p class="p-8 text-center text-lg" role="alert" style="color: var(--danger)">
-			{artisanDetailError}
-		</p>
-	{:else if artisanDetail}
+	{#snippet children(artisan, view)}
 		<ArtisanDetails
-			artisan={artisanDetail}
+			{artisan}
 			username={userContext.username}
-			onImageClick={() => (artisanViewerOpen = true)}
+			onImageClick={() => view(0)}
 			{showPrice}
 		/>
-	{/if}
-</Modal>
-
-{#if artisanDetail && artisanImageUrl}
-	<ImageViewer
-		open={artisanViewerOpen}
-		src={artisanImageUrl}
-		alt={artisanDetail.name}
-		onClose={() => (artisanViewerOpen = false)}
-	/>
-{/if}
+	{/snippet}
+</DetailModal>

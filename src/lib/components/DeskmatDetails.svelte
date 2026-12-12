@@ -1,12 +1,11 @@
 <script lang="ts">
-	import { SvelteSet } from 'svelte/reactivity';
 	import type { Deskmat } from '@roguekeyboards/mykeebs-api-client';
-	import { resolve } from '$app/paths';
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
 	import { deskmatSize, deskmatThickness, stitchedEdgesLabel } from '#lib/deskmats.js';
 	import { keycapSetLabel } from '#lib/keycap-set.js';
-	import { shownUrl, viewableImages } from '#lib/image-moderation.js';
-	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
+	import ImageGallery from '#lib/components/ImageGallery.svelte';
+	import OpenItemLink from '#lib/components/OpenItemLink.svelte';
+	import SpecList from '#lib/components/SpecList.svelte';
 
 	let {
 		deskmat,
@@ -22,18 +21,12 @@
 		showPrice: boolean;
 	} = $props();
 
-	const failedUrls = new SvelteSet<string>();
-	const viewable = $derived(viewableImages(deskmat.images));
-	const specs = $derived(
-		(
-			[
-				['Size', deskmatSize(deskmat)],
-				['Thickness', deskmatThickness(deskmat)],
-				['Material', deskmat.material],
-				['Stitched edges', stitchedEdgesLabel(deskmat.stitchedEdges)]
-			] as [string, string | undefined][]
-		).filter((row): row is [string, string] => Boolean(row[1]))
-	);
+	const specs = $derived<[string, string | undefined][]>([
+		['Size', deskmatSize(deskmat)],
+		['Thickness', deskmatThickness(deskmat)],
+		['Material', deskmat.material],
+		['Stitched edges', stitchedEdgesLabel(deskmat.stitchedEdges)]
+	]);
 </script>
 
 <div>
@@ -43,17 +36,15 @@
 	{#if deskmat.keycapSet}
 		<p class="mt-1 text-sm">
 			Matches
-			<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
-			<a
-				href="{resolve('/u/[username]/keycap-sets', { username })}?open={encodeURIComponent(
-					deskmat.keycapSet.id
-				)}"
+			<OpenItemLink
+				route="/u/[username]/keycap-sets"
+				{username}
+				id={deskmat.keycapSet.id}
 				class="hover:underline"
 				style="color: var(--accent-strong)"
 			>
 				{keycapSetLabel(deskmat.keycapSet)}
-			</a>
-			<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			</OpenItemLink>
 		</p>
 	{/if}
 	{#if deskmat.notes}
@@ -61,53 +52,10 @@
 	{/if}
 </div>
 
-{#if deskmat.images && deskmat.images.length > 0}
-	<div class="mt-6">
-		<h3 class="section-label">Images</h3>
-		<div class="flex flex-wrap gap-3">
-			{#each deskmat.images as image (image.imageId)}
-				{@const url = shownUrl(image)}
-				{#if url === undefined}
-					<ImagePlaceholder {image} class="h-20 w-20 shrink-0" />
-				{:else if !failedUrls.has(url)}
-					<button
-						type="button"
-						class="kc-thumb h-20 w-20 shrink-0 overflow-hidden"
-						aria-label="View full size image"
-						onclick={() => onImageClick(viewable.findIndex((v) => v.imageId === image.imageId))}
-					>
-						<img
-							src={url}
-							alt={deskmat.name}
-							class="h-full w-full object-contain"
-							loading="lazy"
-							decoding="async"
-							onerror={() => {
-								failedUrls.add(url);
-								onImageError?.();
-							}}
-						/>
-					</button>
-				{/if}
-			{/each}
-		</div>
-	</div>
-{/if}
+<ImageGallery images={deskmat.images} alt={deskmat.name} {onImageClick} {onImageError} />
 
 <div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
-	{#if specs.length > 0}
-		<div>
-			<h3 class="section-label">Specs</h3>
-			<dl class="spec-list">
-				{#each specs as [label, value] (label)}
-					<div class="spec-row">
-						<dt>{label}</dt>
-						<dd>{value}</dd>
-					</div>
-				{/each}
-			</dl>
-		</div>
-	{/if}
+	<SpecList title="Specs" rows={specs} />
 
 	{#if deskmat.purchase}
 		<div>

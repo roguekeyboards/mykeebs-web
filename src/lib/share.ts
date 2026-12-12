@@ -1,9 +1,16 @@
+import { resolve } from '$app/paths';
+import type { ProfileSection } from '#lib/profile-sections.js';
+
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed';
 
 export function itemLink(url: { href: string }, id: string): string {
 	const link = new URL(url.href);
 	link.searchParams.set('open', id);
 	return link.href;
+}
+
+export function openItemHref(route: ProfileSection['route'], username: string, id: string): string {
+	return `${resolve(route, { username })}?open=${encodeURIComponent(id)}`;
 }
 
 // Phones get the system share sheet; elsewhere the link is copied, which is what a desktop
