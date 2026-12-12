@@ -33,8 +33,6 @@
 
 	type FormMode = { mode: 'create' } | { mode: 'closed' };
 
-	// Keyed by URL, not item id: the API hands back a freshly signed URL when
-	// the old one expires, so a new key retries instead of staying hidden.
 	let failedImages = new SvelteSet<string>();
 	const fetchBuild = (buildId: string) =>
 		buildsApi.getBuild({ userId: userContext.userId, buildId });

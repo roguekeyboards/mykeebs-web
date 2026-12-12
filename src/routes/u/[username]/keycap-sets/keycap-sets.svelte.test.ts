@@ -641,6 +641,68 @@ describe('keycap sets page', () => {
 			vi.unstubAllGlobals();
 		});
 
+		describe('when the set is closed while a new kit is saving', () => {
+			const nord: KeycapSet = { id: 'set-2', brand: 'SWG', name: 'Nord', available: false };
+
+			async function startKitWithPhoto() {
+				const created = deferred<{ kitId: string; name: string }>();
+				api.createKeycapKit.mockReturnValue(created.promise as never);
+				api.listKeycapSets.mockResolvedValue({ items: [olivia, nord] });
+				await renderPage();
+				await openOlivia();
+				await page.getByRole('button', { name: '+ Add kit' }).click();
+				await dialog().getByLabelText('Name', { exact: false }).fill('Spacebars');
+				await userEvent.upload(
+					page.elementLocator(dialog().element().querySelector('input[type="file"]')!),
+					new File(['png'], 'kit.png', { type: 'image/png' })
+				);
+				await dialog().getByRole('button', { name: 'Add kit' }).click();
+				await page.getByRole('dialog').first().getByRole('button', { name: 'Close' }).click();
+				await vi.waitFor(() => expect(openDialogs()).toBe(0));
+				return created;
+			}
+
+			it('still uploads the photo to the set it was added to', async () => {
+				vi.stubGlobal(
+					'fetch',
+					vi.fn(async () => new Response(null, { status: 200 }))
+				);
+				api.setKeycapKitImage.mockResolvedValue({ uploadUrl: 'https://bucket.example/k' } as never);
+				const created = await startKitWithPhoto();
+
+				created.resolve({ kitId: 'spacebars', name: 'Spacebars' });
+
+				await vi.waitFor(() =>
+					expect(api.setKeycapKitImage).toHaveBeenCalledWith(
+						expect.objectContaining({ keycapSetId: 'set-1', kitId: 'spacebars' })
+					)
+				);
+				vi.unstubAllGlobals();
+			});
+
+			it('keeps to its own set, and out of one opened since', async () => {
+				api.setKeycapKitImage.mockRejectedValue(new Error('network'));
+				const created = await startKitWithPhoto();
+				await page.getByRole('button', { name: /Nord/ }).click();
+				await expect.element(dialog().getByRole('heading', { name: 'Nord' })).toBeVisible();
+				await page.getByRole('button', { name: '+ Add kit' }).click();
+				await dialog().getByLabelText('Name', { exact: false }).fill('Base');
+
+				created.resolve({ kitId: 'spacebars', name: 'Spacebars' });
+				await vi.waitFor(() => expect(api.setKeycapKitImage).toHaveBeenCalled());
+				await settled();
+
+				expect(api.setKeycapKitImage).toHaveBeenCalledWith(
+					expect.objectContaining({ keycapSetId: 'set-1' })
+				);
+				await expect.element(dialog().getByRole('heading', { name: 'Add kit' })).toBeVisible();
+				await expect.element(dialog().getByRole('button', { name: 'Add kit' })).toBeEnabled();
+				await expect
+					.element(page.getByText("The kit was added, but its photo wasn't.", { exact: false }))
+					.not.toBeInTheDocument();
+			});
+		});
+
 		it('names the builds that still use a kit', async () => {
 			api.deleteKeycapKit.mockRejectedValue(conflict(['b-1']));
 			vi.mocked(buildsApi.getBuild).mockResolvedValue({

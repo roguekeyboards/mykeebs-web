@@ -34,6 +34,7 @@
 	import { anyPending, primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import Modal from '#lib/components/Modal.svelte';
+	import DeleteControls from '#lib/components/DeleteControls.svelte';
 	import DetailModal from '#lib/components/DetailModal.svelte';
 	import { detailLoader } from '#lib/detail-loader.svelte.js';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
@@ -77,9 +78,6 @@
 	let saving = $state(false);
 	let saveError = $state<string | null>(null);
 	let staleRefs = $state<StaleBuildRefs | null>(null);
-	let deleting = $state(false);
-	let deleteError = $state<string | null>(null);
-	let confirmingDelete = $state(false);
 	let form = $state<{ isDirty(): boolean } | null>(null);
 
 	let galleryViewerOpen = $state(false);
@@ -197,8 +195,6 @@
 		galleryIndex = 0;
 		formMode = { mode: 'closed' };
 		saveError = null;
-		deleteError = null;
-		confirmingDelete = false;
 	}
 
 	function openEdit(build: Build) {
@@ -269,18 +265,12 @@
 
 	async function deleteBuild(buildId: string) {
 		const userId = userContext.userId;
-		if (!userId) return;
-
-		deleting = true;
-		deleteError = null;
 		try {
 			await buildsApi.deleteBuild({ userId, buildId });
 			await load(userId, keyboardId);
 			closeModal();
 		} catch {
-			deleteError = 'Could not delete this build.';
-		} finally {
-			deleting = false;
+			return { error: 'Could not delete this build.' };
 		}
 	}
 
@@ -472,44 +462,13 @@
 		/>
 
 		{#if userContext.isOwnProfile}
-			<div
-				class="mt-6 flex flex-wrap items-center gap-2 border-t pt-4"
-				style="border-color: var(--border)"
-			>
-				<button type="button" class="btn" onclick={() => openEdit(build)}>Edit</button>
-				{#if confirmingDelete}
-					<span class="text-sm">Delete this build?</span>
-					<button
-						type="button"
-						class="btn"
-						style="color: var(--danger)"
-						disabled={deleting}
-						onclick={() => deleteBuild(build.id)}
-					>
-						{deleting ? 'Deleting…' : 'Confirm delete'}
-					</button>
-					<button
-						type="button"
-						class="btn"
-						disabled={deleting}
-						onclick={() => (confirmingDelete = false)}
-					>
-						Cancel
-					</button>
-				{:else}
-					<button
-						type="button"
-						class="btn"
-						style="color: var(--danger)"
-						onclick={() => (confirmingDelete = true)}
-					>
-						Delete
-					</button>
-				{/if}
-			</div>
-			{#if deleteError}
-				<p class="mt-2 text-sm" role="alert" style="color: var(--danger)">{deleteError}</p>
-			{/if}
+			{#key build.id}
+				<DeleteControls
+					question="Delete this build?"
+					onEdit={() => openEdit(build)}
+					onDelete={() => deleteBuild(build.id)}
+				/>
+			{/key}
 		{/if}
 	{/if}
 </Modal>
