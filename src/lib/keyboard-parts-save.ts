@@ -1,4 +1,12 @@
-import type { Build, Keyboard, KeyboardsApi } from '@roguekeyboards/mykeebs-api-client';
+import type {
+	Build,
+	Keyboard,
+	KeyboardPCB,
+	KeyboardPCBInput,
+	KeyboardPlate,
+	KeyboardPlateInput,
+	KeyboardsApi
+} from '@roguekeyboards/mykeebs-api-client';
 import { blockingBuildIdsFromError, blockingBuildLabels } from '#lib/delete-blocked.js';
 import {
 	pcbDraft,
@@ -7,7 +15,9 @@ import {
 	plateDraft,
 	plateInput,
 	plateLabel,
-	type KeyboardParts
+	type KeyboardParts,
+	type PcbDraft,
+	type PlateDraft
 } from '#lib/keyboard-parts.js';
 
 export type PartsApi = Pick<
@@ -26,10 +36,45 @@ type Saved = Pick<Keyboard, 'id' | 'plates' | 'pcbs'>;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-function describePcb(pcb: Parameters<typeof pcbLabel>[0]): string {
-	const label = pcbLabel(pcb);
-	return label === 'PCB' ? 'the PCB' : `the ${label} PCB`;
-}
+type Ids = { userId: string; keyboardId: string };
+
+type PartKind<Part extends { id: string }, Draft extends { id?: string }, Input> = {
+	saved: (keyboard: Saved) => Part[] | undefined;
+	drafts: (parts: KeyboardParts) => Draft[];
+	describe: (part: Part) => string;
+	draft: (part: Part) => Draft;
+	input: (draft: Draft) => Input;
+	create: (api: PartsApi, ids: Ids, input: Input) => Promise<{ id: string }>;
+	update: (api: PartsApi, ids: Ids, partId: string, input: Input) => Promise<unknown>;
+	delete: (api: PartsApi, ids: Ids, partId: string) => Promise<unknown>;
+};
+
+const plates: PartKind<KeyboardPlate, PlateDraft, KeyboardPlateInput> = {
+	saved: (keyboard) => keyboard.plates,
+	drafts: (parts) => parts.plates,
+	describe: (plate) => `the ${plateLabel(plate)} plate`,
+	draft: plateDraft,
+	input: plateInput,
+	create: (api, ids, keyboardPlateInput) => api.createKeyboardPlate({ ...ids, keyboardPlateInput }),
+	update: (api, ids, plateId, keyboardPlateInput) =>
+		api.updateKeyboardPlate({ ...ids, plateId, keyboardPlateInput }),
+	delete: (api, ids, plateId) => api.deleteKeyboardPlate({ ...ids, plateId })
+};
+
+const pcbs: PartKind<KeyboardPCB, PcbDraft, KeyboardPCBInput> = {
+	saved: (keyboard) => keyboard.pcbs,
+	drafts: (parts) => parts.pcbs,
+	describe: (pcb) => {
+		const label = pcbLabel(pcb);
+		return label === 'PCB' ? 'the PCB' : `the ${label} PCB`;
+	},
+	draft: pcbDraft,
+	input: pcbInput,
+	create: (api, ids, keyboardPCBInput) => api.createKeyboardPCB({ ...ids, keyboardPCBInput }),
+	update: (api, ids, pcbId, keyboardPCBInput) =>
+		api.updateKeyboardPCB({ ...ids, pcbId, keyboardPCBInput }),
+	delete: (api, ids, pcbId) => api.deleteKeyboardPCB({ ...ids, pcbId })
+};
 
 export async function removeParts(
 	api: PartsApi,
@@ -37,31 +82,25 @@ export async function removeParts(
 	saved: Saved,
 	parts: KeyboardParts
 ): Promise<BlockedRemoval[]> {
+	const ids = { userId, keyboardId: saved.id };
 	const blocked: BlockedRemoval[] = [];
-	const remove = async (part: string, request: () => Promise<unknown>) => {
-		try {
-			await request();
-		} catch (err) {
-			const buildIds = await blockingBuildIdsFromError(err);
-			if (!buildIds) throw err;
-			blocked.push({ part, buildIds });
+	const removeDropped = async <P extends { id: string }, D extends { id?: string }, I>(
+		kind: PartKind<P, D, I>
+	) => {
+		const kept = new Set(kind.drafts(parts).map((draft) => draft.id));
+		for (const part of kind.saved(saved) ?? []) {
+			if (kept.has(part.id)) continue;
+			try {
+				await kind.delete(api, ids, part.id);
+			} catch (err) {
+				const buildIds = await blockingBuildIdsFromError(err);
+				if (!buildIds) throw err;
+				blocked.push({ part: kind.describe(part), buildIds });
+			}
 		}
 	};
-
-	const keptPlates = new Set(parts.plates.map((p) => p.id));
-	for (const plate of saved.plates ?? []) {
-		if (keptPlates.has(plate.id)) continue;
-		await remove(`the ${plateLabel(plate)} plate`, () =>
-			api.deleteKeyboardPlate({ userId, keyboardId: saved.id, plateId: plate.id })
-		);
-	}
-	const keptPcbs = new Set(parts.pcbs.map((p) => p.id));
-	for (const pcb of saved.pcbs ?? []) {
-		if (keptPcbs.has(pcb.id)) continue;
-		await remove(describePcb(pcb), () =>
-			api.deleteKeyboardPCB({ userId, keyboardId: saved.id, pcbId: pcb.id })
-		);
-	}
+	await removeDropped(plates);
+	await removeDropped(pcbs);
 	return blocked;
 }
 
@@ -73,38 +112,24 @@ export async function saveParts(
 	saved: Saved,
 	parts: KeyboardParts
 ): Promise<void> {
-	const keyboardId = saved.id;
-
-	const savedPlates = new Map(saved.plates?.map((p) => [p.id, p]));
-	for (const draft of parts.plates) {
-		const input = plateInput(draft);
-		if (!draft.id) {
-			draft.id = (
-				await api.createKeyboardPlate({ userId, keyboardId, keyboardPlateInput: input })
-			).id;
-			continue;
+	const ids = { userId, keyboardId: saved.id };
+	const saveAll = async <P extends { id: string }, D extends { id?: string }, I>(
+		kind: PartKind<P, D, I>
+	) => {
+		const before = new Map(kind.saved(saved)?.map((part) => [part.id, part]));
+		for (const draft of kind.drafts(parts)) {
+			const input = kind.input(draft);
+			if (!draft.id) {
+				draft.id = (await kind.create(api, ids, input)).id;
+				continue;
+			}
+			const previous = before.get(draft.id);
+			if (previous && same(kind.input(kind.draft(previous)), input)) continue;
+			await kind.update(api, ids, draft.id, input);
 		}
-		const before = savedPlates.get(draft.id);
-		if (before && same(plateInput(plateDraft(before)), input)) continue;
-		await api.updateKeyboardPlate({
-			userId,
-			keyboardId,
-			plateId: draft.id,
-			keyboardPlateInput: input
-		});
-	}
-
-	const savedPcbs = new Map(saved.pcbs?.map((p) => [p.id, p]));
-	for (const draft of parts.pcbs) {
-		const input = pcbInput(draft);
-		if (!draft.id) {
-			draft.id = (await api.createKeyboardPCB({ userId, keyboardId, keyboardPCBInput: input })).id;
-			continue;
-		}
-		const before = savedPcbs.get(draft.id);
-		if (before && same(pcbInput(pcbDraft(before)), input)) continue;
-		await api.updateKeyboardPCB({ userId, keyboardId, pcbId: draft.id, keyboardPCBInput: input });
-	}
+	};
+	await saveAll(plates);
+	await saveAll(pcbs);
 }
 
 export async function blockedRemovalMessage(

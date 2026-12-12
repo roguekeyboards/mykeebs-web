@@ -3,11 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { goto } from '$app/navigation';
 import { consumeStateMatches, exchangeCodeForToken } from '#lib/auth/auth.svelte.js';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import CallbackPage from './+page.svelte';
 
-const pageState = vi.hoisted(() => ({ url: new URL('http://localhost/auth/callback') }));
-
-vi.mock('$app/state', () => ({ page: pageState }));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 vi.mock('#lib/auth/auth.svelte.js', () => ({
 	consumeStateMatches: vi.fn(),
@@ -19,7 +18,7 @@ const exchange = vi.mocked(exchangeCodeForToken);
 const navigate = vi.mocked(goto);
 
 function arriveWith(params: Record<string, string>) {
-	pageState.url = new URL(`http://localhost/auth/callback?${new URLSearchParams(params)}`);
+	goTo(`/auth/callback?${new URLSearchParams(params)}`);
 }
 
 describe('Auth callback page', () => {

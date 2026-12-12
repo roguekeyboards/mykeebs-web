@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import { visibilityMeta, visibilityOptions } from '#lib/visibility.js';
-	import VisibilityIcon from './VisibilityIcon.svelte';
+	import VisibilityIcon from '#lib/components/VisibilityIcon.svelte';
 
 	let { value = $bindable() }: { value: Visibility } = $props();
 

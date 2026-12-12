@@ -4,14 +4,12 @@ import { render } from 'vitest-browser-svelte';
 import type { Profile } from '@roguekeyboards/mykeebs-api-client';
 import { ImageStatus, ResponseError } from '@roguekeyboards/mykeebs-api-client';
 import { profilesApi } from '#lib/api/client.js';
-import { deferred, settled } from '#lib/components/test-support/deferred.js';
-import { goTo } from '#lib/test-support/app-page.svelte.js';
-import RootWithProfile from './test-support/RootWithProfile.svelte';
+import { deferred, settled } from '#lib/test-support/deferred.js';
+import { goTo as goToPath } from '#lib/test-support/fake-page.svelte.js';
+import RootWithProfile from '#lib/test-support/RootWithProfile.svelte';
+import { PIXEL } from '#lib/test-support/fixtures.js';
 
-vi.mock('$app/state', async () => {
-	const { appPage } = await import('#lib/test-support/app-page.svelte.js');
-	return { page: appPage };
-});
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 const { auth, profile } = vi.hoisted(() => ({
 	auth: {
@@ -40,6 +38,8 @@ vi.mock('#lib/api/client.js', () => ({
 }));
 
 const getProfile = vi.mocked(profilesApi.getProfile);
+
+const goTo = (pathname: string, username = 'jay') => goToPath(pathname, { username });
 
 function profileOf(username: string): Profile {
 	return { userId: `id-${username}`, username, discoverable: true };
@@ -269,9 +269,6 @@ describe('moving between profiles', () => {
 });
 
 describe('your own profile', () => {
-	const PIXEL =
-		'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
-
 	afterEach(() => {
 		Object.assign(auth, { status: 'signed-out', user: null });
 		Object.assign(profile, { status: 'ready', data: { username: 'jay' } });

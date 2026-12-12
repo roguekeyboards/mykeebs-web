@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { ImageStatus, ResponseError } from '@roguekeyboards/mykeebs-api-client';
+import { ImageStatus } from '@roguekeyboards/mykeebs-api-client';
 import {
 	anyPending,
 	isPending,
 	primaryImageUrl,
-	isUploadsUnavailable,
 	rejectionText,
 	shownUrl,
 	viewableImages
@@ -98,23 +97,5 @@ describe('rejectionText', () => {
 
 	it('still says removed without a reason', () => {
 		expect(rejectionText(undefined)).toBe('Removed by moderation');
-	});
-});
-
-describe('isUploadsUnavailable', () => {
-	const responseError = (status: number, contentType = 'application/json') =>
-		new ResponseError(new Response(null, { status, headers: { 'Content-Type': contentType } }));
-
-	it("recognizes mykeebs-api's upload-cap 429", () => {
-		expect(isUploadsUnavailable(responseError(429, 'application/problem+json'))).toBe(true);
-	});
-
-	it("doesn't mistake API Gateway's throttle 429 for the upload cap", () => {
-		expect(isUploadsUnavailable(responseError(429))).toBe(false);
-	});
-
-	it('is false for anything else', () => {
-		expect(isUploadsUnavailable(responseError(500, 'application/problem+json'))).toBe(false);
-		expect(isUploadsUnavailable(new Error('upload failed: 403'))).toBe(false);
 	});
 });

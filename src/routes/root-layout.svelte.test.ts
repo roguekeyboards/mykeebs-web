@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import { dismissSignInFailure } from '#lib/auth/auth.svelte.js';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import Layout from './+layout.svelte';
 
-vi.mock('$app/state', () => ({ page: { url: new URL('http://localhost/discover') } }));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
 const authState = vi.hoisted(() => ({
 	status: 'signed-out',
@@ -24,6 +25,8 @@ vi.mock('#lib/profile/profile.svelte.js', () => ({
 	profile: { status: 'idle', data: null }
 }));
 vi.mock('#lib/api/client.js', () => ({ profilesApi: { listProfiles: vi.fn() } }));
+
+goTo('/discover');
 
 const content = createRawSnippet(() => ({ render: () => '<p>Page content</p>' }));
 

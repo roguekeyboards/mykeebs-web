@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { logApiError } from '#lib/api/problem.js';
 	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { Deskmat, DeskmatInput } from '@roguekeyboards/mykeebs-api-client';
-	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { deskmatsApi } from '#lib/api/client.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImages } from '#lib/stale-images.js';
 	import { pollPendingImages } from '#lib/pending-images.svelte.js';
@@ -158,12 +158,7 @@
 				modal = { mode: 'view', deskmat };
 			}
 		} catch (err) {
-			if (err instanceof ResponseError) {
-				const body = await err.response.json().catch(() => null);
-				console.error('updateDeskmat failed', err.response.status, body);
-			} else {
-				console.error('updateDeskmat failed', err);
-			}
+			void logApiError('updateDeskmat', err);
 			saveError = 'Could not save your changes.';
 		} finally {
 			saving = false;

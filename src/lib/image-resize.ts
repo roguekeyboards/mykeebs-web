@@ -1,4 +1,4 @@
-import { MAX_IMAGE_BYTES, UnsupportedImageError } from './image-errors';
+import { MAX_IMAGE_BYTES, UnsupportedImageError } from '#lib/image-errors.js';
 
 export const MAX_EDGE = 2560;
 export const WEBP_QUALITY = 82;

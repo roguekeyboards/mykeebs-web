@@ -17,7 +17,7 @@ import {
 } from '#lib/api/client.js';
 import { kitKey, type StaleBuildRefs } from '#lib/build-refs.js';
 import { MAX_IMAGES } from '#lib/image-limit.js';
-import BuildFormWithUser from './test-support/BuildFormWithUser.svelte';
+import BuildFormWithUser from '#lib/test-support/BuildFormWithUser.svelte';
 import '../../routes/layout.css';
 
 vi.mock('#lib/api/client.js', () => ({

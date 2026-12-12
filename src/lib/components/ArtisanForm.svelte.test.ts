@@ -9,7 +9,8 @@ import {
 } from '@roguekeyboards/mykeebs-api-client';
 import { keycapSetsApi, lookupsApi } from '#lib/api/client.js';
 import ArtisanForm from './ArtisanForm.svelte';
-import FormWithDirty from './test-support/FormWithDirty.svelte';
+import FormWithDirty from '#lib/test-support/FormWithDirty.svelte';
+import { PIXEL, png } from '#lib/test-support/fixtures.js';
 
 vi.mock('#lib/api/client.js', () => ({
 	lookupsApi: { getLookup: vi.fn() },
@@ -24,8 +25,6 @@ const lookups: Record<string, string[]> = {
 	vendor: ['Jelly Key', 'NovelKeys'],
 	order_status: ['Planned', 'Ordered', 'Delivered']
 };
-
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 
 const koi: Artisan = {
 	id: 'a-1',
@@ -71,8 +70,6 @@ const field = (label: string) => page.getByLabelText(label, { exact: false });
 const keycapSet = () => field('Keycap set');
 const dirty = () => page.getByTestId('dirty');
 const fileInput = () => page.elementLocator(document.querySelector('input[type="file"]')!);
-const png = (name: string) => new File(['png'], name, { type: 'image/png' });
-
 const optionsOf = (label: string) =>
 	[...(field(label).element() as HTMLSelectElement).options].map((o) => o.textContent);
 

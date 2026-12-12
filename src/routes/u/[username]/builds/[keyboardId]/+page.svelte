@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { logApiError } from '#lib/api/problem.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
@@ -14,7 +15,6 @@
 		Image,
 		Switch as SwitchModel
 	} from '@roguekeyboards/mykeebs-api-client';
-	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import {
 		artisansApi,
 		buildsApi,
@@ -253,12 +253,7 @@
 		} catch (err) {
 			const failure = await buildSaveFailure(err, input, 'Could not save your changes.');
 			staleRefs = failure.staleRefs;
-			if (err instanceof ResponseError) {
-				const body = await err.response.json().catch(() => null);
-				console.error('updateBuild failed', err.response.status, body);
-			} else {
-				console.error('updateBuild failed', err);
-			}
+			void logApiError('updateBuild', err);
 			saveError = failure.message;
 		} finally {
 			saving = false;

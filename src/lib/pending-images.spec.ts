@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { pendingImagePoller } from './pending-images';
 import { MODERATION_POLL_DELAYS_MS, MODERATION_POLL_LIMIT_MS } from './moderation-poll';
+import { deferred } from '#lib/test-support/deferred.js';
 
 type Item = { id: string; pending: boolean };
 
@@ -16,12 +17,6 @@ function setup(answer: (id: string) => Promise<Item> = async (id) => ({ id, pend
 		onFresh
 	});
 	return { poller, fetchItem, onFresh };
-}
-
-function deferred<T>() {
-	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((r) => (resolve = r));
-	return { promise, resolve };
 }
 
 const pending = (id: string): Item => ({ id, pending: true });

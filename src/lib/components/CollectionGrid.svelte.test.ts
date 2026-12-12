@@ -3,12 +3,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import CollectionGrid from './CollectionGrid.svelte';
-import { deferred, settled } from './test-support/deferred.js';
-import { page as fakePage } from './test-support/fake-page.svelte.js';
+import { deferred, settled } from '#lib/test-support/deferred.js';
+import { page as fakePage } from '#lib/test-support/fake-page.svelte.js';
 import { replaceState } from '$app/navigation';
 import '../../routes/layout.css';
 
-vi.mock('$app/state', () => import('./test-support/fake-page.svelte.js'));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
 
 beforeEach(() => {

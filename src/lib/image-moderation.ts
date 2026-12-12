@@ -1,5 +1,4 @@
-import { ImageStatus, ResponseError, type Image } from '@roguekeyboards/mykeebs-api-client';
-import { isProblemResponse } from '#lib/api/throttle.js';
+import { ImageStatus, type Image } from '@roguekeyboards/mykeebs-api-client';
 
 export function shownUrl(image: Image | undefined): string | undefined {
 	return isPending(image) ? undefined : image?.url;
@@ -26,12 +25,4 @@ export function anyPending(images: (Image | undefined)[] | undefined): boolean {
 export function rejectionText(reason: string | undefined): string {
 	if (reason === 'unprocessable') return "Couldn't be processed";
 	return reason ? `Removed by moderation: ${reason}` : 'Removed by moderation';
-}
-
-export const UPLOADS_UNAVAILABLE = 'Uploads unavailable, try again later.';
-
-export function isUploadsUnavailable(err: unknown): boolean {
-	return (
-		err instanceof ResponseError && err.response.status === 429 && isProblemResponse(err.response)
-	);
 }

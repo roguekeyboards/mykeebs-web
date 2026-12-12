@@ -1,12 +1,24 @@
-import type { ImageUpload, ImageUploadRequest } from '@roguekeyboards/mykeebs-api-client';
+import {
+	ResponseError,
+	type ImageUpload,
+	type ImageUploadRequest
+} from '@roguekeyboards/mykeebs-api-client';
+import { isProblemResponse } from '#lib/api/problem.js';
 import {
 	ImageTooLargeError,
 	MAX_IMAGE_BYTES,
 	MAX_IMAGE_SIZE,
 	UnsupportedImageError
-} from './image-errors';
-import { isUploadsUnavailable, UPLOADS_UNAVAILABLE } from './image-moderation';
-import { prepareImage } from './image-resize';
+} from '#lib/image-errors.js';
+import { prepareImage } from '#lib/image-resize.js';
+
+export const UPLOADS_UNAVAILABLE = 'Uploads unavailable, try again later.';
+
+export function isUploadsUnavailable(err: unknown): boolean {
+	return (
+		err instanceof ResponseError && err.response.status === 429 && isProblemResponse(err.response)
+	);
+}
 
 export async function uploadToSignedUrl(uploadUrl: string, file: File): Promise<void> {
 	const put = await fetch(uploadUrl, {

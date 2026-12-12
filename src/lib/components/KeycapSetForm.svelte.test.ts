@@ -8,7 +8,7 @@ import {
 } from '@roguekeyboards/mykeebs-api-client';
 import { lookupsApi } from '#lib/api/client.js';
 import KeycapSetForm from './KeycapSetForm.svelte';
-import FormWithDirty from './test-support/FormWithDirty.svelte';
+import FormWithDirty from '#lib/test-support/FormWithDirty.svelte';
 
 vi.mock('#lib/api/client.js', () => ({
 	lookupsApi: { getLookup: vi.fn() }

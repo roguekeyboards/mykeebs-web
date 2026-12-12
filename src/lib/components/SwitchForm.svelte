@@ -5,8 +5,8 @@
 	import { untrack } from 'svelte';
 	import type { Switch as SwitchModel, SwitchInput } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-	import VisibilityPicker from './VisibilityPicker.svelte';
-	import BulkPurchaseFields from './BulkPurchaseFields.svelte';
+	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
+	import BulkPurchaseFields from '#lib/components/BulkPurchaseFields.svelte';
 	import { lookupsApi } from '#lib/api/client.js';
 	import {
 		bulkPurchaseDrafts,

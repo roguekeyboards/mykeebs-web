@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ResponseError, type Build, type Keyboard } from '@roguekeyboards/mykeebs-api-client';
+import type { Build, Keyboard } from '@roguekeyboards/mykeebs-api-client';
 import { pcbDraft, plateDraft, type KeyboardParts } from './keyboard-parts';
 import {
 	blockedRemovalMessage,
@@ -7,6 +7,7 @@ import {
 	saveParts,
 	type PartsApi
 } from './keyboard-parts-save';
+import { conflict } from '#lib/test-support/api-errors.js';
 
 const saved: Keyboard = {
 	id: 'kb',
@@ -36,15 +37,6 @@ function partsOf(keyboard: Keyboard): KeyboardParts {
 		plates: (keyboard.plates ?? []).map(plateDraft),
 		pcbs: (keyboard.pcbs ?? []).map(pcbDraft)
 	};
-}
-
-function conflict(blockingBuildIds: string[]): ResponseError {
-	return new ResponseError(
-		new Response(JSON.stringify({ status: 409, blocking_build_ids: blockingBuildIds }), {
-			status: 409,
-			headers: { 'Content-Type': 'application/problem+json' }
-		})
-	);
 }
 
 describe('removeParts', () => {

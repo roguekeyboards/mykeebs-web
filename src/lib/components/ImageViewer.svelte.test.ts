@@ -2,7 +2,7 @@ import { cdp, page, userEvent } from 'vitest/browser';
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import ImageViewer from './ImageViewer.svelte';
-import GalleryHarness from './test-support/GalleryHarness.svelte';
+import GalleryHarness from '#lib/test-support/GalleryHarness.svelte';
 import '../../routes/layout.css';
 
 const base = { open: true, src: 'https://img.example/1.png', alt: 'Neo65 Cu', onClose: () => {} };

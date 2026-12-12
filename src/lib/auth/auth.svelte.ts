@@ -1,7 +1,7 @@
 import { SvelteURLSearchParams } from 'svelte/reactivity';
 import { PUBLIC_STYTCH_CLIENT_ID } from '$app/env/public';
-import { oidcEndpoints } from './oidc';
-import { generateCodeChallenge, generateCodeVerifier, generateState } from './pkce';
+import { oidcEndpoints } from '#lib/auth/oidc.js';
+import { generateCodeChallenge, generateCodeVerifier, generateState } from '#lib/auth/pkce.js';
 
 const CODE_VERIFIER_KEY = 'stytch_pkce_code_verifier';
 const STATE_KEY = 'stytch_oauth_state';

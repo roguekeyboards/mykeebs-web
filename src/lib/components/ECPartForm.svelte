@@ -6,7 +6,7 @@
 	import { untrack } from 'svelte';
 	import type { ECPart, ECPartInput, ECPartType } from '@roguekeyboards/mykeebs-api-client';
 	import { ECPartSize, ECSliderStem, Visibility } from '@roguekeyboards/mykeebs-api-client';
-	import VisibilityPicker from './VisibilityPicker.svelte';
+	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
 	import { lookupsApi } from '#lib/api/client.js';
 	import { EC_PART_TYPES, ecPartTypeLabel } from '#lib/ec-parts.js';
 	import {

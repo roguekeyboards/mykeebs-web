@@ -8,26 +8,18 @@ import {
 	type Artisan
 } from '@roguekeyboards/mykeebs-api-client';
 import { artisansApi, buildsApi } from '#lib/api/client.js';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
-import { page as fakePage } from '#lib/components/test-support/fake-page.svelte.js';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
+import { page as fakePage } from '#lib/test-support/fake-page.svelte.js';
 import ArtisansPage from './+page.svelte';
-import {
-	activePolls,
-	resetPolls,
-	runPollChecks
-} from '#lib/components/test-support/fake-moderation-poll.js';
-import { deferred, settled } from '#lib/components/test-support/deferred.js';
+import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
+import { deferred, settled } from '#lib/test-support/deferred.js';
+import { conflict } from '#lib/test-support/api-errors.js';
+import { PIXEL, png } from '#lib/test-support/fixtures.js';
 
-vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
-vi.mock(
-	'#lib/moderation-poll.js',
-	() => import('#lib/components/test-support/fake-moderation-poll.js')
-);
-vi.mock('#lib/image-resize.js', () => ({
-	prepareImage: async (file: File) =>
-		new File([file], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' })
-}));
+vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
+vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
 vi.mock('#lib/api/client.js', () => ({
 	artisansApi: {
@@ -45,17 +37,6 @@ vi.mock('#lib/api/client.js', () => ({
 }));
 
 const api = vi.mocked(artisansApi);
-
-function conflict(blockingBuildIds?: string[]): ResponseError {
-	return new ResponseError(
-		new Response(JSON.stringify({ status: 409, blocking_build_ids: blockingBuildIds }), {
-			status: 409,
-			headers: { 'Content-Type': 'application/problem+json' }
-		})
-	);
-}
-
-const PIXEL = 'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 
 const koi: Artisan = {
 	id: 'art-1',
@@ -78,8 +59,6 @@ async function renderPage(isOwnProfile = true) {
 
 const dialog = () => page.getByRole('dialog').last();
 const fileInput = () => page.elementLocator(document.querySelector('input[type="file"]')!);
-const png = (name: string) => new File([name], name, { type: 'image/png' });
-
 async function openKoi() {
 	await page.getByRole('button', { name: /Koi/ }).click();
 	await expect.element(page.getByRole('dialog', { name: 'Koi' })).toBeInTheDocument();

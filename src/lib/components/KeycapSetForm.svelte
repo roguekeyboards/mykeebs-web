@@ -2,7 +2,7 @@
 	import { untrack } from 'svelte';
 	import type { KeycapSet, KeycapSetInput } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-	import VisibilityPicker from './VisibilityPicker.svelte';
+	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
 	import { lookupsApi } from '#lib/api/client.js';
 
 	let {

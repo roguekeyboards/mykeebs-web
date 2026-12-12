@@ -6,7 +6,7 @@
 	import type { KeycapKit, KeycapKitInput } from '@roguekeyboards/mykeebs-api-client';
 	import { lookupsApi } from '#lib/api/client.js';
 	import { purchaseDateError, purchaseDraft, purchaseInput } from '#lib/keyboard-parts.js';
-	import PurchaseFields from './PurchaseFields.svelte';
+	import PurchaseFields from '#lib/components/PurchaseFields.svelte';
 
 	let {
 		initial,

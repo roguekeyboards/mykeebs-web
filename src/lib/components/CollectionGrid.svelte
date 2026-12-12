@@ -11,8 +11,8 @@
 		type FieldFilter,
 		type SearchField
 	} from '#lib/collection-filter.js';
-	import CollectionSearch from './CollectionSearch.svelte';
-	import UnavailableItemNotice from './UnavailableItemNotice.svelte';
+	import CollectionSearch from '#lib/components/CollectionSearch.svelte';
+	import UnavailableItemNotice from '#lib/components/UnavailableItemNotice.svelte';
 	import { syncViewWithUrl } from '#lib/url-view.svelte.js';
 	import { sortSlug, type View } from '#lib/view-params.js';
 	import type { Snippet } from 'svelte';

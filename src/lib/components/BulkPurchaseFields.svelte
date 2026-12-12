@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { X } from '@lucide/svelte';
 	import { bulkPurchaseDraft, type BulkPurchaseDraft } from '#lib/purchases.js';
-	import PurchaseFields from './PurchaseFields.svelte';
+	import PurchaseFields from '#lib/components/PurchaseFields.svelte';
 
 	let {
 		purchases = $bindable(),

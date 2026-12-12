@@ -2,8 +2,8 @@
 	import type { Component } from 'svelte';
 	import { ArrowLeft, ArrowRight, Share2 } from '@lucide/svelte';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-	import Modal from '../Modal.svelte';
-	import VisibilityBadge from '../VisibilityBadge.svelte';
+	import Modal from '#lib/components/Modal.svelte';
+	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
 
 	let {
 		details: Details,

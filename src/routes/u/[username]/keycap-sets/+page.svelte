@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { logApiError } from '#lib/api/problem.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -11,7 +12,6 @@
 		KeycapSet,
 		KeycapSetInput
 	} from '@roguekeyboards/mykeebs-api-client';
-	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { artisansApi, keycapSetsApi, buildsApi } from '#lib/api/client.js';
 	import { fetchAllPages } from '#lib/pagination.js';
 	import ArtisanForm from '#lib/components/ArtisanForm.svelte';
@@ -275,12 +275,7 @@
 			await grid?.refresh();
 			if (modal.mode === 'edit' && modal.set.id === keycapSetId) modal = { mode: 'view', set };
 		} catch (err) {
-			if (err instanceof ResponseError) {
-				const body = await err.response.json().catch(() => null);
-				console.error('updateKeycapSet failed', err.response.status, body);
-			} else {
-				console.error('updateKeycapSet failed', err);
-			}
+			void logApiError('updateKeycapSet', err);
 			saveError = 'Could not save your changes.';
 		} finally {
 			saving = false;
@@ -399,12 +394,7 @@
 			await refreshViewedSet(keycapSetId);
 			if (kitModal.mode === 'edit' && kitModal.kitId === kitId) kitModal = { mode: 'view', kitId };
 		} catch (err) {
-			if (err instanceof ResponseError) {
-				const body = await err.response.json().catch(() => null);
-				console.error('updateKeycapKit failed', err.response.status, body);
-			} else {
-				console.error('updateKeycapKit failed', err);
-			}
+			void logApiError('updateKeycapKit', err);
 			kitSaveError = 'Could not save your changes.';
 		} finally {
 			kitSaving = false;

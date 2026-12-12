@@ -2,10 +2,10 @@ import { page } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-import { page as fakePage } from './test-support/fake-page.svelte.js';
+import { page as fakePage } from '#lib/test-support/fake-page.svelte.js';
 import ShareButton from './ShareButton.svelte';
 
-vi.mock('$app/state', () => import('./test-support/fake-page.svelte.js'));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 
 afterEach(() => {
 	vi.restoreAllMocks();

@@ -9,27 +9,15 @@ import {
 	type GalleryImage
 } from '@roguekeyboards/mykeebs-api-client';
 import { buildsApi, keyboardsApi } from '#lib/api/client.js';
-import WithUserContext from '#lib/components/test-support/WithUserContext.svelte';
+import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import BuildsPage from './+page.svelte';
-import {
-	activePolls,
-	resetPolls,
-	runPollChecks
-} from '#lib/components/test-support/fake-moderation-poll.js';
+import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
+import { PIXEL } from '#lib/test-support/fixtures.js';
 
-vi.mock('$app/state', () => import('#lib/components/test-support/fake-page.svelte.js'));
+vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
-vi.mock(
-	'#lib/moderation-poll.js',
-	() => import('#lib/components/test-support/fake-moderation-poll.js')
-);
-vi.mock('#lib/image-resize.js', () => ({
-	prepareImage: async (file: File) => {
-		// The first photo finishes converting last, so out-of-order uploads would show.
-		if (file.name === 'a.jpg') await new Promise((resolve) => setTimeout(resolve, 50));
-		return new File([file], file.name.replace(/\.\w+$/, '.webp'), { type: 'image/webp' });
-	}
-}));
+vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
+vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 vi.mock('#lib/api/client.js', () => ({
 	buildsApi: {
 		listBuilds: vi.fn(),
@@ -224,8 +212,6 @@ describe('builds page', () => {
 });
 
 describe('builds page pending photos', () => {
-	const PIXEL =
-		'data:image/gif;base64,R0lGODlhAQABAIAAAP///wAAACH5BAEAAAAALAAAAAABAAEAAAICRAEAOw==';
 	const withPhoto = (photo: Partial<GalleryImage>): Build => ({
 		...mantaBuild,
 		images: [{ imageId: 'img-new', ...photo }]

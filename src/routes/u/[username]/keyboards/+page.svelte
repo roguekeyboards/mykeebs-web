@@ -1,10 +1,10 @@
 <script lang="ts">
+	import { logApiError } from '#lib/api/problem.js';
 	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import type { Keyboard, KeyboardInput } from '@roguekeyboards/mykeebs-api-client';
-	import { ResponseError } from '@roguekeyboards/mykeebs-api-client';
 	import { keyboardsApi, buildsApi } from '#lib/api/client.js';
 	import { anyImageFailed, staleImageRefetcher, withFreshImages } from '#lib/stale-images.js';
 	import { pollPendingImages } from '#lib/pending-images.svelte.js';
@@ -194,12 +194,7 @@
 				modal = { mode: 'view', keyboard };
 			}
 		} catch (err) {
-			if (err instanceof ResponseError) {
-				const body = await err.response.json().catch(() => null);
-				console.error('updateKeyboard failed', err.response.status, body);
-			} else {
-				console.error('updateKeyboard failed', err);
-			}
+			void logApiError('updateKeyboard', err);
 			saveError = 'Could not save your changes.';
 			await refreshEditingKeyboard(saved.id).catch(() => {});
 		} finally {

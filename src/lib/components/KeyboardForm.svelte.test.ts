@@ -14,7 +14,8 @@ import { todayDateInput } from '#lib/format.js';
 import { pcbInput, plateInput, type KeyboardParts } from '#lib/keyboard-parts.js';
 import { MAX_IMAGES } from '#lib/image-limit.js';
 import KeyboardForm from './KeyboardForm.svelte';
-import FormWithDirty from './test-support/FormWithDirty.svelte';
+import FormWithDirty from '#lib/test-support/FormWithDirty.svelte';
+import { png } from '#lib/test-support/fixtures.js';
 
 vi.mock('#lib/api/client.js', () => ({ lookupsApi: { getLookup: vi.fn() } }));
 
@@ -981,8 +982,4 @@ describe('KeyboardForm.svelte', () => {
 
 function fileInput() {
 	return page.elementLocator(document.querySelector('input[type="file"]')!);
-}
-
-function png(name: string) {
-	return new File(['png'], name, { type: 'image/png' });
 }

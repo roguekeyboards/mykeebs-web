@@ -1,10 +1,7 @@
 import type { Middleware } from '@roguekeyboards/mykeebs-api-client';
+import { isProblemResponse } from '#lib/api/problem.js';
 
 const RETRY_DELAYS_MS = [500, 1000, 2000];
-
-export function isProblemResponse(response: Response): boolean {
-	return response.headers.get('Content-Type')?.includes('application/problem+json') ?? false;
-}
 
 // API Gateway's throttle answers 429 with plain JSON before the request
 // reaches mykeebs-api; mykeebs-api's own 429s (the daily upload cap) are Problem responses.

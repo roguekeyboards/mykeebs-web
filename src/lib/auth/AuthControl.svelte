@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { auth, signIn } from './auth.svelte';
+	import { auth, signIn } from '#lib/auth/auth.svelte.js';
 	import ProfileMenu from '#lib/components/ProfileMenu.svelte';
 </script>
 
