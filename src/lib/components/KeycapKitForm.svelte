@@ -1,11 +1,13 @@
 <script lang="ts">
+	import TextField from '#lib/components/TextField.svelte';
+	import FormShell from '#lib/components/FormShell.svelte';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
 	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { untrack } from 'svelte';
 	import type { KeycapKit, KeycapKitInput } from '@roguekeyboards/mykeebs-api-client';
-	import { lookupsApi } from '#lib/api/client.js';
-	import { purchaseDateError, purchaseDraft, purchaseInput } from '#lib/keyboard-parts.js';
+	import { trackDirty } from '#lib/dirty.js';
+	import { purchaseDateError, purchaseDraft, purchaseInput } from '#lib/purchases.js';
 	import PurchaseFields from '#lib/components/PurchaseFields.svelte';
 
 	let {
@@ -30,28 +32,11 @@
 
 	const initialImageUrl = $derived(shownUrl(initial?.image));
 
-	// Read once: a form keeps its in-progress edits when `initial` refreshes.
 	const seed = untrack(() => initial);
 
 	let name = $state(seed?.name ?? '');
 	let purchase = $state(purchaseDraft(seed?.purchase));
 	let primary = $state(untrack(() => isPrimary));
-
-	let vendors = $state<string[]>([]);
-	let orderStatuses = $state<string[]>([]);
-
-	$effect(() => {
-		Promise.all([
-			lookupsApi.getLookup({ category: 'vendor' }),
-			lookupsApi.getLookup({ category: 'order_status' })
-		])
-			.then(([vendorLookup, statusLookup]) => {
-				vendors = vendorLookup.values;
-				orderStatuses = statusLookup.values;
-			})
-			// Lookups only populate suggestions; the fields work without them.
-			.catch(() => {});
-	});
 
 	let imageBusy = $state(false);
 	let imageError = $state<string | null>(null);
@@ -113,32 +98,15 @@
 		}
 	}
 
-	const initialName = seed?.name ?? '';
-	const initialPurchase = JSON.stringify(purchaseInput(purchaseDraft(seed?.purchase)));
-	const initialPrimary = untrack(() => isPrimary);
+	const changed = trackDirty(() => [name, purchaseInput(purchase), primary]);
 
 	export function isDirty(): boolean {
-		return (
-			name !== initialName ||
-			JSON.stringify(purchaseInput(purchase)) !== initialPurchase ||
-			primary !== initialPrimary ||
-			stagedImage != null
-		);
+		return changed() || stagedImage != null;
 	}
 
 	let validationError = $state<string | null>(null);
-	const uid = $props.id();
-	const validationId = `validation-${uid}`;
 
-	function guardEnterSubmit(event: KeyboardEvent) {
-		if (event.key !== 'Enter') return;
-		const target = event.target as HTMLElement;
-		if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
-		event.preventDefault();
-	}
-
-	function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
+	function handleSubmit() {
 		validationError = null;
 
 		if (!name.trim()) {
@@ -164,10 +132,16 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form class="flex flex-col gap-5" onsubmit={handleSubmit} onkeydown={guardEnterSubmit}>
-	<h2 class="heading-lg text-2xl">{initial ? 'Edit kit' : 'Add kit'}</h2>
-
+<FormShell
+	heading={initial ? 'Edit kit' : 'Add kit'}
+	submitLabel={initial ? 'Save changes' : 'Add kit'}
+	{saving}
+	busy={imageBusy}
+	{error}
+	{validationError}
+	onSubmit={handleSubmit}
+	{onCancel}
+>
 	<div class="flex items-center gap-4">
 		{#if initial && initialImageUrl}
 			<img
@@ -213,23 +187,14 @@
 		/>
 	</div>
 
-	<label class="flex flex-col gap-1.5">
-		<span class="field-label">
-			Name <span aria-hidden="true" style="color: var(--danger)">*</span>
-		</span>
-		<input
-			name="name"
-			type="text"
-			class="field-input"
-			placeholder="e.g. Base, Extension, Accents"
-			bind:value={name}
-			aria-required="true"
-			aria-invalid={validationError !== null && !name.trim()}
-			aria-describedby={validationError !== null && !name.trim() ? validationId : undefined}
-			autocomplete="off"
-			data-autofocus
-		/>
-	</label>
+	<TextField
+		label="Name"
+		name="name"
+		bind:value={name}
+		placeholder="e.g. Base, Extension, Accents"
+		required
+		autofocus
+	/>
 
 	<label class="flex items-center gap-2 text-sm">
 		<input name="primary" type="checkbox" class="field-checkbox" bind:checked={primary} />
@@ -237,22 +202,6 @@
 	</label>
 
 	<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-		<PurchaseFields bind:purchase {vendors} {orderStatuses} />
+		<PurchaseFields bind:purchase />
 	</div>
-
-	{#if validationError}
-		<p id={validationId} class="text-sm" role="alert" style="color: var(--danger)">
-			{validationError}
-		</p>
-	{/if}
-	{#if error}
-		<p class="text-sm" role="alert" style="color: var(--danger)">{error}</p>
-	{/if}
-
-	<div class="mt-2 flex gap-2">
-		<button type="submit" class="btn btn-accent" disabled={saving || imageBusy}>
-			{saving ? 'Saving…' : initial ? 'Save changes' : 'Add kit'}
-		</button>
-		<button type="button" class="btn" disabled={saving} onclick={onCancel}>Cancel</button>
-	</div>
-</form>
+</FormShell>

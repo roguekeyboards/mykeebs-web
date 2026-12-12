@@ -1,4 +1,9 @@
 <script lang="ts">
+	import { trackDirty } from '#lib/dirty.js';
+	import { lookupList } from '#lib/lookups.svelte.js';
+	import FormShell from '#lib/components/FormShell.svelte';
+	import SelectField from '#lib/components/SelectField.svelte';
+	import TextField from '#lib/components/TextField.svelte';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
 	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
@@ -7,7 +12,6 @@
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
 	import PurchaseFields from '#lib/components/PurchaseFields.svelte';
-	import { lookupsApi } from '#lib/api/client.js';
 	import { X } from '@lucide/svelte';
 	import {
 		pcbDraft,
@@ -15,12 +19,14 @@
 		pcbLabel,
 		plateDraft,
 		plateInput,
+		type KeyboardParts
+	} from '#lib/keyboard-parts.js';
+	import {
 		purchaseDateError,
 		purchaseDraft,
 		purchaseInput,
-		purchaseSummary,
-		type KeyboardParts
-	} from '#lib/keyboard-parts.js';
+		purchaseSummary
+	} from '#lib/purchases.js';
 	import { limitNotice, MAX_IMAGES, takeWithinLimit } from '#lib/image-limit.js';
 
 	let {
@@ -45,7 +51,6 @@
 		onImageRemove?: (imageId: string) => Promise<void>;
 	} = $props();
 
-	// Read once: a form keeps its in-progress edits when `initial` refreshes.
 	const seed = untrack(() => initial);
 
 	let brand = $state(seed?.brand ?? '');
@@ -86,72 +91,17 @@
 
 	type LayoutValue = { name: string; sizes: string[] };
 
-	let keyboardSizes = $state<string[]>([]);
-	let allLayouts = $state<LayoutValue[]>([]);
-	let caseMaterials = $state<string[]>([]);
-	let weightMaterials = $state<string[]>([]);
-	let plateMaterials = $state<string[]>([]);
-	let firmwares = $state<string[]>([]);
-	let assemblies = $state<string[]>([]);
-	let connectivities = $state<string[]>([]);
-	let vendors = $state<string[]>([]);
-	let orderStatuses = $state<string[]>([]);
+	const allLayouts = lookupList<LayoutValue>('keyboard_layout');
 
 	let availableLayouts = $derived(
 		size
-			? allLayouts.filter((l) => l.sizes.includes(size)).map((l) => l.name)
-			: allLayouts.map((l) => l.name)
+			? allLayouts.values.filter((l) => l.sizes.includes(size)).map((l) => l.name)
+			: allLayouts.values.map((l) => l.name)
 	);
 
 	$effect(() => {
-		if (allLayouts.length === 0) return;
+		if (allLayouts.values.length === 0) return;
 		if (size && layout && !availableLayouts.includes(layout)) layout = '';
-	});
-
-	function optionsWith(loaded: string[], current: string): string[] {
-		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
-	}
-
-	$effect(() => {
-		Promise.all([
-			lookupsApi.getLookup({ category: 'keyboard_size' }),
-			lookupsApi.getLookup({ category: 'keyboard_layout' }),
-			lookupsApi.getLookup({ category: 'keyboard_case_material' }),
-			lookupsApi.getLookup({ category: 'keyboard_weight_material' }),
-			lookupsApi.getLookup({ category: 'keyboard_plate_material' }),
-			lookupsApi.getLookup({ category: 'keyboard_pcb_firmware' }),
-			lookupsApi.getLookup({ category: 'keyboard_pcb_assembly_type' }),
-			lookupsApi.getLookup({ category: 'keyboard_pcb_connectivity_type' }),
-			lookupsApi.getLookup({ category: 'vendor' }),
-			lookupsApi.getLookup({ category: 'order_status' })
-		])
-			.then(
-				([
-					sizeLookup,
-					layoutLookup,
-					caseMaterial,
-					weightMaterialLookup,
-					plateMaterial,
-					firmwareLookup,
-					assemblyLookup,
-					connectivityLookup,
-					vendorLookup,
-					statusLookup
-				]) => {
-					keyboardSizes = sizeLookup.values;
-					allLayouts = layoutLookup.values as LayoutValue[];
-					caseMaterials = caseMaterial.values;
-					weightMaterials = weightMaterialLookup.values;
-					plateMaterials = plateMaterial.values;
-					firmwares = firmwareLookup.values;
-					assemblies = assemblyLookup.values;
-					connectivities = connectivityLookup.values;
-					vendors = vendorLookup.values;
-					orderStatuses = statusLookup.values;
-				}
-			)
-			// Lookups only populate suggestions; the fields work without them.
-			.catch(() => {});
 	});
 
 	let imageBusy = $state(false);
@@ -221,58 +171,31 @@
 		}
 	}
 
-	const initialBrand = seed?.brand ?? '';
-	const initialName = seed?.name ?? '';
-	const initialSize = seed?.size ?? '';
-	const initialLayout = seed?.layout ?? '';
-	const initialTopCaseMaterial = seed?.design?.topCase?.material ?? '';
-	const initialTopCaseColor = seed?.design?.topCase?.color ?? '';
-	const initialBottomCaseMaterial = seed?.design?.bottomCase?.material ?? '';
-	const initialBottomCaseColor = seed?.design?.bottomCase?.color ?? '';
-	const initialWeightMaterial = seed?.design?.weight?.material ?? '';
-	const initialWeightColor = seed?.design?.weight?.color ?? '';
-	const partsSnapshot = () =>
-		JSON.stringify([
-			plates.map((p) => [p.id, plateInput(p)]),
-			pcbs.map((p) => [p.id, pcbInput(p)]),
-			purchaseInput(purchase)
-		]);
-	const initialParts = partsSnapshot();
-	const initialNotes = seed?.notes ?? '';
-	const initialVisibility = seed?.visibility ?? Visibility.Private;
+	const changed = trackDirty(() => [
+		brand,
+		name,
+		size,
+		layout,
+		topCaseMaterial,
+		topCaseColor,
+		bottomCaseMaterial,
+		bottomCaseColor,
+		weightMaterial,
+		weightColor,
+		plates.map((p) => [p.id, plateInput(p)]),
+		pcbs.map((p) => [p.id, pcbInput(p)]),
+		purchaseInput(purchase),
+		notes,
+		visibility
+	]);
 
 	export function isDirty(): boolean {
-		return (
-			brand !== initialBrand ||
-			name !== initialName ||
-			size !== initialSize ||
-			layout !== initialLayout ||
-			topCaseMaterial !== initialTopCaseMaterial ||
-			topCaseColor !== initialTopCaseColor ||
-			bottomCaseMaterial !== initialBottomCaseMaterial ||
-			bottomCaseColor !== initialBottomCaseColor ||
-			weightMaterial !== initialWeightMaterial ||
-			weightColor !== initialWeightColor ||
-			partsSnapshot() !== initialParts ||
-			notes !== initialNotes ||
-			visibility !== initialVisibility ||
-			stagedImages.length > 0
-		);
+		return changed() || stagedImages.length > 0;
 	}
 
 	let validationError = $state<string | null>(null);
-	const uid = $props.id();
-	const validationId = `validation-${uid}`;
 
-	function guardEnterSubmit(event: KeyboardEvent) {
-		if (event.key !== 'Enter') return;
-		const target = event.target as HTMLElement;
-		if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
-		event.preventDefault();
-	}
-
-	function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
+	function handleSubmit() {
 		validationError = null;
 
 		if (!brand.trim() || !name.trim()) {
@@ -360,10 +283,16 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form class="flex flex-col gap-5" onsubmit={handleSubmit} onkeydown={guardEnterSubmit}>
-	<h2 class="heading-lg text-2xl">{initial ? 'Edit keyboard' : 'Add keyboard'}</h2>
-
+<FormShell
+	heading={initial ? 'Edit keyboard' : 'Add keyboard'}
+	submitLabel={initial ? 'Save changes' : 'Add keyboard'}
+	{saving}
+	busy={imageBusy}
+	{error}
+	{validationError}
+	onSubmit={handleSubmit}
+	{onCancel}
+>
 	<div class="flex flex-col gap-2">
 		<span class="field-label">Images</span>
 		<div class="flex flex-wrap gap-3">
@@ -445,58 +374,13 @@
 	</fieldset>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Brand <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="brand"
-				type="text"
-				class="field-input"
-				bind:value={brand}
-				aria-required="true"
-				aria-invalid={validationError !== null && !brand.trim()}
-				aria-describedby={validationError !== null && !brand.trim() ? validationId : undefined}
-				autocomplete="off"
-				data-autofocus
-			/>
-		</label>
+		<TextField label="Brand" name="brand" bind:value={brand} required autofocus />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Name <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="name"
-				type="text"
-				class="field-input"
-				bind:value={name}
-				aria-required="true"
-				aria-invalid={validationError !== null && !name.trim()}
-				aria-describedby={validationError !== null && !name.trim() ? validationId : undefined}
-				autocomplete="off"
-			/>
-		</label>
+		<TextField label="Name" name="name" bind:value={name} required />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">Size</span>
-			<select name="size" class="field-select w-full" bind:value={size}>
-				<option value="">—</option>
-				{#each optionsWith(keyboardSizes, size) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField label="Size" name="size" category="keyboard_size" bind:value={size} />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">Layout</span>
-			<select name="layout" class="field-select w-full" bind:value={layout}>
-				<option value="">—</option>
-				{#each optionsWith(availableLayouts, layout) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField label="Layout" name="layout" options={availableLayouts} bind:value={layout} />
 	</div>
 
 	<details class="field-group" bind:open={designOpen}>
@@ -505,71 +389,31 @@
 			<span class="field-group-hint">— {designSummary}</span>
 		</summary>
 		<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-3">
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Top case material</span>
-				<select name="topCaseMaterial" class="field-select w-full" bind:value={topCaseMaterial}>
-					<option value="">—</option>
-					{#each optionsWith(caseMaterials, topCaseMaterial) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Top case color</span>
-				<input
-					name="topCaseColor"
-					type="text"
-					class="field-input"
-					bind:value={topCaseColor}
-					autocomplete="off"
-				/>
-			</label>
+			<SelectField
+				label="Top case material"
+				name="topCaseMaterial"
+				category="keyboard_case_material"
+				bind:value={topCaseMaterial}
+			/>
+			<TextField label="Top case color" name="topCaseColor" bind:value={topCaseColor} />
 			<div class="hidden sm:block"></div>
 
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Bottom case material</span>
-				<select
-					name="bottomCaseMaterial"
-					class="field-select w-full"
-					bind:value={bottomCaseMaterial}
-				>
-					<option value="">—</option>
-					{#each optionsWith(caseMaterials, bottomCaseMaterial) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Bottom case color</span>
-				<input
-					name="bottomCaseColor"
-					type="text"
-					class="field-input"
-					bind:value={bottomCaseColor}
-					autocomplete="off"
-				/>
-			</label>
+			<SelectField
+				label="Bottom case material"
+				name="bottomCaseMaterial"
+				category="keyboard_case_material"
+				bind:value={bottomCaseMaterial}
+			/>
+			<TextField label="Bottom case color" name="bottomCaseColor" bind:value={bottomCaseColor} />
 			<div class="hidden sm:block"></div>
 
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Weight material</span>
-				<select name="weightMaterial" class="field-select w-full" bind:value={weightMaterial}>
-					<option value="">—</option>
-					{#each optionsWith(weightMaterials, weightMaterial) as value (value)}
-						<option {value}>{value}</option>
-					{/each}
-				</select>
-			</label>
-			<label class="flex flex-col gap-1.5">
-				<span class="field-label">Weight color</span>
-				<input
-					name="weightColor"
-					type="text"
-					class="field-input"
-					bind:value={weightColor}
-					autocomplete="off"
-				/>
-			</label>
+			<SelectField
+				label="Weight material"
+				name="weightMaterial"
+				category="keyboard_weight_material"
+				bind:value={weightMaterial}
+			/>
+			<TextField label="Weight color" name="weightColor" bind:value={weightColor} />
 			<div class="hidden sm:block"></div>
 		</div>
 	</details>
@@ -595,36 +439,14 @@
 						<X class="h-4 w-4" />
 					</button>
 					<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-						<label class="flex flex-col gap-1.5">
-							<span class="field-label">
-								Material <span aria-hidden="true" style="color: var(--danger)">*</span>
-							</span>
-							<select
-								name="plates[{index}].material"
-								class="field-select w-full"
-								aria-required="true"
-								aria-invalid={validationError !== null && !plate.material.trim()}
-								aria-describedby={validationError !== null && !plate.material.trim()
-									? validationId
-									: undefined}
-								bind:value={plate.material}
-							>
-								<option value="">—</option>
-								{#each optionsWith(plateMaterials, plate.material) as value (value)}
-									<option {value}>{value}</option>
-								{/each}
-							</select>
-						</label>
-						<label class="flex flex-col gap-1.5">
-							<span class="field-label">Color</span>
-							<input
-								name="plates[{index}].color"
-								type="text"
-								class="field-input"
-								bind:value={plate.color}
-								autocomplete="off"
-							/>
-						</label>
+						<SelectField
+							label="Material"
+							name="plates[{index}].material"
+							category="keyboard_plate_material"
+							bind:value={plate.material}
+							required
+						/>
+						<TextField label="Color" name="plates[{index}].color" bind:value={plate.color} />
 						<label class="flex flex-col gap-1.5">
 							<span class="field-label">Thickness (mm)</span>
 							<input
@@ -647,8 +469,6 @@
 						<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<PurchaseFields
 								bind:purchase={plate.purchase}
-								{vendors}
-								{orderStatuses}
 								namePrefix="plates[{index}].purchase."
 							/>
 						</div>
@@ -693,59 +513,26 @@
 								bind:value={pcb.thickness}
 							/>
 						</label>
-						<label class="flex flex-col gap-1.5">
-							<span class="field-label">Firmware</span>
-							<select
-								name="pcbs[{index}].firmware"
-								class="field-select w-full"
-								bind:value={pcb.firmware}
-							>
-								<option value="">—</option>
-								{#each optionsWith(firmwares, pcb.firmware) as value (value)}
-									<option {value}>{value}</option>
-								{/each}
-							</select>
-						</label>
-						<label class="flex flex-col gap-1.5">
-							<span class="field-label">
-								Assembly <span aria-hidden="true" style="color: var(--danger)">*</span>
-							</span>
-							<select
-								name="pcbs[{index}].assembly"
-								class="field-select w-full"
-								aria-required="true"
-								aria-invalid={validationError !== null && !pcb.assembly.trim()}
-								aria-describedby={validationError !== null && !pcb.assembly.trim()
-									? validationId
-									: undefined}
-								bind:value={pcb.assembly}
-							>
-								<option value="">—</option>
-								{#each optionsWith(assemblies, pcb.assembly) as value (value)}
-									<option {value}>{value}</option>
-								{/each}
-							</select>
-						</label>
-						<label class="flex flex-col gap-1.5">
-							<span class="field-label">
-								Connectivity <span aria-hidden="true" style="color: var(--danger)">*</span>
-							</span>
-							<select
-								name="pcbs[{index}].connectivity"
-								class="field-select w-full"
-								aria-required="true"
-								aria-invalid={validationError !== null && !pcb.connectivity.trim()}
-								aria-describedby={validationError !== null && !pcb.connectivity.trim()
-									? validationId
-									: undefined}
-								bind:value={pcb.connectivity}
-							>
-								<option value="">—</option>
-								{#each optionsWith(connectivities, pcb.connectivity) as value (value)}
-									<option {value}>{value}</option>
-								{/each}
-							</select>
-						</label>
+						<SelectField
+							label="Firmware"
+							name="pcbs[{index}].firmware"
+							category="keyboard_pcb_firmware"
+							bind:value={pcb.firmware}
+						/>
+						<SelectField
+							label="Assembly"
+							name="pcbs[{index}].assembly"
+							category="keyboard_pcb_assembly_type"
+							bind:value={pcb.assembly}
+							required
+						/>
+						<SelectField
+							label="Connectivity"
+							name="pcbs[{index}].connectivity"
+							category="keyboard_pcb_connectivity_type"
+							bind:value={pcb.connectivity}
+							required
+						/>
 					</div>
 					<details class="field-group" bind:open={pcb.purchaseOpen}>
 						<summary>
@@ -755,12 +542,7 @@
 							</span>
 						</summary>
 						<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<PurchaseFields
-								bind:purchase={pcb.purchase}
-								{vendors}
-								{orderStatuses}
-								namePrefix="pcbs[{index}].purchase."
-							/>
+							<PurchaseFields bind:purchase={pcb.purchase} namePrefix="pcbs[{index}].purchase." />
 						</div>
 					</details>
 				</fieldset>
@@ -779,8 +561,6 @@
 		<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<PurchaseFields
 				bind:purchase
-				{vendors}
-				{orderStatuses}
 				priceLabel="Base price"
 				priceHint="Excludes plates and PCBs bought separately."
 			/>
@@ -792,20 +572,4 @@
 		<textarea name="notes" class="field-input" rows="5" maxlength="1000" bind:value={notes}
 		></textarea>
 	</label>
-
-	{#if validationError}
-		<p id={validationId} class="text-sm" role="alert" style="color: var(--danger)">
-			{validationError}
-		</p>
-	{/if}
-	{#if error}
-		<p class="text-sm" role="alert" style="color: var(--danger)">{error}</p>
-	{/if}
-
-	<div class="mt-2 flex gap-2">
-		<button type="submit" class="btn btn-accent" disabled={saving || imageBusy}>
-			{saving ? 'Saving…' : initial ? 'Save changes' : 'Add keyboard'}
-		</button>
-		<button type="button" class="btn" disabled={saving} onclick={onCancel}>Cancel</button>
-	</div>
-</form>
+</FormShell>

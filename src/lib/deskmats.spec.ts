@@ -5,7 +5,6 @@ import {
 	deskmatSpecs,
 	deskmatThickness,
 	dimensionError,
-	keycapSetLabel,
 	stitchedEdgesLabel
 } from './deskmats.js';
 
@@ -48,12 +47,6 @@ describe('stitchedEdgesLabel', () => {
 		expect(stitchedEdgesLabel(true)).toBe('Yes');
 		expect(stitchedEdgesLabel(false)).toBe('No');
 		expect(stitchedEdgesLabel(undefined)).toBeUndefined();
-	});
-});
-
-describe('keycapSetLabel', () => {
-	it('puts the brand first', () => {
-		expect(keycapSetLabel({ brand: 'GMK', name: 'Olivia' })).toBe('GMK Olivia');
 	});
 });
 

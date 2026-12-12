@@ -3,12 +3,8 @@
 	import type { Deskmat } from '@roguekeyboards/mykeebs-api-client';
 	import { resolve } from '$app/paths';
 	import PurchaseDetails from '#lib/components/PurchaseDetails.svelte';
-	import {
-		deskmatSize,
-		deskmatThickness,
-		keycapSetLabel,
-		stitchedEdgesLabel
-	} from '#lib/deskmats.js';
+	import { deskmatSize, deskmatThickness, stitchedEdgesLabel } from '#lib/deskmats.js';
+	import { keycapSetLabel } from '#lib/keycap-set.js';
 	import { shownUrl, viewableImages } from '#lib/image-moderation.js';
 	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 

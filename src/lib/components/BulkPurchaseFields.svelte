@@ -5,13 +5,9 @@
 
 	let {
 		purchases = $bindable(),
-		vendors,
-		orderStatuses,
 		priceHint
 	}: {
 		purchases: BulkPurchaseDraft[];
-		vendors: string[];
-		orderStatuses: string[];
 		priceHint?: string;
 	} = $props();
 
@@ -38,8 +34,6 @@
 			<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<PurchaseFields
 					bind:purchase={purchases[index]}
-					{vendors}
-					{orderStatuses}
 					{priceHint}
 					namePrefix="purchases[{index}]."
 				/>

@@ -1,21 +1,23 @@
 <script lang="ts">
+	import FormShell from '#lib/components/FormShell.svelte';
+	import SelectField from '#lib/components/SelectField.svelte';
+	import TextField from '#lib/components/TextField.svelte';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import { pickedUploadMessage, uploadEach } from '#lib/upload.js';
 	import ImagePlaceholder from '#lib/components/ImagePlaceholder.svelte';
 	import { untrack } from 'svelte';
-	import type { Artisan, ArtisanInput, KeycapSetRef } from '@roguekeyboards/mykeebs-api-client';
+	import type { Artisan, ArtisanInput } from '@roguekeyboards/mykeebs-api-client';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import VisibilityPicker from '#lib/components/VisibilityPicker.svelte';
 	import PurchaseFields from '#lib/components/PurchaseFields.svelte';
-	import { keycapSetsApi, lookupsApi } from '#lib/api/client.js';
-	import { fetchAllPages } from '#lib/pagination.js';
+	import KeycapSetSelect from '#lib/components/KeycapSetSelect.svelte';
+	import { trackDirty } from '#lib/dirty.js';
 	import {
 		purchaseDateError,
 		purchaseDraft,
 		purchaseInput,
 		purchaseSummary
-	} from '#lib/keyboard-parts.js';
-	import { keycapSetLabel } from '#lib/deskmats.js';
+	} from '#lib/purchases.js';
 
 	let {
 		userId,
@@ -41,7 +43,6 @@
 
 	const initialImageUrl = $derived(shownUrl(initial?.image));
 
-	// Read once: a form keeps its in-progress edits when `initial` refreshes.
 	const seed = untrack(() => initial);
 
 	let maker = $state(seed?.maker ?? '');
@@ -58,65 +59,6 @@
 
 	let purchaseOpen = $state(Boolean(seed?.purchase));
 	let artisanPurchaseSummary = $derived(purchaseSummary(purchase) ?? 'Not set');
-
-	let sizes = $state<string[]>([]);
-	let profiles = $state<string[]>([]);
-	let rows = $state<string[]>([]);
-	let materials = $state<string[]>([]);
-	let vendors = $state<string[]>([]);
-	let orderStatuses = $state<string[]>([]);
-	let keycapSets = $state<KeycapSetRef[]>([]);
-
-	function optionsWith(loaded: string[], current: string): string[] {
-		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
-	}
-
-	const keycapSetOptions = $derived.by(() => {
-		const current = seed?.keycapSet;
-		const sets =
-			current && !keycapSets.some((set) => set.id === current.id)
-				? [current, ...keycapSets]
-				: keycapSets;
-		return sets
-			.map((set) => ({ id: set.id, label: keycapSetLabel(set) }))
-			.sort((a, b) => a.label.localeCompare(b.label));
-	});
-
-	$effect(() => {
-		Promise.all(
-			[
-				'keycap_size',
-				'keycap_profile',
-				'keycap_row',
-				'artisan_material',
-				'vendor',
-				'order_status'
-			].map((category) => lookupsApi.getLookup({ category }))
-		)
-			.then(
-				([sizeLookup, profileLookup, rowLookup, materialLookup, vendorLookup, statusLookup]) => {
-					sizes = sizeLookup.values;
-					profiles = profileLookup.values;
-					rows = rowLookup.values;
-					materials = materialLookup.values;
-					vendors = vendorLookup.values;
-					orderStatuses = statusLookup.values;
-				}
-			)
-			.catch(() => {});
-	});
-
-	let keycapSetsError = $state(false);
-
-	$effect(() => {
-		const owner = userId;
-		fetchAllPages((request) => keycapSetsApi.listKeycapSets({ userId: owner, ...request }))
-			.then((sets) => {
-				keycapSets = sets;
-				keycapSetsError = false;
-			})
-			.catch(() => (keycapSetsError = true));
-	});
 
 	let imageBusy = $state(false);
 	let imageError = $state<string | null>(null);
@@ -178,39 +120,27 @@
 		}
 	}
 
-	const snapshot = () =>
-		JSON.stringify([
-			maker,
-			name,
-			colorway,
-			size,
-			profile,
-			row,
-			material,
-			keycapSetId,
-			purchaseInput(purchase),
-			notes,
-			visibility
-		]);
-	const initialSnapshot = snapshot();
+	const changed = trackDirty(() => [
+		maker,
+		name,
+		colorway,
+		size,
+		profile,
+		row,
+		material,
+		keycapSetId,
+		purchaseInput(purchase),
+		notes,
+		visibility
+	]);
 
 	export function isDirty(): boolean {
-		return snapshot() !== initialSnapshot || stagedImage != null;
+		return changed() || stagedImage != null;
 	}
 
 	let validationError = $state<string | null>(null);
-	const uid = $props.id();
-	const validationId = `validation-${uid}`;
 
-	function guardEnterSubmit(event: KeyboardEvent) {
-		if (event.key !== 'Enter') return;
-		const target = event.target as HTMLElement;
-		if (target.tagName === 'TEXTAREA' || target.tagName === 'BUTTON') return;
-		event.preventDefault();
-	}
-
-	function handleSubmit(event: SubmitEvent) {
-		event.preventDefault();
+	function handleSubmit() {
 		validationError = null;
 
 		if (!maker.trim() || !name.trim()) {
@@ -243,10 +173,16 @@
 	}
 </script>
 
-<!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
-<form class="flex flex-col gap-5" onsubmit={handleSubmit} onkeydown={guardEnterSubmit}>
-	<h2 class="heading-lg text-2xl">{initial ? 'Edit artisan' : 'Add artisan'}</h2>
-
+<FormShell
+	heading={initial ? 'Edit artisan' : 'Add artisan'}
+	submitLabel={initial ? 'Save changes' : 'Add artisan'}
+	{saving}
+	busy={imageBusy}
+	{error}
+	{validationError}
+	onSubmit={handleSubmit}
+	{onCancel}
+>
 	<div class="flex items-center gap-4">
 		{#if initial && initialImageUrl}
 			<img
@@ -298,106 +234,34 @@
 	</fieldset>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Maker <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="maker"
-				type="text"
-				class="field-input"
-				bind:value={maker}
-				aria-required="true"
-				aria-invalid={validationError !== null && !maker.trim()}
-				aria-describedby={validationError !== null && !maker.trim() ? validationId : undefined}
-				autocomplete="off"
-				data-autofocus
-			/>
-		</label>
+		<TextField label="Maker" name="maker" bind:value={maker} required autofocus />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">
-				Name <span aria-hidden="true" style="color: var(--danger)">*</span>
-			</span>
-			<input
-				name="name"
-				type="text"
-				class="field-input"
-				bind:value={name}
-				aria-required="true"
-				aria-invalid={validationError !== null && !name.trim()}
-				aria-describedby={validationError !== null && !name.trim() ? validationId : undefined}
-				autocomplete="off"
-			/>
-		</label>
+		<TextField label="Name" name="name" bind:value={name} required />
 
-		<label class="flex flex-col gap-1.5 sm:col-span-2">
-			<span class="field-label">Colorway</span>
-			<input
-				name="colorway"
-				type="text"
-				class="field-input"
-				bind:value={colorway}
-				autocomplete="off"
-			/>
-		</label>
+		<TextField label="Colorway" name="colorway" bind:value={colorway} class="sm:col-span-2" />
 	</div>
 
 	<div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">Size</span>
-			<select name="size" class="field-select w-full" bind:value={size}>
-				<option value="">—</option>
-				{#each optionsWith(sizes, size) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField label="Size" name="size" category="keycap_size" bind:value={size} />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">Profile</span>
-			<select name="profile" class="field-select w-full" bind:value={profile}>
-				<option value="">—</option>
-				{#each optionsWith(profiles, profile) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField label="Profile" name="profile" category="keycap_profile" bind:value={profile} />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">Row</span>
-			<select name="row" class="field-select w-full" bind:value={row}>
-				<option value="">—</option>
-				{#each optionsWith(rows, row) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField label="Row" name="row" category="keycap_row" bind:value={row} />
 
-		<label class="flex flex-col gap-1.5">
-			<span class="field-label">Material</span>
-			<select name="material" class="field-select w-full" bind:value={material}>
-				<option value="">—</option>
-				{#each optionsWith(materials, material) as value (value)}
-					<option {value}>{value}</option>
-				{/each}
-			</select>
-		</label>
+		<SelectField
+			label="Material"
+			name="material"
+			category="artisan_material"
+			bind:value={material}
+		/>
 
-		<label class="flex flex-col gap-1.5 sm:col-span-2">
-			<span class="field-label">Keycap set</span>
-			<select name="keycapSetId" class="field-select w-full" bind:value={keycapSetId}>
-				<option value="">None</option>
-				{#each keycapSetOptions as option (option.id)}
-					<option value={option.id}>{option.label}</option>
-				{/each}
-			</select>
-			{#if keycapSetsError}
-				<span class="text-xs" role="alert" style="color: var(--danger)">
-					Could not load your keycap sets.
-				</span>
-			{/if}
-		</label>
+		<KeycapSetSelect
+			{userId}
+			current={seed?.keycapSet}
+			label="Keycap set"
+			bind:value={keycapSetId}
+			class="sm:col-span-2"
+		/>
 	</div>
 
 	<details class="field-group" bind:open={purchaseOpen}>
@@ -406,7 +270,7 @@
 			<span class="field-group-hint">— {artisanPurchaseSummary}</span>
 		</summary>
 		<div class="field-group-body grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<PurchaseFields bind:purchase {vendors} {orderStatuses} />
+			<PurchaseFields bind:purchase />
 		</div>
 	</details>
 
@@ -415,20 +279,4 @@
 		<textarea name="notes" class="field-input" rows="5" maxlength="1000" bind:value={notes}
 		></textarea>
 	</label>
-
-	{#if validationError}
-		<p id={validationId} class="text-sm" role="alert" style="color: var(--danger)">
-			{validationError}
-		</p>
-	{/if}
-	{#if error}
-		<p class="text-sm" role="alert" style="color: var(--danger)">{error}</p>
-	{/if}
-
-	<div class="mt-2 flex gap-2">
-		<button type="submit" class="btn btn-accent" disabled={saving || imageBusy}>
-			{saving ? 'Saving…' : initial ? 'Save changes' : 'Add artisan'}
-		</button>
-		<button type="button" class="btn" disabled={saving} onclick={onCancel}>Cancel</button>
-	</div>
-</form>
+</FormShell>

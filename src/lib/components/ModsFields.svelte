@@ -1,68 +1,26 @@
 <script lang="ts">
-	import { lookupsApi } from '#lib/api/client.js';
+	import SelectField from '#lib/components/SelectField.svelte';
 	import type { ModsDraft } from '#lib/switch-mods.js';
 
 	let { draft = $bindable() }: { draft: ModsDraft } = $props();
-	const uid = $props.id();
-
-	type LookupKey =
-		'filmBrand' | 'filmMaterial' | 'stemMaterial' | 'stemLube' | 'springMaterial' | 'springLube';
-
-	let filmBrands = $state<string[]>([]);
-	let filmMaterials = $state<string[]>([]);
-	let stemMaterials = $state<string[]>([]);
-	let springMaterials = $state<string[]>([]);
-	let lubes = $state<string[]>([]);
-
-	function optionsWith(loaded: string[], current: string): string[] {
-		return current && !loaded.includes(current) ? [current, ...loaded] : loaded;
-	}
-
-	$effect(() => {
-		Promise.all(
-			[
-				'switch_film_brand',
-				'switch_film_material',
-				'switch_material',
-				'switch_spring_material',
-				'switch_lube'
-			].map((category) => lookupsApi.getLookup({ category }))
-		)
-			.then(([filmBrand, filmMaterial, stemMaterial, springMaterial, lube]) => {
-				filmBrands = filmBrand.values;
-				filmMaterials = filmMaterial.values;
-				stemMaterials = stemMaterial.values;
-				springMaterials = springMaterial.values;
-				lubes = lube.values;
-			})
-			.catch(() => {});
-	});
 </script>
-
-{#snippet select(label: string, options: string[], key: LookupKey)}
-	{@const value = draft[key]}
-	<div class="flex flex-col gap-1.5">
-		<label class="field-label" for="{uid}-{key}">{label}</label>
-		<select
-			id="{uid}-{key}"
-			class="field-select w-full"
-			{value}
-			onchange={(event) => (draft[key] = event.currentTarget.value)}
-		>
-			<option value="">—</option>
-			{#each optionsWith(options, value) as option (option)}
-				<option value={option}>{option}</option>
-			{/each}
-		</select>
-	</div>
-{/snippet}
 
 <div class="flex flex-col gap-4">
 	<fieldset class="flex flex-col gap-3">
 		<legend class="field-label mb-1.5">Film</legend>
 		<div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-			{@render select('Film brand', filmBrands, 'filmBrand')}
-			{@render select('Film material', filmMaterials, 'filmMaterial')}
+			<SelectField
+				label="Film brand"
+				name="filmBrand"
+				category="switch_film_brand"
+				bind:value={draft.filmBrand}
+			/>
+			<SelectField
+				label="Film material"
+				name="filmMaterial"
+				category="switch_film_material"
+				bind:value={draft.filmMaterial}
+			/>
 			<label class="flex flex-col gap-1.5">
 				<span class="field-label">Film thickness (mm)</span>
 				<input
@@ -91,8 +49,18 @@
 					bind:value={draft.stemName}
 				/>
 			</label>
-			{@render select('Stem material', stemMaterials, 'stemMaterial')}
-			{@render select('Stem lube', lubes, 'stemLube')}
+			<SelectField
+				label="Stem material"
+				name="stemMaterial"
+				category="switch_material"
+				bind:value={draft.stemMaterial}
+			/>
+			<SelectField
+				label="Stem lube"
+				name="stemLube"
+				category="switch_lube"
+				bind:value={draft.stemLube}
+			/>
 		</div>
 	</fieldset>
 
@@ -110,8 +78,18 @@
 					bind:value={draft.springName}
 				/>
 			</label>
-			{@render select('Spring material', springMaterials, 'springMaterial')}
-			{@render select('Spring lube', lubes, 'springLube')}
+			<SelectField
+				label="Spring material"
+				name="springMaterial"
+				category="switch_spring_material"
+				bind:value={draft.springMaterial}
+			/>
+			<SelectField
+				label="Spring lube"
+				name="springLube"
+				category="switch_lube"
+				bind:value={draft.springLube}
+			/>
 			<label class="flex flex-col gap-1.5">
 				<span class="field-label">Spring actuation (g)</span>
 				<input
