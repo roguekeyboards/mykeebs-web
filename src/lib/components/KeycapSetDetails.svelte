@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { artisanByline } from '#lib/artisans.js';
 	import type { Artisan, KeycapKit, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
 	import { resolve } from '$app/paths';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -131,7 +132,7 @@
 		<ul class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
 			{#each artisans as artisan (artisan.id)}
 				{@const imageUrl = shownUrl(artisan.image)}
-				{@const byline = [artisan.maker, artisan.colorway].filter(Boolean).join(' · ')}
+				{@const byline = artisanByline(artisan)}
 				<li>
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
 					<a
