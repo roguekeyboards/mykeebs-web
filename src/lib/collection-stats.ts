@@ -1,48 +1,20 @@
-import type {
-	Artisan,
-	Build,
-	Deskmat,
-	ECPart,
-	Keyboard,
-	KeycapSet,
-	Switch
-} from '@roguekeyboards/mykeebs-api-client';
+import type { Build } from '@roguekeyboards/mykeebs-api-client';
 import { groupByKeyboard } from '#lib/build-groups.js';
+import { filterByStatus } from '#lib/collection-filter.js';
+import { COLLECTION_KEYS, type CollectionLists } from '#lib/collection-lists.js';
 import type { StatusFilter } from '#lib/order-status.js';
 
 type Entry = { status: string; price: number | undefined };
 
-export type CollectionStats = {
-	keyboards: Entry[];
-	switches: Entry[];
-	ecParts: Entry[];
-	keycapSets: Entry[];
-	artisans: Entry[];
-	deskmats: Entry[];
+export type CollectionStats = Record<keyof CollectionLists, Entry[]> & {
 	builds: number;
 	buildsTotalCost: number;
 	currency: string | undefined;
 };
 
-export type Tally = {
-	keyboards: number;
-	switches: number;
-	ecParts: number;
-	keycapSets: number;
-	artisans: number;
-	deskmats: number;
-	builds: number;
-};
+export type Tally = Record<keyof CollectionLists | 'builds', number>;
 
-export function collectionStats(lists: {
-	keyboards: Keyboard[];
-	switches: Switch[];
-	ecParts: ECPart[];
-	keycapSets: KeycapSet[];
-	artisans: Artisan[];
-	deskmats: Deskmat[];
-	builds: Build[];
-}): CollectionStats {
+export function collectionStats(lists: CollectionLists & { builds: Build[] }): CollectionStats {
 	const { keyboards, switches, ecParts, keycapSets, artisans, deskmats, builds } = lists;
 	const currentBuilds = groupByKeyboard(builds).map((group) => group.current);
 	const single = (purchase: { orderStatus?: string; price?: number } | undefined): Entry => ({
@@ -76,35 +48,27 @@ export function collectionStats(lists: {
 	};
 }
 
-function matching(entries: Entry[], filter: StatusFilter): Entry[] {
-	return filter === 'all' ? entries : entries.filter((e) => e.status.toLowerCase() === filter);
-}
-
-function sum(entries: Entry[]): number {
-	return entries.reduce((total, e) => total + (e.price ?? 0), 0);
+function tally(
+	stats: CollectionStats,
+	filter: StatusFilter,
+	measure: (entries: Entry[]) => number,
+	builds: number
+): Tally {
+	const tallies = Object.fromEntries(
+		COLLECTION_KEYS.map((key) => [
+			key,
+			measure(filterByStatus(stats[key], filter, (e) => e.status))
+		])
+	) as Record<keyof CollectionLists, number>;
+	return { ...tallies, builds: filter === 'all' ? builds : 0 };
 }
 
 // Builds carry no order status, so they only count under 'all'.
 export function countsFor(stats: CollectionStats, filter: StatusFilter): Tally {
-	return {
-		keyboards: matching(stats.keyboards, filter).length,
-		switches: matching(stats.switches, filter).length,
-		ecParts: matching(stats.ecParts, filter).length,
-		keycapSets: matching(stats.keycapSets, filter).length,
-		artisans: matching(stats.artisans, filter).length,
-		deskmats: matching(stats.deskmats, filter).length,
-		builds: filter === 'all' ? stats.builds : 0
-	};
+	return tally(stats, filter, (entries) => entries.length, stats.builds);
 }
 
 export function totalsFor(stats: CollectionStats, filter: StatusFilter): Tally {
-	return {
-		keyboards: sum(matching(stats.keyboards, filter)),
-		switches: sum(matching(stats.switches, filter)),
-		ecParts: sum(matching(stats.ecParts, filter)),
-		keycapSets: sum(matching(stats.keycapSets, filter)),
-		artisans: sum(matching(stats.artisans, filter)),
-		deskmats: sum(matching(stats.deskmats, filter)),
-		builds: filter === 'all' ? stats.buildsTotalCost : 0
-	};
+	const sum = (entries: Entry[]) => entries.reduce((total, e) => total + (e.price ?? 0), 0);
+	return tally(stats, filter, sum, stats.buildsTotalCost);
 }

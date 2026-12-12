@@ -1,13 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
-	import {
-		artisansApi,
-		deskmatsApi,
-		ecPartsApi,
-		keyboardsApi,
-		keycapSetsApi,
-		switchesApi
-	} from '#lib/api/client.js';
+	import { fetchCollection } from '#lib/collection-lists.js';
+	import PageStatus from '#lib/components/PageStatus.svelte';
 	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import { formatEstimate } from '#lib/estimated-delivery.js';
 	import { formatDate, formatPrice, todayDateInput } from '#lib/format.js';
@@ -20,7 +14,6 @@
 		type OrderSection
 	} from '#lib/order-tracker.js';
 	import { pageTitle } from '#lib/page-title.js';
-	import { fetchAllPages } from '#lib/pagination.js';
 	import { getUserContext } from '#lib/user-context.js';
 
 	const userContext = getUserContext();
@@ -34,19 +27,9 @@
 		const token = ++loadToken;
 		loadFailed = false;
 		try {
-			const [keyboards, keycapSets, switches, ecParts, artisans, deskmats] = await Promise.all([
-				fetchAllPages((request) => keyboardsApi.listKeyboards({ userId, ...request })),
-				fetchAllPages((request) => keycapSetsApi.listKeycapSets({ userId, ...request })),
-				fetchAllPages((request) => switchesApi.listSwitches({ userId, ...request })),
-				fetchAllPages((request) => ecPartsApi.listECParts({ userId, ...request })),
-				fetchAllPages((request) => artisansApi.listArtisans({ userId, ...request })),
-				fetchAllPages((request) => deskmatsApi.listDeskmats({ userId, ...request }))
-			]);
+			const lists = await fetchCollection(userId);
 			if (token !== loadToken) return;
-			sections = sectionsByQuarter(
-				ordersAwaitingDelivery({ keyboards, keycapSets, switches, ecParts, artisans, deskmats }),
-				today
-			);
+			sections = sectionsByQuarter(ordersAwaitingDelivery(lists), today);
 		} catch {
 			if (token !== loadToken) return;
 			loadFailed = true;
@@ -100,13 +83,9 @@
 {#if !userContext.isOwnProfile}
 	<p class="text-muted p-16 text-center">Only the owner can see their orders.</p>
 {:else if loadFailed}
-	<p class="p-16 text-center text-lg" role="alert" style="color: var(--danger)">
-		Could not load your orders.
-	</p>
+	<PageStatus error>Could not load your orders.</PageStatus>
 {:else if !sections}
-	<p class="text-muted p-16 text-center font-mono text-sm tracking-wide" role="status">
-		Loading&hellip;
-	</p>
+	<PageStatus />
 {:else}
 	<div class="flex flex-col gap-8">
 		<div class="flex flex-wrap items-end justify-between gap-4">

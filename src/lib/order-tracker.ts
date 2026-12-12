@@ -1,12 +1,5 @@
-import type {
-	Artisan,
-	Deskmat,
-	ECPart,
-	Keyboard,
-	KeycapSet,
-	Purchase,
-	Switch
-} from '@roguekeyboards/mykeebs-api-client';
+import type { Purchase } from '@roguekeyboards/mykeebs-api-client';
+import type { CollectionLists } from '#lib/collection-lists.js';
 import { ecPartTypeLabel } from '#lib/ec-parts.js';
 import { awaitingDelivery, quarterEndOf, quarterLabel } from '#lib/estimated-delivery.js';
 import { toDateInput } from '#lib/format.js';
@@ -49,14 +42,7 @@ export const ORDER_KIND_LABELS: Record<OrderKind, string> = {
 const joined = (...parts: (string | number | undefined)[]) =>
 	parts.filter((p) => p !== undefined && p !== '').join(' · ') || undefined;
 
-export function ordersAwaitingDelivery(lists: {
-	keyboards: Keyboard[];
-	keycapSets: KeycapSet[];
-	switches: Switch[];
-	ecParts: ECPart[];
-	artisans: Artisan[];
-	deskmats: Deskmat[];
-}): Order[] {
+export function ordersAwaitingDelivery(lists: CollectionLists): Order[] {
 	const orders: Order[] = [];
 	const add = (order: Omit<Order, 'key' | 'statuses'>, key: string) => {
 		const status = order.purchase.orderStatus;

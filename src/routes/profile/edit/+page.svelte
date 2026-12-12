@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageStatus from '#lib/components/PageStatus.svelte';
 	import { pageTitle } from '#lib/page-title.js';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -171,15 +172,11 @@
 
 <div class="mx-auto max-w-2xl px-4 py-10">
 	{#if auth.status === 'loading' || profile.status === 'loading' || profile.status === 'idle'}
-		<p class="text-muted p-16 text-center font-mono text-sm tracking-wide" role="status">
-			Loading&hellip;
-		</p>
+		<PageStatus />
 	{:else if auth.status === 'signed-out'}
 		<p class="text-muted p-16 text-center text-lg">Sign in to edit your profile.</p>
 	{:else if profile.status === 'error'}
-		<p class="p-16 text-center text-lg" role="alert" style="color: var(--danger)">
-			Could not load your profile.
-		</p>
+		<PageStatus error>Could not load your profile.</PageStatus>
 	{:else}
 		<h1 class="heading-lg text-2xl">{isNew ? "Let's set up your profile" : 'Edit profile'}</h1>
 		<p class="text-muted mt-1 text-sm">

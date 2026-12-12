@@ -1,4 +1,5 @@
 <script lang="ts">
+	import PageStatus from '#lib/components/PageStatus.svelte';
 	import { logApiError } from '#lib/api/problem.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import { SvelteSet } from 'svelte/reactivity';
@@ -483,11 +484,9 @@
 </div>
 
 {#if view.status === 'loading'}
-	<p class="text-muted p-16 text-center font-mono text-sm tracking-wide" role="status">
-		Loading&hellip;
-	</p>
+	<PageStatus />
 {:else if view.status === 'error'}
-	<p class="p-16 text-center text-lg" role="alert" style="color: var(--danger)">{view.message}</p>
+	<PageStatus error>{view.message}</PageStatus>
 {:else}
 	{@const { keyboard, builds } = view}
 	{@const headerImageUrl = primaryImageUrl(keyboard?.images)}
