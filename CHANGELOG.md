@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.18.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.0...v0.18.1) (2026-12-13)
+
+
+### Code Refactoring
+
+* API problem helpers, test-support consolidation and housekeeping ([#378](https://github.com/roguekeyboards/mykeebs-web/issues/378)) ([c74d24d](https://github.com/roguekeyboards/mykeebs-web/commit/c74d24d4f255193ef62ae971adef8ba76e9eaecb))
+* one list of profile sections, shared collection fetch and nav components ([#379](https://github.com/roguekeyboards/mykeebs-web/issues/379)) ([e25c2e3](https://github.com/roguekeyboards/mykeebs-web/commit/e25c2e3d9f6cd53fa5440cfc5b28e2ec91b6b1d2))
+* one shared controller for the collection pages ([#386](https://github.com/roguekeyboards/mykeebs-web/issues/386)) ([6c853e1](https://github.com/roguekeyboards/mykeebs-web/commit/6c853e157a5608180ad7198cdc76eb6c09b38790))
+* shared collection card, gallery viewer and sort options ([#387](https://github.com/roguekeyboards/mykeebs-web/issues/387)) ([7b73ca3](https://github.com/roguekeyboards/mykeebs-web/commit/7b73ca3e09c77208dd5b52ab6601e6fd90234ad0))
+* shared detail view pieces and builds page detail loaders ([#385](https://github.com/roguekeyboards/mykeebs-web/issues/385)) ([2da38e5](https://github.com/roguekeyboards/mykeebs-web/commit/2da38e5c37e0600c7bff2f3c207d701722f1b524))
+* shared form building blocks ([#382](https://github.com/roguekeyboards/mykeebs-web/issues/382)) ([61ff59d](https://github.com/roguekeyboards/mykeebs-web/commit/61ff59dbffc9b0a5333bd3fc6c09a69ee4138f4e))
+* shared photo fields ([#383](https://github.com/roguekeyboards/mykeebs-web/issues/383)) ([44785b4](https://github.com/roguekeyboards/mykeebs-web/commit/44785b4b467ce9c0a6562edb1c837d458e70d967))
+* split BuildForm into entry lists, picker toggles and a kit picker ([#384](https://github.com/roguekeyboards/mykeebs-web/issues/384)) ([e9c8d0a](https://github.com/roguekeyboards/mykeebs-web/commit/e9c8d0ac68f4daf68edb4873f5497c4b9a15f8db))
+
 ## [0.18.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.17.0...v0.18.0) (2026-12-09)
 
 
