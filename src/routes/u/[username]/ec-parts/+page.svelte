@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import type { ECPart, ECPartInput } from '@roguekeyboards/mykeebs-api-client';
@@ -7,8 +6,9 @@
 	import { CollectionPage, singleImage } from '#lib/collection-page.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
+	import CollectionCard from '#lib/components/CollectionCard.svelte';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
-	import { ecPartFields } from '#lib/collection-fields.js';
+	import { ecPartFields, ecPartSorts, sortsFor } from '#lib/collection-fields.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
 	import DeleteControls from '#lib/components/DeleteControls.svelte';
@@ -16,7 +16,6 @@
 	import PageNotice from '#lib/components/PageNotice.svelte';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
-	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import ECPartDetails from '#lib/components/ECPartDetails.svelte';
 	import ECPartForm from '#lib/components/ECPartForm.svelte';
@@ -70,73 +69,21 @@
 	onAdd={userContext.isOwnProfile ? () => collection.openCreate() : undefined}
 	addLabel="Add EC part"
 	onOpen={(part) => collection.open(part)}
-	sortOptions={userContext.isOwnProfile
-		? [
-				{ label: 'Name', getValue: (part) => part.name },
-				{ label: 'Brand', getValue: (part) => part.brand },
-				{ label: 'Part type', getValue: (part) => ecPartTypeLabel(part.partType) },
-				{ label: 'Order status', getValue: (part) => part.orderStatus },
-				{ label: 'Order date', getValue: (part) => earliestDate(part, 'orderDate') },
-				{ label: 'Delivery date', getValue: (part) => earliestDate(part, 'deliveryDate') },
-				{
-					label: 'Estimated delivery',
-					getValue: (part) => earliestDate(part, 'estimatedDeliveryDate')
-				},
-				{ label: 'Price', getValue: (part) => part.totalCost },
-				{ label: 'Visibility', getValue: (part) => part.visibility }
-			]
-		: [
-				{ label: 'Name', getValue: (part) => part.name },
-				{ label: 'Brand', getValue: (part) => part.brand },
-				{ label: 'Part type', getValue: (part) => ecPartTypeLabel(part.partType) },
-				{ label: 'Order status', getValue: (part) => part.orderStatus },
-				{ label: 'Order date', getValue: (part) => earliestDate(part, 'orderDate') },
-				{ label: 'Delivery date', getValue: (part) => earliestDate(part, 'deliveryDate') },
-				{
-					label: 'Estimated delivery',
-					getValue: (part) => earliestDate(part, 'estimatedDeliveryDate')
-				}
-			]}
+	sortOptions={sortsFor(ecPartSorts, userContext.isOwnProfile)}
 >
 	{#snippet card(part)}
-		{@const imageUrl = shownUrl(part.image)}
-		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
-		<button
-			type="button"
-			class="kc-card flex w-full items-start gap-3 p-4 text-left"
+		<CollectionCard
+			name={part.name}
+			subtitle={part.brand}
+			imageUrl={shownUrl(part.image)}
+			{failedImages}
+			specs={[ecPartTypeLabel(part.partType), ...ecPartSpecs(part)]}
+			truncateSpecs
+			price={formatPrice(part.totalCost, part.currency)}
+			orderStatus={part.orderStatus}
+			visibility={part.visibility}
 			onclick={() => collection.open(part)}
-		>
-			{#if imageUrl && !imageFailed}
-				<img
-					src={imageUrl}
-					alt={part.name}
-					class="kc-thumb h-16 w-16 shrink-0 object-contain"
-					loading="lazy"
-					decoding="async"
-					onerror={() => failedImages.add(imageUrl)}
-				/>
-			{/if}
-			<div class="min-w-0 flex-1">
-				<h2 class="heading-lg truncate text-lg" title={part.name}>{part.name}</h2>
-				<p class="text-muted truncate text-sm" title={part.brand}>{part.brand}</p>
-				<p class="text-faint truncate font-mono text-xs">
-					{[ecPartTypeLabel(part.partType), ...ecPartSpecs(part)].join(' · ')}
-				</p>
-				{#if formatPrice(part.totalCost, part.currency) || part.orderStatus || part.visibility}
-					<div class="mt-1 flex flex-wrap items-center gap-2">
-						<p class="text-faint font-mono text-xs">
-							{formatPrice(part.totalCost, part.currency)}
-						</p>
-						<div class="ml-auto flex shrink-0 items-center gap-1.5">
-							{#if part.orderStatus}
-								<OrderStatusBadge status={part.orderStatus} />
-							{/if}
-							<VisibilityBadge visibility={part.visibility} />
-						</div>
-					</div>
-				{/if}
-			</div>
-		</button>
+		/>
 	{/snippet}
 </CollectionGrid>
 

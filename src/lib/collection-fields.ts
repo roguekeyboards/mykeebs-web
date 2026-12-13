@@ -4,20 +4,45 @@ import type {
 	ECPart,
 	Keyboard,
 	KeycapSet,
+	Purchase,
 	Switch
 } from '@roguekeyboards/mykeebs-api-client';
 import { ecPartMaterial, ecPartTypeLabel } from '#lib/ec-parts.js';
+import { earliestDate, type PurchaseDateField } from '#lib/purchases.js';
 import { atLeast, yesOrNo, type SearchField } from '#lib/collection-filter.js';
 import type { KeyboardBuildGroup } from '#lib/build-groups.js';
 import { isModded, modSearchValues } from '#lib/switch-mods.js';
+
+type PurchaseLike = Partial<Purchase>;
+
+function purchaseFields<T>(get: (item: T) => PurchaseLike | undefined): SearchField<T>[] {
+	return [
+		{ tag: 'vendor', description: 'Where it was bought', values: (item) => [get(item)?.vendor] },
+		{ tag: 'status', description: 'Order status', values: (item) => [get(item)?.orderStatus] }
+	];
+}
+
+function purchasesFields<T>(get: (item: T) => PurchaseLike[] | undefined): SearchField<T>[] {
+	return [
+		{
+			tag: 'vendor',
+			description: 'Where they were bought',
+			values: (item) => get(item)?.map((p) => p.vendor) ?? []
+		},
+		{
+			tag: 'status',
+			description: 'Order status',
+			values: (item) => get(item)?.map((p) => p.orderStatus) ?? []
+		}
+	];
+}
 
 export const keyboardFields: SearchField<Keyboard>[] = [
 	{ tag: 'name', description: "The keyboard's name", values: (kb) => [kb.name] },
 	{ tag: 'brand', description: 'Who makes the keyboard', values: (kb) => [kb.brand] },
 	{ tag: 'size', description: 'Size, e.g. 65%', values: (kb) => [kb.size] },
 	{ tag: 'layout', description: 'Layout, e.g. WK', values: (kb) => [kb.layout] },
-	{ tag: 'vendor', description: 'Where it was bought', values: (kb) => [kb.purchase?.vendor] },
-	{ tag: 'status', description: 'Order status', values: (kb) => [kb.purchase?.orderStatus] }
+	...purchaseFields((kb: Keyboard) => kb.purchase)
 ];
 
 export const switchFields: SearchField<Switch>[] = [
@@ -37,16 +62,7 @@ export const switchFields: SearchField<Switch>[] = [
 		values: (sw) => [sw.material?.bottomHousing]
 	},
 	{ tag: 'stem', description: 'Stem material', values: (sw) => [sw.material?.stem] },
-	{
-		tag: 'vendor',
-		description: 'Where they were bought',
-		values: (sw) => sw.purchases?.map((p) => p.vendor) ?? []
-	},
-	{
-		tag: 'status',
-		description: 'Order status',
-		values: (sw) => sw.purchases?.map((p) => p.orderStatus) ?? []
-	},
+	...purchasesFields((sw: Switch) => sw.purchases),
 	{
 		tag: 'modded',
 		description: 'Modded: yes or no',
@@ -76,16 +92,7 @@ export const ecPartFields: SearchField<ECPart>[] = [
 	},
 	{ tag: 'material', description: "The part's material", values: (part) => [ecPartMaterial(part)] },
 	{ tag: 'color', description: 'Dome color', values: (part) => [part.domes?.color] },
-	{
-		tag: 'vendor',
-		description: 'Where they were bought',
-		values: (part) => part.purchases?.map((p) => p.vendor) ?? []
-	},
-	{
-		tag: 'status',
-		description: 'Order status',
-		values: (part) => part.purchases?.map((p) => p.orderStatus) ?? []
-	}
+	...purchasesFields((part: ECPart) => part.purchases)
 ];
 
 export const keycapSetFields: SearchField<KeycapSet>[] = [
@@ -126,8 +133,7 @@ export const deskmatFields: SearchField<Deskmat>[] = [
 		description: 'The keycap set it matches',
 		values: (mat) => [mat.keycapSet?.name]
 	},
-	{ tag: 'vendor', description: 'Where it was bought', values: (mat) => [mat.purchase?.vendor] },
-	{ tag: 'status', description: 'Order status', values: (mat) => [mat.purchase?.orderStatus] }
+	...purchaseFields((mat: Deskmat) => mat.purchase)
 ];
 
 export const artisanFields: SearchField<Artisan>[] = [
@@ -143,16 +149,7 @@ export const artisanFields: SearchField<Artisan>[] = [
 		description: 'The keycap set it goes with',
 		values: (artisan) => [artisan.keycapSet?.name]
 	},
-	{
-		tag: 'vendor',
-		description: 'Where it was bought',
-		values: (artisan) => [artisan.purchase?.vendor]
-	},
-	{
-		tag: 'status',
-		description: 'Order status',
-		values: (artisan) => [artisan.purchase?.orderStatus]
-	},
+	...purchaseFields((artisan: Artisan) => artisan.purchase),
 	{
 		tag: 'available',
 		description: 'Free for a new build: yes or no',
@@ -196,4 +193,86 @@ export const buildFields: SearchField<KeyboardBuildGroup>[] = [
 		values: (group) =>
 			group.builds.flatMap((build) => build.artisans?.map((artisan) => artisan.name) ?? [])
 	}
+];
+
+export type SortOption<T> = { label: string; getValue: (item: T) => string | number | undefined };
+type CollectionSort<T> = SortOption<T> & { ownerOnly?: boolean };
+
+export function sortsFor<T>(sorts: CollectionSort<T>[], isOwner: boolean): SortOption<T>[] {
+	return sorts
+		.filter((sort) => isOwner || !sort.ownerOnly)
+		.map(({ label, getValue }) => ({ label, getValue }));
+}
+
+export function purchaseDateSorts<T>(
+	getPurchases: (item: T) => (PurchaseLike | undefined)[] | undefined
+): SortOption<T>[] {
+	const earliest = (item: T, field: PurchaseDateField) =>
+		earliestDate({ purchases: (getPurchases(item) ?? []).map((p) => p ?? {}) }, field);
+	return [
+		{ label: 'Order date', getValue: (item) => earliest(item, 'orderDate') },
+		{ label: 'Delivery date', getValue: (item) => earliest(item, 'deliveryDate') },
+		{ label: 'Estimated delivery', getValue: (item) => earliest(item, 'estimatedDeliveryDate') }
+	];
+}
+
+export const keyboardSorts: CollectionSort<Keyboard>[] = [
+	{ label: 'Name', getValue: (kb) => kb.name },
+	{ label: 'Brand', getValue: (kb) => kb.brand },
+	{ label: 'Order status', getValue: (kb) => kb.purchase?.orderStatus },
+	...purchaseDateSorts((kb: Keyboard) => [kb.purchase]),
+	{ label: 'Total cost', getValue: (kb) => kb.totalCost ?? undefined, ownerOnly: true },
+	{ label: 'Visibility', getValue: (kb) => kb.visibility, ownerOnly: true }
+];
+
+export const switchSorts: CollectionSort<Switch>[] = [
+	{ label: 'Name', getValue: (sw) => sw.name },
+	{ label: 'Brand', getValue: (sw) => sw.brand },
+	{ label: 'Order status', getValue: (sw) => sw.orderStatus },
+	...purchaseDateSorts((sw: Switch) => sw.purchases),
+	{ label: 'Total cost', getValue: (sw) => sw.totalCost, ownerOnly: true },
+	{ label: 'Visibility', getValue: (sw) => sw.visibility, ownerOnly: true }
+];
+
+export const ecPartSorts: CollectionSort<ECPart>[] = [
+	{ label: 'Name', getValue: (part) => part.name },
+	{ label: 'Brand', getValue: (part) => part.brand },
+	{ label: 'Part type', getValue: (part) => ecPartTypeLabel(part.partType) },
+	{ label: 'Order status', getValue: (part) => part.orderStatus },
+	...purchaseDateSorts((part: ECPart) => part.purchases),
+	{ label: 'Total cost', getValue: (part) => part.totalCost, ownerOnly: true },
+	{ label: 'Visibility', getValue: (part) => part.visibility, ownerOnly: true }
+];
+
+export const keycapSetSorts: CollectionSort<KeycapSet>[] = [
+	{ label: 'Name', getValue: (set) => set.name },
+	{ label: 'Brand', getValue: (set) => set.brand },
+	{ label: 'Order status', getValue: (set) => set.orderStatus ?? undefined },
+	...purchaseDateSorts((set: KeycapSet) => set.kits?.map((kit) => kit.purchase)),
+	{ label: 'Total cost', getValue: (set) => set.totalCost ?? undefined, ownerOnly: true },
+	{ label: 'Visibility', getValue: (set) => set.visibility, ownerOnly: true }
+];
+
+export const deskmatSorts: CollectionSort<Deskmat>[] = [
+	{ label: 'Name', getValue: (mat) => mat.name },
+	{ label: 'Brand', getValue: (mat) => mat.brand },
+	{ label: 'Order status', getValue: (mat) => mat.purchase?.orderStatus },
+	...purchaseDateSorts((mat: Deskmat) => [mat.purchase]),
+	{ label: 'Price', getValue: (mat) => mat.purchase?.price, ownerOnly: true },
+	{ label: 'Visibility', getValue: (mat) => mat.visibility, ownerOnly: true }
+];
+
+export const artisanSorts: CollectionSort<Artisan>[] = [
+	{ label: 'Name', getValue: (artisan) => artisan.name },
+	{ label: 'Maker', getValue: (artisan) => artisan.maker },
+	{ label: 'Order status', getValue: (artisan) => artisan.purchase?.orderStatus },
+	...purchaseDateSorts((artisan: Artisan) => [artisan.purchase]),
+	{ label: 'Price', getValue: (artisan) => artisan.purchase?.price, ownerOnly: true },
+	{ label: 'Visibility', getValue: (artisan) => artisan.visibility, ownerOnly: true }
+];
+
+export const buildSorts: SortOption<KeyboardBuildGroup>[] = [
+	{ label: 'Name', getValue: (group) => group.current.keyboard.name },
+	{ label: 'Build date', getValue: (group) => group.current.buildDate?.getTime() },
+	{ label: 'Total cost', getValue: (group) => group.current.totalCost ?? undefined }
 ];

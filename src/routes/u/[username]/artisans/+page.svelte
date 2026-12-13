@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import type { Artisan, ArtisanInput } from '@roguekeyboards/mykeebs-api-client';
@@ -8,8 +7,9 @@
 	import { CollectionPage, singleImage } from '#lib/collection-page.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
+	import CollectionCard from '#lib/components/CollectionCard.svelte';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
-	import { artisanFields } from '#lib/collection-fields.js';
+	import { artisanFields, artisanSorts, sortsFor } from '#lib/collection-fields.js';
 	import { artisanSpecs } from '#lib/artisans.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
@@ -20,7 +20,6 @@
 	import ArtisanDetails from '#lib/components/ArtisanDetails.svelte';
 	import ArtisanForm from '#lib/components/ArtisanForm.svelte';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
-	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
@@ -61,64 +60,20 @@
 	onAdd={userContext.isOwnProfile ? () => collection.openCreate() : undefined}
 	addLabel="Add artisan"
 	onOpen={(artisan) => collection.open(artisan)}
-	sortOptions={[
-		{ label: 'Name', getValue: (artisan) => artisan.name },
-		{ label: 'Maker', getValue: (artisan) => artisan.maker },
-		{ label: 'Order status', getValue: (artisan) => artisan.purchase?.orderStatus },
-		{ label: 'Order date', getValue: (artisan) => artisan.purchase?.orderDate?.getTime() },
-		{ label: 'Delivery date', getValue: (artisan) => artisan.purchase?.deliveryDate?.getTime() },
-		{
-			label: 'Estimated delivery',
-			getValue: (artisan) =>
-				earliestDate({ purchases: [artisan.purchase ?? {}] }, 'estimatedDeliveryDate')
-		},
-		...(userContext.isOwnProfile
-			? [
-					{ label: 'Price', getValue: (artisan: Artisan) => artisan.purchase?.price },
-					{ label: 'Visibility', getValue: (artisan: Artisan) => artisan.visibility }
-				]
-			: [])
-	]}
+	sortOptions={sortsFor(artisanSorts, userContext.isOwnProfile)}
 >
 	{#snippet card(artisan)}
-		{@const imageUrl = shownUrl(artisan.image)}
-		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
-		{@const price = formatPrice(artisan.purchase?.price, artisan.purchase?.currency)}
-		{@const specs = artisanSpecs(artisan)}
-		<button
-			type="button"
-			class="kc-card flex w-full items-start gap-3 p-4 text-left"
+		<CollectionCard
+			name={artisan.name}
+			subtitle={artisan.maker}
+			imageUrl={shownUrl(artisan.image)}
+			{failedImages}
+			specs={artisanSpecs(artisan)}
+			price={formatPrice(artisan.purchase?.price, artisan.purchase?.currency)}
+			orderStatus={artisan.purchase?.orderStatus}
+			visibility={artisan.visibility}
 			onclick={() => collection.open(artisan)}
-		>
-			{#if imageUrl && !imageFailed}
-				<img
-					src={imageUrl}
-					alt={artisan.name}
-					class="kc-thumb h-16 w-16 shrink-0 object-contain"
-					loading="lazy"
-					decoding="async"
-					onerror={() => failedImages.add(imageUrl)}
-				/>
-			{/if}
-			<div class="min-w-0 flex-1">
-				<h2 class="heading-lg truncate text-lg" title={artisan.name}>{artisan.name}</h2>
-				<p class="text-muted truncate text-sm" title={artisan.maker}>{artisan.maker}</p>
-				{#if specs.length > 0}
-					<p class="text-faint font-mono text-xs">{specs.join(' · ')}</p>
-				{/if}
-				{#if price || artisan.purchase?.orderStatus || artisan.visibility}
-					<div class="mt-1 flex flex-wrap items-center gap-2">
-						<p class="text-faint font-mono text-xs">{price}</p>
-						<div class="ml-auto flex shrink-0 items-center gap-1.5">
-							{#if artisan.purchase?.orderStatus}
-								<OrderStatusBadge status={artisan.purchase.orderStatus} />
-							{/if}
-							<VisibilityBadge visibility={artisan.visibility} />
-						</div>
-					</div>
-				{/if}
-			</div>
-		</button>
+		/>
 	{/snippet}
 </CollectionGrid>
 

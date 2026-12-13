@@ -29,7 +29,6 @@
 	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import { newestFirst } from '#lib/build-groups.js';
 	import { fetchAllPages } from '#lib/pagination.js';
-	import { stepIndex } from '#lib/step-index.js';
 	import { uploadImage } from '#lib/upload.js';
 	import { anyPending, primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
 	import { getUserContext } from '#lib/user-context.js';
@@ -37,7 +36,7 @@
 	import DeleteControls from '#lib/components/DeleteControls.svelte';
 	import DetailModal from '#lib/components/DetailModal.svelte';
 	import { detailLoader } from '#lib/detail-loader.svelte.js';
-	import ImageViewer from '#lib/components/ImageViewer.svelte';
+	import GalleryViewer from '#lib/components/GalleryViewer.svelte';
 	import BuildDetails from '#lib/components/BuildDetails.svelte';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
@@ -473,23 +472,13 @@
 	{/if}
 </Modal>
 
-{#if buildGalleryImages.length > 0}
-	{@const images = buildGalleryImages}
-	<ImageViewer
-		open={galleryViewerOpen}
-		src={images[Math.min(galleryIndex, images.length - 1)].url}
-		alt="Build"
-		index={Math.min(galleryIndex, images.length - 1)}
-		count={images.length}
-		onClose={() => (galleryViewerOpen = false)}
-		onPrev={images.length > 1
-			? () => (galleryIndex = stepIndex(galleryIndex, -1, images.length))
-			: undefined}
-		onNext={images.length > 1
-			? () => (galleryIndex = stepIndex(galleryIndex, 1, images.length))
-			: undefined}
-	/>
-{/if}
+<GalleryViewer
+	open={galleryViewerOpen}
+	images={buildGalleryImages}
+	alt="Build"
+	bind:index={galleryIndex}
+	onClose={() => (galleryViewerOpen = false)}
+/>
 
 <DetailModal
 	detail={keyboardDetail}

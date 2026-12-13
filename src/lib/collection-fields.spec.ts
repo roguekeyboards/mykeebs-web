@@ -7,18 +7,29 @@ import {
 	type Deskmat,
 	type ECPart,
 	type Keyboard,
+	type KeycapKit,
 	type KeycapSet,
 	type Switch
 } from '@roguekeyboards/mykeebs-api-client';
 import type { KeyboardBuildGroup } from './build-groups';
 import {
 	artisanFields,
+	artisanSorts,
 	buildFields,
+	buildSorts,
 	deskmatFields,
+	deskmatSorts,
 	ecPartFields,
+	ecPartSorts,
 	keyboardFields,
+	keyboardSorts,
 	keycapSetFields,
-	switchFields
+	keycapSetSorts,
+	purchaseDateSorts,
+	sortsFor,
+	switchFields,
+	switchSorts,
+	type SortOption
 } from './collection-fields';
 import { filterByFields, type SearchField } from './collection-filter';
 
@@ -377,5 +388,142 @@ describe('collection fields', () => {
 
 		expect(valuesByTag(keyboardFields, bare).size).toEqual([undefined]);
 		expect(valuesByTag(keycapSetFields, set).kit).toEqual([]);
+	});
+});
+
+const labels = <T>(sorts: SortOption<T>[]) => sorts.map((sort) => sort.label);
+const sortBy = <T>(sorts: SortOption<T>[], label: string) =>
+	sorts.find((sort) => sort.label === label)!.getValue;
+
+describe('collection sorts', () => {
+	it('leaves the owner-only sorts out for visitors', () => {
+		expect(labels(sortsFor(keyboardSorts, true))).toEqual([
+			'Name',
+			'Brand',
+			'Order status',
+			'Order date',
+			'Delivery date',
+			'Estimated delivery',
+			'Total cost',
+			'Visibility'
+		]);
+		expect(labels(sortsFor(keyboardSorts, false))).toEqual([
+			'Name',
+			'Brand',
+			'Order status',
+			'Order date',
+			'Delivery date',
+			'Estimated delivery'
+		]);
+		expect(labels(sortsFor(ecPartSorts, false))).toContain('Part type');
+		expect(labels(sortsFor(artisanSorts, false))).toContain('Maker');
+	});
+
+	it('names a sort by total cost "Total cost" and one by a single price "Price"', () => {
+		for (const sorts of [keyboardSorts, switchSorts, ecPartSorts, keycapSetSorts]) {
+			expect(labels(sortsFor<never>(sorts, true))).toContain('Total cost');
+		}
+		for (const sorts of [deskmatSorts, artisanSorts]) {
+			expect(labels(sortsFor<never>(sorts, true))).toContain('Price');
+		}
+		expect(labels(buildSorts)).toEqual(['Name', 'Build date', 'Total cost']);
+	});
+
+	it("sorts a single-purchase item by its purchase's dates", () => {
+		const keyboard: Keyboard = {
+			id: 'kb-1',
+			brand: 'NyxKeys',
+			name: 'Athena',
+			purchase: {
+				orderDate: new Date('2024-01-15'),
+				estimatedDeliveryDate: new Date('2024-05-01'),
+				orderStatus: 'Ordered'
+			}
+		};
+		const sorts = sortsFor(keyboardSorts, false);
+
+		expect(sortBy(sorts, 'Order date')(keyboard)).toBe(new Date('2024-01-15').getTime());
+		expect(sortBy(sorts, 'Delivery date')(keyboard)).toBeUndefined();
+		expect(sortBy(sorts, 'Estimated delivery')(keyboard)).toBe(new Date('2024-05-01').getTime());
+		expect(sortBy(sorts, 'Order date')({ ...keyboard, purchase: undefined })).toBeUndefined();
+	});
+
+	it('leaves out the estimated delivery of a purchase that has arrived', () => {
+		const deskmat: Deskmat = {
+			id: 'dm-1',
+			brand: 'NovelKeys',
+			name: 'Olivia',
+			purchase: { estimatedDeliveryDate: new Date('2024-05-01'), orderStatus: 'Delivered' }
+		};
+
+		expect(sortBy(sortsFor(deskmatSorts, false), 'Estimated delivery')(deskmat)).toBeUndefined();
+	});
+
+	describe("a keycap set's dates", () => {
+		const dated = (
+			kitId: string,
+			orderDate?: string,
+			deliveryDate?: string,
+			orderStatus?: string
+		): KeycapKit => ({
+			kitId,
+			name: kitId,
+			purchase: {
+				orderStatus,
+				orderDate: orderDate ? new Date(orderDate) : undefined,
+				deliveryDate: deliveryDate ? new Date(deliveryDate) : undefined
+			}
+		});
+		const set = (kits?: KeycapKit[]): KeycapSet => ({
+			id: 's',
+			brand: 'GMK',
+			available: false,
+			name: 'Olivia',
+			kits
+		});
+		const orderDate = sortBy(sortsFor(keycapSetSorts, false), 'Order date');
+		const deliveryDate = sortBy(sortsFor(keycapSetSorts, false), 'Delivery date');
+
+		it("are the earliest of the kits' dates", () => {
+			const olivia = set([
+				dated('novs', '2024-03-01', '2025-02-01'),
+				dated('base', '2024-01-15', '2025-06-01'),
+				{ kitId: 'alphas', name: 'alphas' }
+			]);
+			expect(orderDate(olivia)).toBe(new Date('2024-01-15').getTime());
+			expect(deliveryDate(olivia)).toBe(new Date('2025-02-01').getTime());
+		});
+
+		it('ignore cancelled kits, unless every kit is cancelled', () => {
+			expect(
+				orderDate(
+					set([
+						dated('base', '2024-06-01', undefined, 'Ordered'),
+						dated('novs', '2023-01-01', undefined, 'Cancelled')
+					])
+				)
+			).toBe(new Date('2024-06-01').getTime());
+			expect(
+				orderDate(
+					set([
+						dated('base', '2024-06-01', undefined, 'Cancelled'),
+						dated('novs', '2023-01-01', undefined, 'Cancelled')
+					])
+				)
+			).toBe(new Date('2023-01-01').getTime());
+		});
+
+		it('are undefined when no kit has the date', () => {
+			expect(orderDate(set([{ kitId: 'base', name: 'base' }, dated('novs')]))).toBeUndefined();
+			expect(deliveryDate(set())).toBeUndefined();
+		});
+	});
+
+	it('reads dates from whatever purchases it is given', () => {
+		const [order] = purchaseDateSorts((dates: string[]) =>
+			dates.map((date) => ({ orderDate: new Date(date) }))
+		);
+
+		expect(order.getValue(['2024-03-01', '2024-02-01'])).toBe(new Date('2024-02-01').getTime());
 	});
 });

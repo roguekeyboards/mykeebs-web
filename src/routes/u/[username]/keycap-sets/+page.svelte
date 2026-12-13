@@ -15,16 +15,12 @@
 	import { artisanCalls } from '#lib/artisan-calls.js';
 	import ArtisanForm from '#lib/components/ArtisanForm.svelte';
 	import { CollectionPage, kitImages } from '#lib/collection-page.svelte.js';
-	import {
-		adjacentKitId,
-		earliestKitDate,
-		kitsWithPhotos,
-		primaryKitImageUrl
-	} from '#lib/keycap-set.js';
+	import { adjacentKitId, kitsWithPhotos, primaryKitImageUrl } from '#lib/keycap-set.js';
 	import { stepIndex } from '#lib/step-index.js';
 	import { getUserContext } from '#lib/user-context.js';
+	import CollectionCard from '#lib/components/CollectionCard.svelte';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
-	import { keycapSetFields } from '#lib/collection-fields.js';
+	import { keycapSetFields, keycapSetSorts, sortsFor } from '#lib/collection-fields.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
 	import DeleteControls from '#lib/components/DeleteControls.svelte';
@@ -32,7 +28,6 @@
 	import PageNotice from '#lib/components/PageNotice.svelte';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
-	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 	import ImageViewer from '#lib/components/ImageViewer.svelte';
 	import KeycapSetDetails from '#lib/components/KeycapSetDetails.svelte';
 	import KeycapSetForm from '#lib/components/KeycapSetForm.svelte';
@@ -226,69 +221,21 @@
 	onAdd={userContext.isOwnProfile ? () => sets.openCreate() : undefined}
 	addLabel="Add keycap set"
 	onOpen={(set) => sets.open(set)}
-	sortOptions={userContext.isOwnProfile
-		? [
-				{ label: 'Name', getValue: (set) => set.name },
-				{ label: 'Brand', getValue: (set) => set.brand },
-				{ label: 'Order status', getValue: (set) => set.orderStatus ?? undefined },
-				{ label: 'Order date', getValue: (set) => earliestKitDate(set, 'orderDate') },
-				{ label: 'Delivery date', getValue: (set) => earliestKitDate(set, 'deliveryDate') },
-				{
-					label: 'Estimated delivery',
-					getValue: (set) => earliestKitDate(set, 'estimatedDeliveryDate')
-				},
-				{ label: 'Total cost', getValue: (set) => set.totalCost ?? undefined },
-				{ label: 'Visibility', getValue: (set) => set.visibility }
-			]
-		: [
-				{ label: 'Name', getValue: (set) => set.name },
-				{ label: 'Brand', getValue: (set) => set.brand },
-				{ label: 'Order status', getValue: (set) => set.orderStatus ?? undefined },
-				{ label: 'Order date', getValue: (set) => earliestKitDate(set, 'orderDate') },
-				{ label: 'Delivery date', getValue: (set) => earliestKitDate(set, 'deliveryDate') },
-				{
-					label: 'Estimated delivery',
-					getValue: (set) => earliestKitDate(set, 'estimatedDeliveryDate')
-				}
-			]}
+	sortOptions={sortsFor(keycapSetSorts, userContext.isOwnProfile)}
 >
 	{#snippet card(set)}
-		{@const imageUrl = primaryKitImageUrl(set)}
-		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
-		<button
-			type="button"
-			class="kc-card flex w-full items-start gap-3 overflow-hidden p-3 text-left"
+		<CollectionCard
+			name={set.name}
+			subtitle={set.brand}
+			imageUrl={primaryKitImageUrl(set)}
+			{failedImages}
+			specs={[set.profile]}
+			price={formatPrice(set.totalCost, set.currency)}
+			orderStatus={set.orderStatus}
+			visibility={set.visibility}
+			compact
 			onclick={() => sets.open(set)}
-		>
-			{#if imageUrl && !imageFailed}
-				<img
-					src={imageUrl}
-					alt={set.name}
-					class="kc-thumb h-16 w-16 shrink-0 object-contain"
-					loading="lazy"
-					decoding="async"
-					onerror={() => failedImages.add(imageUrl)}
-				/>
-			{/if}
-			<div class="min-w-0 flex-1">
-				<h2 class="heading-lg truncate text-lg" title={set.name}>{set.name}</h2>
-				<p class="text-muted truncate text-sm" title={set.brand}>{set.brand}</p>
-				{#if set.profile}
-					<p class="text-faint font-mono text-xs">{set.profile}</p>
-				{/if}
-				{#if formatPrice(set.totalCost, set.currency) || set.orderStatus || set.visibility}
-					<div class="mt-1 flex flex-wrap items-center gap-2">
-						<p class="text-faint font-mono text-xs">{formatPrice(set.totalCost, set.currency)}</p>
-						<div class="ml-auto flex shrink-0 items-center gap-1.5">
-							{#if set.orderStatus}
-								<OrderStatusBadge status={set.orderStatus} />
-							{/if}
-							<VisibilityBadge visibility={set.visibility} />
-						</div>
-					</div>
-				{/if}
-			</div>
-		</button>
+		/>
 	{/snippet}
 </CollectionGrid>
 

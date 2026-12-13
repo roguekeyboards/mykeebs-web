@@ -15,7 +15,7 @@
 	import { formatDate, formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
-	import { buildFields } from '#lib/collection-fields.js';
+	import { buildFields, buildSorts } from '#lib/collection-fields.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import BuildForm from '#lib/components/BuildForm.svelte';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
@@ -140,11 +140,7 @@
 	searchFields={buildFields}
 	onAdd={userContext.isOwnProfile ? openCreate : undefined}
 	addLabel="Add build"
-	sortOptions={[
-		{ label: 'Name', getValue: (group) => group.current.keyboard.name },
-		{ label: 'Build Date', getValue: (group) => group.current.buildDate?.getTime() },
-		{ label: 'Total cost', getValue: (group) => group.current.totalCost ?? undefined }
-	]}
+	sortOptions={buildSorts}
 >
 	{#snippet card(group)}
 		{@const build = group.current}

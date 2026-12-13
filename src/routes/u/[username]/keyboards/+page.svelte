@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import type { Keyboard, KeyboardInput } from '@roguekeyboards/mykeebs-api-client';
@@ -7,22 +6,21 @@
 	import { CollectionPage, galleryImages } from '#lib/collection-page.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
+	import CollectionCard from '#lib/components/CollectionCard.svelte';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
-	import { keyboardFields } from '#lib/collection-fields.js';
+	import { keyboardFields, keyboardSorts, sortsFor } from '#lib/collection-fields.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
 	import DeleteControls from '#lib/components/DeleteControls.svelte';
 	import type { KeyboardParts } from '#lib/keyboard-parts.js';
 	import { blockedRemovalMessage, removeParts, saveParts } from '#lib/keyboard-parts-save.js';
-	import { stepIndex } from '#lib/step-index.js';
 	import { uploadImage } from '#lib/upload.js';
 	import PageNotice from '#lib/components/PageNotice.svelte';
 	import { primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
-	import ImageViewer from '#lib/components/ImageViewer.svelte';
+	import GalleryViewer from '#lib/components/GalleryViewer.svelte';
 	import KeyboardDetails from '#lib/components/KeyboardDetails.svelte';
 	import KeyboardForm from '#lib/components/KeyboardForm.svelte';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
-	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
@@ -99,81 +97,20 @@
 	onAdd={userContext.isOwnProfile ? () => collection.openCreate() : undefined}
 	addLabel="Add keyboard"
 	onOpen={(keyboard) => collection.open(keyboard)}
-	sortOptions={userContext.isOwnProfile
-		? [
-				{ label: 'Name', getValue: (keyboard) => keyboard.name },
-				{ label: 'Brand', getValue: (keyboard) => keyboard.brand },
-				{ label: 'Order status', getValue: (keyboard) => keyboard.purchase?.orderStatus },
-				{ label: 'Order date', getValue: (keyboard) => keyboard.purchase?.orderDate?.getTime() },
-				{
-					label: 'Delivery date',
-					getValue: (keyboard) => keyboard.purchase?.deliveryDate?.getTime()
-				},
-				{
-					label: 'Estimated delivery',
-					getValue: (keyboard) =>
-						earliestDate({ purchases: [keyboard.purchase ?? {}] }, 'estimatedDeliveryDate')
-				},
-				{ label: 'Total cost', getValue: (keyboard) => keyboard.totalCost ?? undefined },
-				{ label: 'Visibility', getValue: (keyboard) => keyboard.visibility }
-			]
-		: [
-				{ label: 'Name', getValue: (keyboard) => keyboard.name },
-				{ label: 'Brand', getValue: (keyboard) => keyboard.brand },
-				{ label: 'Order status', getValue: (keyboard) => keyboard.purchase?.orderStatus },
-				{ label: 'Order date', getValue: (keyboard) => keyboard.purchase?.orderDate?.getTime() },
-				{
-					label: 'Delivery date',
-					getValue: (keyboard) => keyboard.purchase?.deliveryDate?.getTime()
-				},
-				{
-					label: 'Estimated delivery',
-					getValue: (keyboard) =>
-						earliestDate({ purchases: [keyboard.purchase ?? {}] }, 'estimatedDeliveryDate')
-				}
-			]}
+	sortOptions={sortsFor(keyboardSorts, userContext.isOwnProfile)}
 >
 	{#snippet card(keyboard)}
-		{@const imageUrl = primaryImageUrl(keyboard.images)}
-		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
-		<button
-			type="button"
-			class="kc-card flex w-full items-start gap-3 p-4 text-left"
+		<CollectionCard
+			name={keyboard.name}
+			subtitle={keyboard.brand}
+			imageUrl={primaryImageUrl(keyboard.images)}
+			{failedImages}
+			specs={[keyboard.size, keyboard.layout]}
+			price={formatPrice(keyboard.totalCost, keyboard.currency)}
+			orderStatus={keyboard.purchase?.orderStatus}
+			visibility={keyboard.visibility}
 			onclick={() => collection.open(keyboard)}
-		>
-			{#if imageUrl && !imageFailed}
-				<img
-					src={imageUrl}
-					alt={keyboard.name}
-					class="kc-thumb h-16 w-16 shrink-0 object-contain"
-					loading="lazy"
-					decoding="async"
-					onerror={() => failedImages.add(imageUrl)}
-				/>
-			{/if}
-			<div class="min-w-0 flex-1">
-				<h2 class="heading-lg truncate text-lg" title={keyboard.name}>{keyboard.name}</h2>
-				<p class="text-muted truncate text-sm" title={keyboard.brand}>{keyboard.brand}</p>
-				{#if keyboard.size || keyboard.layout}
-					<p class="text-faint font-mono text-xs">
-						{[keyboard.size, keyboard.layout].filter(Boolean).join(' · ')}
-					</p>
-				{/if}
-				{#if formatPrice(keyboard.totalCost, keyboard.currency) || keyboard.purchase?.orderStatus || keyboard.visibility}
-					<div class="mt-1 flex flex-wrap items-center gap-2">
-						<p class="text-faint font-mono text-xs">
-							{formatPrice(keyboard.totalCost, keyboard.currency)}
-						</p>
-						<div class="ml-auto flex shrink-0 items-center gap-1.5">
-							{#if keyboard.purchase?.orderStatus}
-								<OrderStatusBadge status={keyboard.purchase.orderStatus} />
-							{/if}
-							<VisibilityBadge visibility={keyboard.visibility} />
-						</div>
-					</div>
-				{/if}
-			</div>
-		</button>
+		/>
 	{/snippet}
 </CollectionGrid>
 
@@ -235,21 +172,12 @@
 	{/if}
 </Modal>
 
-{#if collection.modal.mode === 'view' && shownImages.length > 0}
-	{@const images = shownImages}
-	{@const index = Math.min(collection.galleryIndex, images.length - 1)}
-	<ImageViewer
+{#if collection.modal.mode === 'view'}
+	<GalleryViewer
 		open={collection.viewerOpen}
-		src={images[index].url}
+		images={shownImages}
 		alt={collection.modal.item.name}
-		{index}
-		count={images.length}
+		bind:index={collection.galleryIndex}
 		onClose={() => (collection.viewerOpen = false)}
-		onPrev={images.length > 1
-			? () => (collection.galleryIndex = stepIndex(collection.galleryIndex, -1, images.length))
-			: undefined}
-		onNext={images.length > 1
-			? () => (collection.galleryIndex = stepIndex(collection.galleryIndex, 1, images.length))
-			: undefined}
 	/>
 {/if}

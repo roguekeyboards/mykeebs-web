@@ -91,7 +91,7 @@ describe('switches page', () => {
 
 		await expect.element(page.getByRole('button', { name: /Aperol/ })).toMatchTextContent('Linear');
 		await expect.element(page.getByRole('button', { name: 'Add switch' })).toBeInTheDocument();
-		await expect.element(page.getByRole('option', { name: 'Price' })).toBeInTheDocument();
+		await expect.element(page.getByRole('option', { name: 'Total cost' })).toBeInTheDocument();
 		await expect.element(page.getByRole('option', { name: 'Visibility' })).toBeInTheDocument();
 	});
 
@@ -122,7 +122,7 @@ describe('switches page', () => {
 		await expect.element(page.getByRole('button', { name: 'Add switch' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-		await expect.element(page.getByRole('option', { name: 'Price' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('option', { name: 'Total cost' })).not.toBeInTheDocument();
 	});
 
 	it('lets visitors sort by order and delivery dates', async () => {

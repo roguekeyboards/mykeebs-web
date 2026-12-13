@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { earliestDate } from '#lib/purchases.js';
 	import { pageTitle } from '#lib/page-title.js';
 	import type { PageRequest } from '#lib/pagination.js';
 	import type { Deskmat, DeskmatInput } from '@roguekeyboards/mykeebs-api-client';
@@ -7,21 +6,20 @@
 	import { CollectionPage, galleryImages } from '#lib/collection-page.svelte.js';
 	import { formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
+	import CollectionCard from '#lib/components/CollectionCard.svelte';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
-	import { deskmatFields } from '#lib/collection-fields.js';
+	import { deskmatFields, deskmatSorts, sortsFor } from '#lib/collection-fields.js';
 	import { deskmatSpecs } from '#lib/deskmats.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import ShareButton from '#lib/components/ShareButton.svelte';
 	import DeleteControls from '#lib/components/DeleteControls.svelte';
-	import { stepIndex } from '#lib/step-index.js';
 	import { uploadImage } from '#lib/upload.js';
 	import PageNotice from '#lib/components/PageNotice.svelte';
 	import { primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
-	import ImageViewer from '#lib/components/ImageViewer.svelte';
+	import GalleryViewer from '#lib/components/GalleryViewer.svelte';
 	import DeskmatDetails from '#lib/components/DeskmatDetails.svelte';
 	import DeskmatForm from '#lib/components/DeskmatForm.svelte';
 	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
-	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
 
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
@@ -72,64 +70,20 @@
 	onAdd={userContext.isOwnProfile ? () => collection.openCreate() : undefined}
 	addLabel="Add deskmat"
 	onOpen={(deskmat) => collection.open(deskmat)}
-	sortOptions={[
-		{ label: 'Name', getValue: (deskmat) => deskmat.name },
-		{ label: 'Brand', getValue: (deskmat) => deskmat.brand },
-		{ label: 'Order status', getValue: (deskmat) => deskmat.purchase?.orderStatus },
-		{ label: 'Order date', getValue: (deskmat) => deskmat.purchase?.orderDate?.getTime() },
-		{ label: 'Delivery date', getValue: (deskmat) => deskmat.purchase?.deliveryDate?.getTime() },
-		{
-			label: 'Estimated delivery',
-			getValue: (deskmat) =>
-				earliestDate({ purchases: [deskmat.purchase ?? {}] }, 'estimatedDeliveryDate')
-		},
-		...(userContext.isOwnProfile
-			? [
-					{ label: 'Price', getValue: (deskmat: Deskmat) => deskmat.purchase?.price },
-					{ label: 'Visibility', getValue: (deskmat: Deskmat) => deskmat.visibility }
-				]
-			: [])
-	]}
+	sortOptions={sortsFor(deskmatSorts, userContext.isOwnProfile)}
 >
 	{#snippet card(deskmat)}
-		{@const imageUrl = primaryImageUrl(deskmat.images)}
-		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
-		{@const price = formatPrice(deskmat.purchase?.price, deskmat.purchase?.currency)}
-		{@const specs = deskmatSpecs(deskmat)}
-		<button
-			type="button"
-			class="kc-card flex w-full items-start gap-3 p-4 text-left"
+		<CollectionCard
+			name={deskmat.name}
+			subtitle={deskmat.brand}
+			imageUrl={primaryImageUrl(deskmat.images)}
+			{failedImages}
+			specs={deskmatSpecs(deskmat)}
+			price={formatPrice(deskmat.purchase?.price, deskmat.purchase?.currency)}
+			orderStatus={deskmat.purchase?.orderStatus}
+			visibility={deskmat.visibility}
 			onclick={() => collection.open(deskmat)}
-		>
-			{#if imageUrl && !imageFailed}
-				<img
-					src={imageUrl}
-					alt={deskmat.name}
-					class="kc-thumb h-16 w-16 shrink-0 object-contain"
-					loading="lazy"
-					decoding="async"
-					onerror={() => failedImages.add(imageUrl)}
-				/>
-			{/if}
-			<div class="min-w-0 flex-1">
-				<h2 class="heading-lg truncate text-lg" title={deskmat.name}>{deskmat.name}</h2>
-				<p class="text-muted truncate text-sm" title={deskmat.brand}>{deskmat.brand}</p>
-				{#if specs.length > 0}
-					<p class="text-faint font-mono text-xs">{specs.join(' · ')}</p>
-				{/if}
-				{#if price || deskmat.purchase?.orderStatus || deskmat.visibility}
-					<div class="mt-1 flex flex-wrap items-center gap-2">
-						<p class="text-faint font-mono text-xs">{price}</p>
-						<div class="ml-auto flex shrink-0 items-center gap-1.5">
-							{#if deskmat.purchase?.orderStatus}
-								<OrderStatusBadge status={deskmat.purchase.orderStatus} />
-							{/if}
-							<VisibilityBadge visibility={deskmat.visibility} />
-						</div>
-					</div>
-				{/if}
-			</div>
-		</button>
+		/>
 	{/snippet}
 </CollectionGrid>
 
@@ -194,21 +148,12 @@
 	{/if}
 </Modal>
 
-{#if collection.modal.mode === 'view' && shownImages.length > 0}
-	{@const images = shownImages}
-	{@const index = Math.min(collection.galleryIndex, images.length - 1)}
-	<ImageViewer
+{#if collection.modal.mode === 'view'}
+	<GalleryViewer
 		open={collection.viewerOpen}
-		src={images[index].url}
+		images={shownImages}
 		alt={collection.modal.item.name}
-		{index}
-		count={images.length}
+		bind:index={collection.galleryIndex}
 		onClose={() => (collection.viewerOpen = false)}
-		onPrev={images.length > 1
-			? () => (collection.galleryIndex = stepIndex(collection.galleryIndex, -1, images.length))
-			: undefined}
-		onNext={images.length > 1
-			? () => (collection.galleryIndex = stepIndex(collection.galleryIndex, 1, images.length))
-			: undefined}
 	/>
 {/if}
