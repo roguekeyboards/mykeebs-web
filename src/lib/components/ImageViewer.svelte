@@ -356,6 +356,7 @@
 							? 'none'
 							: 'transform 0.15s ease-out'};"
 						draggable="false"
+						crossorigin="anonymous"
 						decoding="async"
 						onload={slideIn}
 						onerror={slideIn}

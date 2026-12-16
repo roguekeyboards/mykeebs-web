@@ -36,6 +36,16 @@ const limit = (img: HTMLImageElement, scale: number) => {
 	];
 };
 
+describe('ImageViewer.svelte loading', () => {
+	it('loads the photo in CORS mode, apart from thumbnails of the same url', async () => {
+		await render(ImageViewer, base);
+
+		expect(page.getByRole('img', { name: 'Neo65 Cu' }).element().getAttribute('crossorigin')).toBe(
+			'anonymous'
+		);
+	});
+});
+
 describe('ImageViewer.svelte arrows', () => {
 	it('names the arrows for photos by default and steps with them', async () => {
 		const onPrev = vi.fn();
