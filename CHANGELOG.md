@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.2](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.1...v0.18.2) (2026-12-16)
+
+
+### Bug Fixes
+
+* load full-size photos in CORS mode so Safari reports their real size ([#406](https://github.com/roguekeyboards/mykeebs-web/issues/406)) ([7dbf277](https://github.com/roguekeyboards/mykeebs-web/commit/7dbf277619a8e5d4f34f981b0ac5d99ea3c546f9))
+
 ## [0.18.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.0...v0.18.1) (2026-12-13)
 
 
