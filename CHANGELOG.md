@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.5](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.4...v0.18.5) (2026-12-19)
+
+
+### Bug Fixes
+
+* size the notes and bio fields to their text ([#422](https://github.com/roguekeyboards/mykeebs-web/issues/422)) ([e99546e](https://github.com/roguekeyboards/mykeebs-web/commit/e99546e8bd0efab49ee9281b5de00f4d0208ab53))
+
 ## [0.18.4](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.3...v0.18.4) (2026-12-19)
 
 
