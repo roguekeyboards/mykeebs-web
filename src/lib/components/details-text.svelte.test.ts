@@ -276,6 +276,34 @@ describe('text in the details modals', () => {
 			await page.viewport(414, 896);
 		});
 
+		it('starts a section right under a short one beside a long one', async () => {
+			const purchase = { vendor: 'KBDfans', price: 16.5, orderDate: new Date('2026-10-08') };
+			await render(DetailsInModal, {
+				details: KeyboardDetails,
+				detailsProps: {
+					keyboard: {
+						id: 'k',
+						brand: 'KBDFans',
+						name: 'Tofu60',
+						design: { topCase: { material: 'Aluminum' } },
+						plates: [
+							{ id: 'p1', material: 'AL', purchase },
+							{ id: 'p2', material: 'PC', purchase },
+							{ id: 'p3', material: 'FR4', purchase }
+						],
+						pcbs: [{ id: 'b1', purchase }]
+					},
+					onImageClick: noop,
+					showPrice: true
+				}
+			});
+
+			const top = (text: string) =>
+				page.getByText(text, { exact: true }).element().getBoundingClientRect().top;
+			await expect.element(page.getByText('PCBs', { exact: true })).toBeInTheDocument();
+			expect(top('PCBs')).toBeLessThan(top('FR4'));
+		});
+
 		it("doesn't run a kit's name under the previous and next buttons", async () => {
 			await render(DetailsInModal, {
 				details: KeycapKitDetails,

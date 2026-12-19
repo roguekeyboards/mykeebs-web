@@ -475,6 +475,27 @@ select:focus-visible {
 	overflow-wrap: anywhere;
 }
 
+/* A detail view's sections, in two columns from sm up. Columns rather than a grid, so a short
+   section doesn't leave a gap beside a long one. */
+
+.detail-sections {
+	margin-top: 1.5rem;
+	margin-bottom: -1.5rem;
+	column-gap: 1.5rem;
+}
+
+@media (min-width: 40rem) {
+	.detail-sections {
+		column-count: 2;
+	}
+}
+
+.detail-sections > * {
+	break-inside: avoid;
+	display: flow-root;
+	padding-bottom: 1.5rem;
+}
+
 /* Section labels -- eyebrow style */
 
 .section-label {
