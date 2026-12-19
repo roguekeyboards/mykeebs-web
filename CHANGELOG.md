@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.4](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.3...v0.18.4) (2026-12-19)
+
+
+### Bug Fixes
+
+* close the gap under a short section beside a long one in item details ([#420](https://github.com/roguekeyboards/mykeebs-web/issues/420)) ([61e0473](https://github.com/roguekeyboards/mykeebs-web/commit/61e047363e3f0b1502887cbdf2c490e9ec6c0ff5))
+
 ## [0.18.3](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.2...v0.18.3) (2026-12-19)
 
 
