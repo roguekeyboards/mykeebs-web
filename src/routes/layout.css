@@ -260,6 +260,15 @@ select:focus-visible {
 		width: 100%;
 	}
 
+	/* Notes and bios grow with their text, between five and twenty lines, rather than keep an
+	   input's height. Where field-sizing isn't supported the rows attribute sets the height. */
+	textarea.field-input {
+		height: auto;
+		field-sizing: content;
+		min-height: calc(5lh + 1rem + 2px);
+		max-height: calc(20lh + 1rem + 2px);
+	}
+
 	/* iOS zooms the page into any field under 16px when it's focused. */
 	@media (any-pointer: coarse) {
 		.field-input,
