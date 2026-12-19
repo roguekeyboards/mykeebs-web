@@ -490,6 +490,10 @@ select:focus-visible {
 	}
 }
 
+.detail-sections:not(:has(> *)) {
+	display: none;
+}
+
 .detail-sections > * {
 	break-inside: avoid;
 	display: flow-root;

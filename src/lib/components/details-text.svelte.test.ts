@@ -304,6 +304,25 @@ describe('text in the details modals', () => {
 			expect(top('PCBs')).toBeLessThan(top('FR4'));
 		});
 
+		it('keeps the space above the edit row when there are no sections to show', async () => {
+			await render(DetailsInModal, {
+				details: DeskmatDetails,
+				controls: true,
+				detailsProps: {
+					deskmat: { id: 'd', brand: 'GMK', name: 'Olivia' },
+					username: 'rogue.serenity',
+					onImageClick: noop,
+					showPrice: true
+				}
+			});
+
+			const brand = page.getByText('GMK', { exact: true });
+			await expect.element(brand).toBeInTheDocument();
+			const edit = page.getByRole('button', { name: 'Edit' }).element().parentElement!;
+			const gap = edit.getBoundingClientRect().top - brand.element().getBoundingClientRect().bottom;
+			expect(gap).toBeGreaterThanOrEqual(24);
+		});
+
 		it("doesn't run a kit's name under the previous and next buttons", async () => {
 			await render(DetailsInModal, {
 				details: KeycapKitDetails,
