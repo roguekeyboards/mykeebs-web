@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.18.3](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.2...v0.18.3) (2026-12-19)
+
+
+### Bug Fixes
+
+* stop a shared item's link reopening it after every save ([#418](https://github.com/roguekeyboards/mykeebs-web/issues/418)) ([76fa101](https://github.com/roguekeyboards/mykeebs-web/commit/76fa10187b20f478ea59e3cdef11075ec1dc820a))
+
 ## [0.18.2](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.1...v0.18.2) (2026-12-16)
 
 
