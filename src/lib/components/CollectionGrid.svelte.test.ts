@@ -4,19 +4,16 @@ import { render } from 'vitest-browser-svelte';
 import { createRawSnippet } from 'svelte';
 import CollectionGrid from './CollectionGrid.svelte';
 import { deferred, settled } from '#lib/test-support/deferred.js';
-import { page as fakePage } from '#lib/test-support/fake-page.svelte.js';
+import { goTo, shownUrl } from '#lib/test-support/fake-page.svelte.js';
 import { replaceState } from '$app/navigation';
 import '../../routes/layout.css';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
-vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock('$app/navigation', () => import('#lib/test-support/fake-navigation.js'));
 
 beforeEach(() => {
-	fakePage.url = new URL('http://localhost/u/rogue.serenity/keyboards');
-	vi.mocked(replaceState).mockReset();
-	vi.mocked(replaceState).mockImplementation(async (url) => {
-		fakePage.url = new URL(String(url));
-	});
+	goTo('http://localhost/u/rogue.serenity/keyboards');
+	vi.mocked(replaceState).mockClear();
 });
 
 type Item = { id: string; name: string; brand: string; price?: number; status?: string };
@@ -126,6 +123,27 @@ describe('CollectionGrid.svelte', () => {
 			await expect.element(page.getByText('Kafka')).toBeInTheDocument();
 			await expect.element(page.getByText('Agar')).not.toBeInTheDocument();
 			expect(mantaCard.isConnected).toBe(true);
+		});
+
+		it('opens a linked item once, not again when it reloads', async () => {
+			goTo('http://localhost/u/rogue.serenity/keyboards?open=kb-2&q=ag');
+			const onOpen = vi.fn();
+			const { component } = await render(CollectionGrid, {
+				userId: 'user-1',
+				fetchPage: vi.fn(async () => ({ items: [manta, agar] })),
+				itemKey: (item: Item) => item.id,
+				emptyMessage: 'No keyboards yet.',
+				sortOptions: [],
+				getName: (item: Item) => item.name,
+				onOpen,
+				card
+			} as never);
+			await vi.waitFor(() => expect(onOpen).toHaveBeenCalledExactlyOnceWith(agar));
+			expect(shownUrl().search).toBe('?q=ag');
+
+			await (component as unknown as { refresh(): Promise<void> }).refresh();
+
+			expect(onOpen).toHaveBeenCalledOnce();
 		});
 
 		it('keeps the list and says it may be stale when a refresh fails, until one succeeds', async () => {
@@ -680,8 +698,7 @@ describe('CollectionGrid.svelte', () => {
 		const searchFields = [
 			{ tag: 'brand', description: 'Who makes it', values: (item: Item) => [item.brand] }
 		];
-		const at = (search: string) =>
-			(fakePage.url = new URL(`http://localhost/u/rogue.serenity/keyboards${search}`));
+		const at = (search: string) => goTo(`http://localhost/u/rogue.serenity/keyboards${search}`);
 
 		it('restores the status and filters from it', async () => {
 			at('?status=delivered&f=brand:=Bowl');
@@ -739,7 +756,7 @@ describe('CollectionGrid.svelte', () => {
 			await page.getByRole('option', { name: 'Bowl' }).click();
 
 			await vi.waitFor(() =>
-				expect(fakePage.url.search).toBe('?ref=chat&status=delivered&f=brand%3A%3DBowl&sort=price')
+				expect(shownUrl().search).toBe('?ref=chat&status=delivered&f=brand%3A%3DBowl&sort=price')
 			);
 		});
 
@@ -752,7 +769,7 @@ describe('CollectionGrid.svelte', () => {
 			await page.getByRole('combobox', { name: 'Sort by' }).selectOptions('Name');
 			await page.getByRole('button', { name: 'Sort ascending' }).click();
 
-			await vi.waitFor(() => expect(fakePage.url.search).toBe(''));
+			await vi.waitFor(() => expect(shownUrl().search).toBe(''));
 		});
 
 		it('waits for a pause in typing before updating it', async () => {
@@ -762,7 +779,7 @@ describe('CollectionGrid.svelte', () => {
 
 			await userEvent.keyboard('kaf');
 
-			await vi.waitFor(() => expect(fakePage.url.search).toBe('?q=kaf'));
+			await vi.waitFor(() => expect(shownUrl().search).toBe('?q=kaf'));
 			expect(replaceState).toHaveBeenCalledTimes(1);
 		});
 
@@ -771,7 +788,7 @@ describe('CollectionGrid.svelte', () => {
 			await shown();
 
 			await page.getByRole('button', { name: 'Delivered' }).click();
-			fakePage.url = new URL('http://localhost/u/someone.else/keyboards');
+			goTo('http://localhost/u/someone.else/keyboards');
 
 			await vi.waitFor(async () => expect(await shown()).toEqual(['Agar', 'Kafka', 'Manta']));
 			await new Promise((resolve) => setTimeout(resolve, 400));

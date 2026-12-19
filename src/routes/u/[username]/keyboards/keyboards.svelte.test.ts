@@ -15,9 +15,10 @@ import KeyboardsPage from './+page.svelte';
 import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
 import { conflict } from '#lib/test-support/api-errors.js';
 import { PIXEL } from '#lib/test-support/fixtures.js';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
-vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock('$app/navigation', () => import('#lib/test-support/fake-navigation.js'));
 vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
 vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
@@ -93,6 +94,7 @@ async function fillNewKeyboard() {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	goTo('/u/rogue.serenity/keyboards');
 	api.listKeyboards.mockResolvedValue({ items: [manta] });
 	api.getKeyboard.mockResolvedValue(manta);
 });
@@ -591,6 +593,32 @@ describe('keyboards page', () => {
 					keyboardInput: expect.objectContaining({ name: 'Manta R2' })
 				})
 			);
+		});
+
+		it('stays on the saved keyboard after the page was opened from a link to another', async () => {
+			const tofu: Keyboard = {
+				id: 'kb-2',
+				brand: 'KBDFans',
+				name: 'Tofu',
+				visibility: Visibility.Public
+			};
+			api.listKeyboards.mockResolvedValue({ items: [manta, tofu] });
+			api.updateKeyboard.mockResolvedValue({ ...manta, name: 'Manta R2' });
+			api.getKeyboard.mockResolvedValue({ ...manta, name: 'Manta R2' });
+			goTo('/u/rogue.serenity/keyboards?open=kb-2');
+			await renderPage();
+			await expect.element(page.getByRole('dialog', { name: 'Tofu' })).toBeInTheDocument();
+			await dialog().getByRole('button', { name: 'Close' }).click();
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+			await openManta();
+
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByLabelText('Name', { exact: false }).fill('Manta R2');
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+
+			await expect.element(page.getByRole('dialog', { name: 'Manta R2' })).toBeInTheDocument();
+			await settled();
+			await expect.element(page.getByRole('dialog', { name: 'Tofu' })).not.toBeInTheDocument();
 		});
 
 		it('saves changed parts by id and leaves the rest alone', async () => {

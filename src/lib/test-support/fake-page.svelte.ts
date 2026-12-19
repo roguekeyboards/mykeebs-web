@@ -4,10 +4,21 @@
 export const page = $state({
 	params: {} as Record<string, string>,
 	url: new URL('http://localhost/'),
+	shallow: null as { url: URL } | null,
 	state: {}
 });
 
 export function goTo(path: string, params: Record<string, string> = {}) {
 	page.params = params;
 	page.url = new URL(path, 'http://localhost');
+	page.shallow = null;
+}
+
+// What SvelteKit's replaceState does to the page: page.url stays put.
+export async function replaceState(url: string | URL) {
+	page.shallow = { url: new URL(String(url)) };
+}
+
+export function shownUrl(): URL {
+	return page.shallow?.url ?? page.url;
 }

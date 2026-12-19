@@ -4,6 +4,7 @@
 	import { pageTitle } from '#lib/page-title.js';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { page } from '$app/state';
+	import { currentUrl } from '#lib/current-url.js';
 	import { replaceState } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import type {
@@ -150,9 +151,10 @@
 
 	function openRequestedBuild(builds: Build[]) {
 		missingBuild = false;
-		const buildId = page.url.searchParams.get('open');
+		const address = currentUrl();
+		const buildId = address.searchParams.get('open');
 		if (buildId === null) return;
-		const url = new URL(page.url.href);
+		const url = new URL(address.href);
 		url.searchParams.delete('open');
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, query only
 		replaceState(url, page.state);

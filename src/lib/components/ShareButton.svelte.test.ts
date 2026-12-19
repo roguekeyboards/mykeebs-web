@@ -2,7 +2,7 @@ import { page } from 'vitest/browser';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-import { page as fakePage } from '#lib/test-support/fake-page.svelte.js';
+import { goTo, replaceState } from '#lib/test-support/fake-page.svelte.js';
 import ShareButton from './ShareButton.svelte';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
@@ -15,7 +15,7 @@ const button = () => page.getByRole('button', { name: 'Share link to Aperol' });
 
 describe('ShareButton.svelte', () => {
 	it('copies a link that opens the item, and says so', async () => {
-		fakePage.url = new URL('http://localhost/u/me/switches?q=ape');
+		goTo('http://localhost/u/me/switches?q=ape');
 		const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
 		await render(ShareButton, { id: 'sw-1', title: 'Aperol', visibility: Visibility.Public });
 
@@ -24,6 +24,17 @@ describe('ShareButton.svelte', () => {
 		expect(writeText).toHaveBeenCalledWith('http://localhost/u/me/switches?q=ape&open=sw-1');
 		await expect.element(page.getByRole('status')).toHaveTextContent('Link copied');
 		await expect.element(button()).toHaveAttribute('title', 'Link copied');
+	});
+
+	it('links from the address as the page last replaced it', async () => {
+		goTo('http://localhost/u/me/switches');
+		await replaceState('http://localhost/u/me/switches?q=ape');
+		const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+		await render(ShareButton, { id: 'sw-1', title: 'Aperol', visibility: Visibility.Public });
+
+		await button().click();
+
+		expect(writeText).toHaveBeenCalledWith('http://localhost/u/me/switches?q=ape&open=sw-1');
 	});
 
 	it('says so when the link cannot be copied', async () => {

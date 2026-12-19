@@ -10,13 +10,13 @@ import {
 } from '@roguekeyboards/mykeebs-api-client';
 import { deskmatsApi } from '#lib/api/client.js';
 import WithUserContext from '#lib/test-support/WithUserContext.svelte';
-import { page as fakePage } from '#lib/test-support/fake-page.svelte.js';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import DeskmatsPage from './+page.svelte';
 import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
 import { PIXEL, png } from '#lib/test-support/fixtures.js';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
-vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock('$app/navigation', () => import('#lib/test-support/fake-navigation.js'));
 vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
 vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
@@ -71,7 +71,7 @@ async function fillNewDeskmat() {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	fakePage.url = new URL('http://localhost/u/rogue.serenity/deskmats');
+	goTo('http://localhost/u/rogue.serenity/deskmats');
 	api.listDeskmats.mockResolvedValue({ items: [olivia] });
 	api.getDeskmat.mockResolvedValue(olivia);
 });
@@ -116,7 +116,7 @@ describe('deskmats page', () => {
 		api.listDeskmats.mockResolvedValue({
 			items: [olivia, { id: 'mat-2', brand: 'Kono', name: 'Plain', visibility: Visibility.Public }]
 		});
-		fakePage.url = new URL('http://localhost/u/rogue.serenity/deskmats?f=keycaps:olivia');
+		goTo('http://localhost/u/rogue.serenity/deskmats?f=keycaps:olivia');
 		await renderPage();
 
 		await expect.element(page.getByRole('button', { name: /^Olivia/ })).toBeInTheDocument();

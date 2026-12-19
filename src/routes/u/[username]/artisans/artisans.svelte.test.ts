@@ -9,7 +9,7 @@ import {
 } from '@roguekeyboards/mykeebs-api-client';
 import { artisansApi, buildsApi } from '#lib/api/client.js';
 import WithUserContext from '#lib/test-support/WithUserContext.svelte';
-import { page as fakePage } from '#lib/test-support/fake-page.svelte.js';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import ArtisansPage from './+page.svelte';
 import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
 import { deferred, settled } from '#lib/test-support/deferred.js';
@@ -17,7 +17,7 @@ import { conflict } from '#lib/test-support/api-errors.js';
 import { PIXEL, png } from '#lib/test-support/fixtures.js';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
-vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock('$app/navigation', () => import('#lib/test-support/fake-navigation.js'));
 vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
 vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
@@ -72,7 +72,7 @@ async function fillNewArtisan() {
 
 beforeEach(() => {
 	vi.clearAllMocks();
-	fakePage.url = new URL('http://localhost/u/rogue.serenity/artisans');
+	goTo('http://localhost/u/rogue.serenity/artisans');
 	api.listArtisans.mockResolvedValue({ items: [koi] });
 	api.getArtisan.mockResolvedValue(koi);
 });
@@ -120,7 +120,7 @@ describe('artisans page', () => {
 				{ id: 'art-2', maker: 'Alpha', available: false, name: 'Ghost', colorway: 'Midnight' }
 			]
 		});
-		fakePage.url = new URL('http://localhost/u/rogue.serenity/artisans?f=colorway:ocean');
+		goTo('http://localhost/u/rogue.serenity/artisans?f=colorway:ocean');
 		await renderPage();
 
 		await expect.element(page.getByRole('button', { name: /Koi/ })).toBeInTheDocument();
