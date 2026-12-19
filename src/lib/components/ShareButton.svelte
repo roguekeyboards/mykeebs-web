@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { Check, Link2Off, Share2 } from '@lucide/svelte';
 	import { Visibility } from '@roguekeyboards/mykeebs-api-client';
-	import { page } from '$app/state';
+	import { currentUrl } from '#lib/current-url.js';
 	import { itemLink, shareLink } from '#lib/share.js';
 
 	let { id, title, visibility }: { id: string; title: string; visibility?: Visibility } = $props();
@@ -13,7 +13,7 @@
 	);
 
 	async function share() {
-		const result = await shareLink(itemLink(page.url, id), title);
+		const result = await shareLink(itemLink(currentUrl(), id), title);
 		if (result !== 'copied' && result !== 'failed') return;
 		outcome = result;
 		clearTimeout(timer);

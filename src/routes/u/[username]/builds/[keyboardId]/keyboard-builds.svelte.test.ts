@@ -28,7 +28,7 @@ import { PIXEL } from '#lib/test-support/fixtures.js';
 vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
-vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock('$app/navigation', () => import('#lib/test-support/fake-navigation.js'));
 vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
 vi.mock('#lib/api/client.js', () => ({
 	buildsApi: {

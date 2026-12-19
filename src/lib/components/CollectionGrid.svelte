@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 	import { page } from '$app/state';
 	import { replaceState } from '$app/navigation';
+	import { currentUrl } from '#lib/current-url.js';
 	import { updateWhere } from '#lib/stale-images.js';
 	import { fetchAllPages, type PageRequest } from '#lib/pagination.js';
 	import {
@@ -132,9 +133,10 @@
 
 	function openRequestedItem() {
 		missingItem = false;
-		const key = page.url.searchParams.get('open');
+		const address = currentUrl();
+		const key = address.searchParams.get('open');
 		if (key === null) return;
-		const url = new URL(page.url.href);
+		const url = new URL(address.href);
 		url.searchParams.delete('open');
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, query only
 		replaceState(url, page.state);

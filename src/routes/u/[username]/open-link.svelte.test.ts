@@ -12,7 +12,7 @@ import ArtisansPage from './artisans/+page.svelte';
 import DeskmatsPage from './deskmats/+page.svelte';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
-vi.mock('$app/navigation', () => ({ replaceState: vi.fn() }));
+vi.mock('$app/navigation', () => import('#lib/test-support/fake-navigation.js'));
 vi.mock('#lib/api/client.js', () => {
 	const two = <T>(make: (id: string, name: string) => T) =>
 		vi.fn(async () => ({ items: [make('a', 'Alpha'), make('b', 'Bravo')] }));

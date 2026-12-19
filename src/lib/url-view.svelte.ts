@@ -1,5 +1,6 @@
 import { untrack } from 'svelte';
 import { page } from '$app/state';
+import { currentUrl } from '#lib/current-url.js';
 import { replaceState } from '$app/navigation';
 import {
 	readView,
@@ -20,14 +21,14 @@ export function syncViewWithUrl(
 	set: (view: View) => void
 ): View {
 	const key = (view: View) => viewParams(view).toString();
-	const initial = readView(page.url.searchParams, options());
+	const initial = readView(currentUrl().searchParams, options());
 	let written = key(initial);
-	let pathname = page.url.pathname;
+	let pathname = currentUrl().pathname;
 	let ownHref: string | null = null;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
 	$effect(() => {
-		const url = page.url;
+		const url = currentUrl();
 		const fromUrl = readView(url.searchParams, options());
 		if (url.href === ownHref) return;
 		const moved = url.pathname !== pathname;
@@ -45,7 +46,7 @@ export function syncViewWithUrl(
 		if (wanted === written) return;
 		timer = setTimeout(() => {
 			written = wanted;
-			const next = urlWithView(page.url, view);
+			const next = urlWithView(currentUrl(), view);
 			ownHref = next.href;
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- same page, query only
 			replaceState(next, page.state);
