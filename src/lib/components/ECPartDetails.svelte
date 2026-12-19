@@ -40,7 +40,7 @@
 	</div>
 </div>
 
-<div class="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
+<div class="detail-sections">
 	<SpecList title="Specs" rows={specs} />
 
 	<BulkPurchaseDetails
