@@ -67,7 +67,7 @@ describe('root layout', () => {
 		}
 	});
 
-	it("links mykeebs.com's landing page, guides, contact page and Discord from the footer navigation", async () => {
+	it("links mykeebs.com's landing page, guides, contact page from the footer navigation", async () => {
 		await renderLayout();
 		const nav = page.getByRole('navigation', { name: 'Footer' });
 
@@ -75,11 +75,22 @@ describe('root layout', () => {
 			['About', 'https://mykeebs.com/'],
 			['Use with AI Assistants', 'https://mykeebs.com/help/mcp'],
 			['How AI Is Used', 'https://mykeebs.com/about/ai'],
-			['Contact', 'https://mykeebs.com/contact'],
-			['Join the Discord', 'https://discord.gg/3xs65baqhd']
+			['Contact', 'https://mykeebs.com/contact']
 		]) {
 			await expect.element(nav.getByRole('link', { name })).toHaveAttribute('href', href);
 		}
+	});
+
+	it('invites people to the Discord server on its own row, between the links and the legal row', async () => {
+		await renderLayout();
+		const discord = page.getByRole('contentinfo').getByRole('link', { name: 'Join the Discord' });
+
+		await expect.element(discord).toHaveAttribute('href', 'https://discord.gg/3xs65baqhd');
+		const links = page.getByRole('navigation', { name: 'Footer' }).element();
+		const legal = page.getByRole('navigation', { name: 'Legal' }).element();
+		const box = discord.element().getBoundingClientRect();
+		expect(box.top).toBeGreaterThan(links.getBoundingClientRect().bottom - 1);
+		expect(legal.getBoundingClientRect().top).toBeGreaterThan(box.bottom - 1);
 	});
 
 	it("credits Rogue Keyboards and links the legal pages in the footer's bottom row", async () => {
