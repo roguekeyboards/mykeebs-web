@@ -67,7 +67,7 @@ describe('root layout', () => {
 		}
 	});
 
-	it("links mykeebs.com's landing page, MCP guide, AI statement, legal pages and contact page from the footer", async () => {
+	it("links mykeebs.com's pages, the Discord server and Rogue Keyboards from the footer", async () => {
 		await renderLayout();
 		const footer = page.getByRole('contentinfo');
 
@@ -77,7 +77,9 @@ describe('root layout', () => {
 			['How We Use AI', 'https://mykeebs.com/about/ai'],
 			['Privacy Policy', 'https://mykeebs.com/privacy'],
 			['Terms of Service', 'https://mykeebs.com/terms'],
-			['Contact', 'https://mykeebs.com/contact']
+			['Contact', 'https://mykeebs.com/contact'],
+			['Discord', 'https://discord.gg/3xs65baqhd'],
+			['Rogue Keyboards', 'https://roguekeyboards.com']
 		]) {
 			await expect.element(footer.getByRole('link', { name })).toHaveAttribute('href', href);
 		}

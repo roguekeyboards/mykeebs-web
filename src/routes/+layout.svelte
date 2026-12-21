@@ -122,4 +122,6 @@
 	<a href="https://mykeebs.com/privacy" rel="external">Privacy Policy</a>
 	<a href="https://mykeebs.com/terms" rel="external">Terms of Service</a>
 	<a href="https://mykeebs.com/contact" rel="external">Contact</a>
+	<a href="https://discord.gg/3xs65baqhd" rel="external">Discord</a>
+	<a href="https://roguekeyboards.com" rel="external">Rogue Keyboards</a>
 </footer>
