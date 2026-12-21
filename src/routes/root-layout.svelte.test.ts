@@ -67,20 +67,78 @@ describe('root layout', () => {
 		}
 	});
 
-	it("links mykeebs.com's landing page, MCP guide, AI statement, legal pages and contact page from the footer", async () => {
+	it("links mykeebs.com's landing page, guides, contact page from the footer navigation", async () => {
 		await renderLayout();
-		const footer = page.getByRole('contentinfo');
+		const nav = page.getByRole('navigation', { name: 'Footer' });
 
 		for (const [name, href] of [
-			['About mykeebs', 'https://mykeebs.com/'],
 			['Use with AI Assistants', 'https://mykeebs.com/help/mcp'],
-			['How We Use AI', 'https://mykeebs.com/about/ai'],
-			['Privacy Policy', 'https://mykeebs.com/privacy'],
-			['Terms of Service', 'https://mykeebs.com/terms'],
+			['How AI Is Used', 'https://mykeebs.com/about/ai'],
+			['About', 'https://mykeebs.com/'],
 			['Contact', 'https://mykeebs.com/contact']
 		]) {
-			await expect.element(footer.getByRole('link', { name })).toHaveAttribute('href', href);
+			await expect.element(nav.getByRole('link', { name })).toHaveAttribute('href', href);
 		}
+	});
+
+	it('puts About and Contact on their own line together on phones, and keeps one line from sm up', async () => {
+		const nav = page.getByRole('navigation', { name: 'Footer' });
+		const top = (name: string) =>
+			nav.getByRole('link', { name }).element().getBoundingClientRect().top;
+		await page.viewport(390, 844);
+		try {
+			await renderLayout();
+			await vi.waitFor(() => {
+				expect(top('About')).toBeGreaterThan(top('How AI Is Used'));
+				expect(top('About')).toBe(top('Contact'));
+			});
+
+			await page.viewport(1024, 768);
+			await vi.waitFor(() => expect(top('About')).toBe(top('Use with AI Assistants')));
+		} finally {
+			await page.viewport(414, 896);
+		}
+	});
+
+	it('invites people to the Discord server on its own first row, above the links and the legal row', async () => {
+		await renderLayout();
+		const discord = page.getByRole('contentinfo').getByRole('link', { name: 'Join the Discord' });
+
+		await expect.element(discord).toHaveAttribute('href', 'https://discord.gg/3xs65baqhd');
+		const links = page.getByRole('navigation', { name: 'Footer' }).element();
+		const legal = page.getByRole('navigation', { name: 'Legal' }).element();
+		const box = discord.element().getBoundingClientRect();
+		expect(links.getBoundingClientRect().top).toBeGreaterThan(box.bottom - 1);
+		expect(legal.getBoundingClientRect().top).toBeGreaterThan(
+			links.getBoundingClientRect().bottom - 1
+		);
+	});
+
+	it('underlines the Rogue Keyboards credit link, which sits in running text', async () => {
+		await renderLayout();
+		const credit = page.getByRole('contentinfo').getByRole('link', { name: 'Rogue Keyboards LLC' });
+
+		await expect.element(credit).toBeVisible();
+		expect(getComputedStyle(credit.element()).textDecorationLine).toBe('underline');
+	});
+
+	it("credits Rogue Keyboards and links the legal pages in the footer's bottom row", async () => {
+		await renderLayout();
+		const footer = page.getByRole('contentinfo');
+		const legal = page.getByRole('navigation', { name: 'Legal' });
+
+		await expect
+			.element(footer.getByText(`© ${new Date().getFullYear()}`, { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(footer.getByRole('link', { name: 'Rogue Keyboards LLC' }))
+			.toHaveAttribute('href', 'https://roguekeyboards.com');
+		await expect
+			.element(legal.getByRole('link', { name: 'Privacy' }))
+			.toHaveAttribute('href', 'https://mykeebs.com/privacy');
+		await expect
+			.element(legal.getByRole('link', { name: 'Terms' }))
+			.toHaveAttribute('href', 'https://mykeebs.com/terms');
 	});
 
 	it('shows the square brand mark on small screens and the wide logo from sm up', async () => {
