@@ -6,6 +6,7 @@
 	import './layout.css';
 	import logo from '@roguekeyboards/mykeebs-brand/logo-horizontal-on-dark.svg';
 	import mark from '@roguekeyboards/mykeebs-brand/mark-on-dark.svg';
+	import discordLogo from '#lib/assets/discord/Discord-Symbol-White.svg';
 	import { auth, dismissSignInFailure, initAuth } from '#lib/auth/auth.svelte.js';
 	import { initProfile, profile } from '#lib/profile/profile.svelte.js';
 	import AuthControl from '#lib/auth/AuthControl.svelte';
@@ -21,6 +22,7 @@
 	import { createLookupCache, setLookupCache } from '#lib/lookups.svelte.js';
 
 	let { children } = $props();
+	const year = new Date().getFullYear();
 
 	const profileSubNav: ProfileSubNavContext = $state({ profile: null });
 	setProfileSubNavContext(profileSubNav);
@@ -116,12 +118,21 @@
 	{@render children()}
 </main>
 <footer class="app-footer">
-	<a href="https://mykeebs.com/" rel="external">About mykeebs</a>
-	<a href="https://mykeebs.com/help/mcp" rel="external">Use with AI Assistants</a>
-	<a href="https://mykeebs.com/about/ai" rel="external">How We Use AI</a>
-	<a href="https://mykeebs.com/privacy" rel="external">Privacy Policy</a>
-	<a href="https://mykeebs.com/terms" rel="external">Terms of Service</a>
-	<a href="https://mykeebs.com/contact" rel="external">Contact</a>
-	<a href="https://discord.gg/3xs65baqhd" rel="external">Discord</a>
-	<a href="https://roguekeyboards.com" rel="external">Rogue Keyboards</a>
+	<nav aria-label="Footer" class="footer-links">
+		<a href="https://mykeebs.com/" rel="external">About mykeebs</a>
+		<a href="https://mykeebs.com/help/mcp" rel="external">Use with AI Assistants</a>
+		<a href="https://mykeebs.com/about/ai" rel="external">How AI Is Used</a>
+		<a href="https://mykeebs.com/contact" rel="external">Contact</a>
+		<a href="https://discord.gg/3xs65baqhd" rel="external" class="footer-discord">
+			<img src={discordLogo} alt="" width="16" height="12" />
+			Join the Discord
+		</a>
+	</nav>
+	<div class="footer-legal">
+		<p>© {year} <a href="https://roguekeyboards.com" rel="external">Rogue Keyboards LLC</a></p>
+		<nav aria-label="Legal">
+			<a href="https://mykeebs.com/privacy" rel="external">Privacy</a>
+			<a href="https://mykeebs.com/terms" rel="external">Terms</a>
+		</nav>
+	</div>
 </footer>

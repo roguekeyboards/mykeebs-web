@@ -40,22 +40,48 @@ main {
 
 .app-footer {
 	display: flex;
-	flex-wrap: wrap;
-	justify-content: center;
-	gap: 0.5rem 1.5rem;
+	flex-direction: column;
+	align-items: center;
+	gap: 0.75rem;
 	padding: 1.5rem 1rem;
 	border-top: 1px solid var(--border);
 	font-size: 0.8125rem;
+	color: var(--text-muted);
+}
+
+.footer-links,
+.footer-legal,
+.footer-legal nav {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-items: center;
+	column-gap: 1.5rem;
+}
+
+.footer-legal {
+	font-size: 0.75rem;
 }
 
 .app-footer a {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding-block: 0.25rem;
 	color: var(--text-muted);
-	text-decoration: underline;
+	text-decoration: none;
 	text-underline-offset: 2px;
 }
 
-.app-footer a:hover {
+.app-footer a:hover,
+.app-footer a:focus-visible {
 	color: var(--text);
+	text-decoration: underline;
+}
+
+.footer-discord img {
+	width: 1rem;
+	height: auto;
 }
 
 .app-header {

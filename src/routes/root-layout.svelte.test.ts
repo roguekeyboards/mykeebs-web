@@ -67,22 +67,38 @@ describe('root layout', () => {
 		}
 	});
 
-	it("links mykeebs.com's pages, the Discord server and Rogue Keyboards from the footer", async () => {
+	it("links mykeebs.com's landing page, guides, contact page and Discord from the footer navigation", async () => {
 		await renderLayout();
-		const footer = page.getByRole('contentinfo');
+		const nav = page.getByRole('navigation', { name: 'Footer' });
 
 		for (const [name, href] of [
 			['About mykeebs', 'https://mykeebs.com/'],
 			['Use with AI Assistants', 'https://mykeebs.com/help/mcp'],
-			['How We Use AI', 'https://mykeebs.com/about/ai'],
-			['Privacy Policy', 'https://mykeebs.com/privacy'],
-			['Terms of Service', 'https://mykeebs.com/terms'],
+			['How AI Is Used', 'https://mykeebs.com/about/ai'],
 			['Contact', 'https://mykeebs.com/contact'],
-			['Discord', 'https://discord.gg/3xs65baqhd'],
-			['Rogue Keyboards', 'https://roguekeyboards.com']
+			['Join the Discord', 'https://discord.gg/3xs65baqhd']
 		]) {
-			await expect.element(footer.getByRole('link', { name })).toHaveAttribute('href', href);
+			await expect.element(nav.getByRole('link', { name })).toHaveAttribute('href', href);
 		}
+	});
+
+	it("credits Rogue Keyboards and links the legal pages in the footer's bottom row", async () => {
+		await renderLayout();
+		const footer = page.getByRole('contentinfo');
+		const legal = page.getByRole('navigation', { name: 'Legal' });
+
+		await expect
+			.element(footer.getByText(`© ${new Date().getFullYear()}`, { exact: false }))
+			.toBeVisible();
+		await expect
+			.element(footer.getByRole('link', { name: 'Rogue Keyboards LLC' }))
+			.toHaveAttribute('href', 'https://roguekeyboards.com');
+		await expect
+			.element(legal.getByRole('link', { name: 'Privacy' }))
+			.toHaveAttribute('href', 'https://mykeebs.com/privacy');
+		await expect
+			.element(legal.getByRole('link', { name: 'Terms' }))
+			.toHaveAttribute('href', 'https://mykeebs.com/terms');
 	});
 
 	it('shows the square brand mark on small screens and the wide logo from sm up', async () => {
