@@ -118,16 +118,17 @@
 	{@render children()}
 </main>
 <footer class="app-footer">
-	<nav aria-label="Footer" class="footer-links">
-		<a href="https://mykeebs.com/" rel="external">About</a>
-		<a href="https://mykeebs.com/help/mcp" rel="external">Use with AI Assistants</a>
-		<a href="https://mykeebs.com/about/ai" rel="external">How AI Is Used</a>
-		<a href="https://mykeebs.com/contact" rel="external">Contact</a>
-	</nav>
 	<a href="https://discord.gg/3xs65baqhd" rel="external" class="footer-discord">
 		<img src={discordLogo} alt="" width="16" height="12" />
 		Join the Discord
 	</a>
+	<nav aria-label="Footer" class="footer-links">
+		<a href="https://mykeebs.com/help/mcp" rel="external">Use with AI Assistants</a>
+		<a href="https://mykeebs.com/about/ai" rel="external">How AI Is Used</a>
+		<span class="footer-break" aria-hidden="true"></span>
+		<a href="https://mykeebs.com/" rel="external">About</a>
+		<a href="https://mykeebs.com/contact" rel="external">Contact</a>
+	</nav>
 	<div class="footer-legal">
 		<p>© {year} <a href="https://roguekeyboards.com" rel="external">Rogue Keyboards LLC</a></p>
 		<nav aria-label="Legal">

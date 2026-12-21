@@ -93,6 +93,17 @@ main {
 	text-decoration: none;
 }
 
+/* On phones, About and Contact take the second line together rather than Contact alone. */
+.footer-break {
+	flex-basis: 100%;
+}
+
+@media (min-width: 40rem) {
+	.footer-break {
+		display: none;
+	}
+}
+
 .footer-discord img {
 	width: 1rem;
 	height: auto;

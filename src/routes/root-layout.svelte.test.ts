@@ -72,16 +72,35 @@ describe('root layout', () => {
 		const nav = page.getByRole('navigation', { name: 'Footer' });
 
 		for (const [name, href] of [
-			['About', 'https://mykeebs.com/'],
 			['Use with AI Assistants', 'https://mykeebs.com/help/mcp'],
 			['How AI Is Used', 'https://mykeebs.com/about/ai'],
+			['About', 'https://mykeebs.com/'],
 			['Contact', 'https://mykeebs.com/contact']
 		]) {
 			await expect.element(nav.getByRole('link', { name })).toHaveAttribute('href', href);
 		}
 	});
 
-	it('invites people to the Discord server on its own row, between the links and the legal row', async () => {
+	it('puts About and Contact on their own line together on phones, and keeps one line from sm up', async () => {
+		const nav = page.getByRole('navigation', { name: 'Footer' });
+		const top = (name: string) =>
+			nav.getByRole('link', { name }).element().getBoundingClientRect().top;
+		await page.viewport(390, 844);
+		try {
+			await renderLayout();
+			await vi.waitFor(() => {
+				expect(top('About')).toBeGreaterThan(top('How AI Is Used'));
+				expect(top('About')).toBe(top('Contact'));
+			});
+
+			await page.viewport(1024, 768);
+			await vi.waitFor(() => expect(top('About')).toBe(top('Use with AI Assistants')));
+		} finally {
+			await page.viewport(414, 896);
+		}
+	});
+
+	it('invites people to the Discord server on its own first row, above the links and the legal row', async () => {
 		await renderLayout();
 		const discord = page.getByRole('contentinfo').getByRole('link', { name: 'Join the Discord' });
 
@@ -89,8 +108,10 @@ describe('root layout', () => {
 		const links = page.getByRole('navigation', { name: 'Footer' }).element();
 		const legal = page.getByRole('navigation', { name: 'Legal' }).element();
 		const box = discord.element().getBoundingClientRect();
-		expect(box.top).toBeGreaterThan(links.getBoundingClientRect().bottom - 1);
-		expect(legal.getBoundingClientRect().top).toBeGreaterThan(box.bottom - 1);
+		expect(links.getBoundingClientRect().top).toBeGreaterThan(box.bottom - 1);
+		expect(legal.getBoundingClientRect().top).toBeGreaterThan(
+			links.getBoundingClientRect().bottom - 1
+		);
 	});
 
 	it("credits Rogue Keyboards and links the legal pages in the footer's bottom row", async () => {
