@@ -79,6 +79,11 @@ main {
 	text-decoration: underline;
 }
 
+/* The credit's link sits in running text, so it keeps its underline to stand apart from it. */
+.app-footer .footer-legal p a {
+	text-decoration: underline;
+}
+
 .app-footer a.footer-discord {
 	margin-block: 0.25rem;
 	padding: 0.375rem 0.875rem;

@@ -114,6 +114,14 @@ describe('root layout', () => {
 		);
 	});
 
+	it('underlines the Rogue Keyboards credit link, which sits in running text', async () => {
+		await renderLayout();
+		const credit = page.getByRole('contentinfo').getByRole('link', { name: 'Rogue Keyboards LLC' });
+
+		await expect.element(credit).toBeVisible();
+		expect(getComputedStyle(credit.element()).textDecorationLine).toBe('underline');
+	});
+
 	it("credits Rogue Keyboards and links the legal pages in the footer's bottom row", async () => {
 		await renderLayout();
 		const footer = page.getByRole('contentinfo');
