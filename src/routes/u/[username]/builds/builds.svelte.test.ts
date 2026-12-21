@@ -13,6 +13,7 @@ import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import BuildsPage from './+page.svelte';
 import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
 import { PIXEL } from '#lib/test-support/fixtures.js';
+import '../../../layout.css';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => import('#lib/test-support/fake-navigation.js'));
@@ -75,6 +76,17 @@ describe('builds page', () => {
 		await renderPage();
 
 		await expect.element(page.getByRole('link', { name: /Manta/ })).toBeInTheDocument();
+	});
+
+	it('counts the keyboards built, not the builds', async () => {
+		builds.listBuilds.mockResolvedValue({
+			items: [mantaBuild, { ...mantaBuild, id: 'b-2', buildDate: new Date('2026-10-01') }]
+		});
+		await renderPage();
+
+		await expect
+			.element(page.getByRole('status').filter({ hasText: /^\d+ keyboards?$/ }))
+			.toHaveTextContent('1 keyboard');
 	});
 
 	it("finds a keyboard by a past build's switches, with a filter or plain text", async () => {

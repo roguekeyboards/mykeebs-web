@@ -91,6 +91,7 @@
 		keyboardsApi.listKeyboards({ userId, ...request })}
 	itemKey={(keyboard) => keyboard.id}
 	emptyMessage="No keyboards yet."
+	noun={{ one: 'keyboard', other: 'keyboards' }}
 	getName={(keyboard) => keyboard.name}
 	searchFields={keyboardFields}
 	getOrderStatus={(keyboard) => keyboard.purchase?.orderStatus}

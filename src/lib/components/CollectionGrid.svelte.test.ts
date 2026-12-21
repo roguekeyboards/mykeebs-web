@@ -22,6 +22,8 @@ const manta: Item = { id: 'kb-1', name: 'Manta', brand: 'Bowl', price: 450, stat
 const agar: Item = { id: 'kb-2', name: 'Agar', brand: 'KBDFans', price: 125, status: 'Ordered' };
 const kafka: Item = { id: 'kb-3', name: 'Kafka', brand: 'Typeface', status: 'Delivered' };
 
+const keyboards = { one: 'keyboard', other: 'keyboards' };
+
 const card = createRawSnippet((item: () => Item) => ({
 	render: () => `<article>${item().name}</article>`
 }));
@@ -33,6 +35,7 @@ async function renderGrid(overrides: Record<string, unknown> = {}) {
 		fetchPage,
 		itemKey: (item: Item) => item.id,
 		emptyMessage: 'No keyboards yet.',
+		noun: keyboards,
 		sortOptions: [
 			{ label: 'Name', getValue: (item: Item) => item.name },
 			{ label: 'Price', getValue: (item: Item) => item.price }
@@ -92,6 +95,7 @@ describe('CollectionGrid.svelte', () => {
 				fetchPage,
 				itemKey: (item: Item) => item.id,
 				emptyMessage: 'No keyboards yet.',
+				noun: keyboards,
 				sortOptions: [],
 				getName: (item: Item) => item.name,
 				card
@@ -133,6 +137,7 @@ describe('CollectionGrid.svelte', () => {
 				fetchPage: vi.fn(async () => ({ items: [manta, agar] })),
 				itemKey: (item: Item) => item.id,
 				emptyMessage: 'No keyboards yet.',
+				noun: keyboards,
 				sortOptions: [],
 				getName: (item: Item) => item.name,
 				onOpen,
@@ -178,6 +183,7 @@ describe('CollectionGrid.svelte', () => {
 			fetchPage,
 			itemKey: (item: Item) => item.id,
 			emptyMessage: 'No keyboards yet.',
+			noun: keyboards,
 			sortOptions: [],
 			getName: (item: Item) => item.name,
 			card
@@ -204,6 +210,68 @@ describe('CollectionGrid.svelte', () => {
 		await expect
 			.element(page.getByRole('status').filter({ hasText: 'No keyboards yet.' }))
 			.toBeInTheDocument();
+	});
+
+	describe('count', () => {
+		function count() {
+			return page.getByRole('status').filter({ hasText: /^\d+ (of \d+ )?keyboards?$/ });
+		}
+
+		it('counts the whole collection when nothing filters it', async () => {
+			await renderGrid();
+			await shown();
+
+			await expect.element(count()).toHaveTextContent('3 keyboards');
+		});
+
+		it('counts what is left of the collection as filters narrow it', async () => {
+			await renderGrid();
+			await shown();
+
+			await page.getByRole('button', { name: 'Delivered' }).click();
+			await expect.element(count()).toHaveTextContent('2 of 3 keyboards');
+
+			await page.getByRole('button', { name: 'Filter' }).click();
+			await userEvent.keyboard('type');
+			await expect.element(count()).toHaveTextContent('1 of 3 keyboards');
+
+			await userEvent.keyboard('{Escape}');
+			await page.getByRole('button', { name: 'All' }).click();
+			await expect.element(count()).toHaveTextContent('3 keyboards');
+		});
+
+		it('names a single item in the singular', async () => {
+			await renderGrid({ fetchPage: async () => ({ items: [manta] }) });
+			await shown();
+
+			await expect.element(count()).toHaveTextContent('1 keyboard');
+		});
+
+		it('is left out of an empty collection', async () => {
+			await renderGrid({ fetchPage: async () => ({ items: [] }) });
+			await expect.element(page.getByText('No keyboards yet.')).toBeInTheDocument();
+
+			await expect.element(count()).not.toBeInTheDocument();
+		});
+
+		it('sits in the controls row on a wide screen, and below it on a phone', async () => {
+			await renderGrid();
+			await shown();
+			const sort = page.getByRole('combobox', { name: 'Sort by' });
+			const middle = (rect: DOMRect) => rect.top + rect.height / 2;
+
+			const below = count().element().getBoundingClientRect();
+			expect(below.top).toBeGreaterThanOrEqual(sort.element().getBoundingClientRect().bottom);
+
+			await page.viewport(1024, 768);
+			try {
+				await expect
+					.poll(() => middle(count().element().getBoundingClientRect()))
+					.toBeCloseTo(middle(sort.element().getBoundingClientRect()), 0);
+			} finally {
+				await page.viewport(414, 896);
+			}
+		});
 	});
 
 	describe('status filter', () => {

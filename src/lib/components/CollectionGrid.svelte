@@ -16,6 +16,7 @@
 	import CollectionSearch from '#lib/components/CollectionSearch.svelte';
 	import UnavailableItemNotice from '#lib/components/UnavailableItemNotice.svelte';
 	import { syncViewWithUrl } from '#lib/url-view.svelte.js';
+	import { countSuffix, type ItemNoun } from '#lib/collection-count.js';
 	import { sortSlug, type View } from '#lib/view-params.js';
 	import type { Snippet } from 'svelte';
 	import { ArrowDown, ArrowUp, Plus } from '@lucide/svelte';
@@ -33,6 +34,7 @@
 		fetchPage,
 		itemKey,
 		emptyMessage,
+		noun,
 		sortOptions,
 		searchFields = [],
 		getName,
@@ -46,6 +48,7 @@
 		fetchPage: (userId: string, request: PageRequest) => Promise<Page>;
 		itemKey: (item: T) => string;
 		emptyMessage: string;
+		noun: ItemNoun;
 		sortOptions: SortOption<T>[];
 		searchFields?: SearchField<T>[];
 		getName: (item: T) => string | undefined;
@@ -73,6 +76,10 @@
 			filterText,
 			fieldFilters
 		)
+	);
+
+	let filtered = $derived(
+		statusFilter !== 'all' || fieldFilters.length > 0 || filterText.trim() !== ''
 	);
 
 	let sortIndex = $state(0);
@@ -163,6 +170,13 @@
 	});
 </script>
 
+{#snippet count(placement: string)}
+	<p class="collection-count {placement}" role="status">
+		<span class="collection-count-number">{filteredItems.length}</span>
+		{countSuffix(items.length, filtered, noun)}
+	</p>
+{/snippet}
+
 {#if loadedUserId !== userId}
 	<div class="flex items-center justify-center p-16">
 		{#if loadFailed}
@@ -203,6 +217,9 @@
 		</div>
 	{/if}
 	<div class="flex items-center justify-end gap-2 p-4 pb-0">
+		{#if items.length > 0}
+			{@render count('mr-auto hidden md:block')}
+		{/if}
 		{#if sortOptions.length > 0}
 			<select
 				name="sort"
@@ -250,6 +267,9 @@
 			</button>
 		{/if}
 	</div>
+	{#if items.length > 0}
+		{@render count('px-4 pt-3 md:hidden')}
+	{/if}
 	{#if sortedItems.length === 0}
 		<div class="flex items-center justify-center p-16">
 			<p class="text-muted text-xl font-semibold" role="status">

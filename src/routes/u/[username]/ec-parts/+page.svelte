@@ -63,6 +63,7 @@
 		ecPartsApi.listECParts({ userId, ...request })}
 	itemKey={(part) => part.id}
 	emptyMessage="No EC parts yet."
+	noun={{ one: 'EC part', other: 'EC parts' }}
 	getName={(part) => part.name}
 	searchFields={ecPartFields}
 	getOrderStatus={(part) => part.orderStatus}

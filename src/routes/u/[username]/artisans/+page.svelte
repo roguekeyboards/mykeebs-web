@@ -54,6 +54,7 @@
 		artisansApi.listArtisans({ userId, ...request })}
 	itemKey={(artisan) => artisan.id}
 	emptyMessage="No artisans yet."
+	noun={{ one: 'artisan', other: 'artisans' }}
 	getName={(artisan) => artisan.name}
 	searchFields={artisanFields}
 	getOrderStatus={(artisan) => artisan.purchase?.orderStatus}
