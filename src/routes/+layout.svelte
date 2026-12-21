@@ -119,7 +119,7 @@
 </main>
 <footer class="app-footer">
 	<nav aria-label="Footer" class="footer-links">
-		<a href="https://mykeebs.com/" rel="external">About mykeebs</a>
+		<a href="https://mykeebs.com/" rel="external">About</a>
 		<a href="https://mykeebs.com/help/mcp" rel="external">Use with AI Assistants</a>
 		<a href="https://mykeebs.com/about/ai" rel="external">How AI Is Used</a>
 		<a href="https://mykeebs.com/contact" rel="external">Contact</a>

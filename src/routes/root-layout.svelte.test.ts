@@ -72,7 +72,7 @@ describe('root layout', () => {
 		const nav = page.getByRole('navigation', { name: 'Footer' });
 
 		for (const [name, href] of [
-			['About mykeebs', 'https://mykeebs.com/'],
+			['About', 'https://mykeebs.com/'],
 			['Use with AI Assistants', 'https://mykeebs.com/help/mcp'],
 			['How AI Is Used', 'https://mykeebs.com/about/ai'],
 			['Contact', 'https://mykeebs.com/contact'],
