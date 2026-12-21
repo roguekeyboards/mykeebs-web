@@ -64,6 +64,7 @@
 		deskmatsApi.listDeskmats({ userId, ...request })}
 	itemKey={(deskmat) => deskmat.id}
 	emptyMessage="No deskmats yet."
+	noun={{ one: 'deskmat', other: 'deskmats' }}
 	getName={(deskmat) => deskmat.name}
 	searchFields={deskmatFields}
 	getOrderStatus={(deskmat) => deskmat.purchase?.orderStatus}

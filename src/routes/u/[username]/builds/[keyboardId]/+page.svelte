@@ -29,6 +29,7 @@
 	import { perItemImageRefetcher, updateWhere, withFreshImages } from '#lib/stale-images.js';
 	import { pollPendingImages } from '#lib/pending-images.svelte.js';
 	import { newestFirst } from '#lib/build-groups.js';
+	import { countSuffix } from '#lib/collection-count.js';
 	import { fetchAllPages } from '#lib/pagination.js';
 	import { uploadImage } from '#lib/upload.js';
 	import { anyPending, primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
@@ -358,7 +359,11 @@
 	{#if builds.length === 0}
 		<p class="text-muted p-16 text-center text-xl font-semibold">No builds for this keyboard.</p>
 	{:else}
-		<ol class="kc-build-timeline mt-8 px-4">
+		<p class="collection-count mt-8 px-4">
+			<span class="collection-count-number">{builds.length}</span>
+			{countSuffix(builds.length, false, { one: 'build', other: 'builds' })}
+		</p>
+		<ol class="kc-build-timeline mt-3 px-4">
 			{#each builds as build, index (build.id)}
 				{@const imageUrl = primaryImageUrl(build.images)}
 				<li class="kc-build-timeline-item">

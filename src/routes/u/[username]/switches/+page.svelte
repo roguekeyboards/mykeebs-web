@@ -130,6 +130,7 @@
 		switchesApi.listSwitches({ userId, ...request })}
 	itemKey={(sw) => sw.id}
 	emptyMessage="No switches yet."
+	noun={{ one: 'switch', other: 'switches' }}
 	getName={(sw) => sw.name}
 	searchFields={switchFields}
 	getOrderStatus={(sw) => sw.orderStatus}

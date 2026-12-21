@@ -215,6 +215,7 @@
 		keycapSetsApi.listKeycapSets({ userId, ...request })}
 	itemKey={(set) => set.id}
 	emptyMessage="No keycap sets yet."
+	noun={{ one: 'keycap set', other: 'keycap sets' }}
 	getName={(set) => set.name}
 	searchFields={keycapSetFields}
 	getOrderStatus={(set) => set.orderStatus ?? undefined}

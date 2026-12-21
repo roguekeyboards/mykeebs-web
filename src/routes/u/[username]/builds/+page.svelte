@@ -136,6 +136,7 @@
 	fetchPage={fetchGroupedBuilds}
 	itemKey={(group) => group.keyboardId}
 	emptyMessage="No builds yet."
+	noun={{ one: 'keyboard', other: 'keyboards' }}
 	getName={(group) => group.current.keyboard.name}
 	searchFields={buildFields}
 	onAdd={userContext.isOwnProfile ? openCreate : undefined}

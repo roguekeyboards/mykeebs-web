@@ -129,6 +129,19 @@ describe('keyboard builds page', () => {
 		});
 	});
 
+	it('counts its builds', async () => {
+		await renderPage();
+
+		await expect.element(page.getByText(/^\d+ builds?$/)).toHaveTextContent('3 builds');
+	});
+
+	it('counts a single build in the singular', async () => {
+		builds.listBuilds.mockResolvedValue({ items: [older] });
+		await renderPage();
+
+		await expect.element(page.getByText(/^\d+ builds?$/)).toHaveTextContent('1 build');
+	});
+
 	it('follows the cursor to load every build', async () => {
 		builds.listBuilds
 			.mockResolvedValueOnce({ items: [current], nextCursor: 'c-2' })
@@ -159,6 +172,7 @@ describe('keyboard builds page', () => {
 		await renderPage();
 
 		await expect.element(page.getByText('No builds for this keyboard.')).toBeInTheDocument();
+		await expect.element(page.getByText(/^\d+ builds?$/)).not.toBeInTheDocument();
 	});
 
 	it('says so when the builds fail to load', async () => {
