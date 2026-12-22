@@ -33,6 +33,7 @@
 	import { fetchAllPages } from '#lib/pagination.js';
 	import { uploadImage } from '#lib/upload.js';
 	import { anyPending, primaryImageUrl, viewableImages } from '#lib/image-moderation.js';
+	import { ORDER_NOT_SAVED, withImageOrder, withImagesFrom } from '#lib/image-order.js';
 	import { getUserContext } from '#lib/user-context.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import DeleteControls from '#lib/components/DeleteControls.svelte';
@@ -101,14 +102,13 @@
 		if (selectedBuild?.id === buildId) selectedBuild = withFreshImages(selectedBuild, fresh);
 		if (formMode.mode === 'edit' && formMode.build.id === buildId)
 			formMode = { mode: 'edit', build: withFreshImages(formMode.build, fresh) };
+		updateBuildRow(buildId, (build) => withFreshImages(build, fresh));
+	}
+	function updateBuildRow(buildId: string, update: (build: Build) => Build) {
 		if (view.status !== 'ready') return;
 		view = {
 			...view,
-			builds: updateWhere(
-				view.builds,
-				(build) => build.id === buildId,
-				(build) => withFreshImages(build, fresh)
-			)
+			builds: updateWhere(view.builds, (build) => build.id === buildId, update)
 		};
 	}
 	const fetchBuild = (buildId: string) =>
@@ -205,15 +205,24 @@
 		formMode = { mode: 'edit', build };
 	}
 
-	async function handleUpdate(buildId: string, input: BuildInput) {
+	async function handleUpdate(buildId: string, input: BuildInput, imageOrder?: string[]) {
 		const userId = userContext.userId;
 		if (!userId) return;
 
 		saving = true;
 		saveError = null;
 		try {
-			const build = await buildsApi.updateBuild({ userId, buildId, buildInput: input });
+			let build = await buildsApi.updateBuild({ userId, buildId, buildInput: input });
+			if (imageOrder) {
+				if (!(await saveImageOrder(buildId, imageOrder))) {
+					await showOrderNotSaved(build);
+					return;
+				}
+				build = withImageOrder(build, imageOrder);
+			}
 			await load(userId, keyboardId);
+			// mykeebs-api's reads can lag a write, so the reloaded list may still have the old order.
+			if (imageOrder) updateBuildRow(buildId, (row) => withImageOrder(row, imageOrder));
 			if (selectedBuild?.id === buildId) {
 				selectedBuild = build;
 				formMode = { mode: 'closed' };
@@ -225,6 +234,40 @@
 			saveError = failure.message;
 		} finally {
 			saving = false;
+		}
+	}
+
+	// Only the photos come from the re-fetch: it can lag the save, and the rest is known.
+	async function showOrderNotSaved(saved: Build) {
+		const isEditing = () => formMode.mode === 'edit' && formMode.build.id === saved.id;
+		if (isEditing()) {
+			staleRefs = null;
+			saveError = ORDER_NOT_SAVED;
+		}
+		const show = (build: Build) => {
+			updateBuildRow(build.id, () => build);
+			if (selectedBuild?.id === build.id) selectedBuild = build;
+			if (isEditing()) formMode = { mode: 'edit', build };
+		};
+		show(saved);
+		const fresh = await fetchBuild(saved.id).catch(() => null);
+		if (fresh) show(withImagesFrom(saved, fresh));
+	}
+
+	async function saveImageOrder(buildId: string, imageIds: string[]): Promise<boolean> {
+		const userId = userContext.userId;
+		try {
+			await pendingImages.pause(buildId, () =>
+				buildsApi.reorderBuildImages({
+					userId,
+					buildId,
+					imageOrder: { imageIds: new Set(imageIds) }
+				})
+			);
+			return true;
+		} catch (err) {
+			void logApiError('reorderBuildImages', err);
+			return false;
 		}
 	}
 
@@ -442,7 +485,7 @@
 			{saving}
 			error={saveError}
 			{staleRefs}
-			onSubmit={(input) => handleUpdate(build.id, input)}
+			onSubmit={(input, _images, imageOrder) => handleUpdate(build.id, input, imageOrder)}
 			onCancel={() => {
 				formMode = { mode: 'closed' };
 			}}

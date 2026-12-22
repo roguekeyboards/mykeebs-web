@@ -232,7 +232,8 @@ main {
 	transform: translateY(1px);
 }
 
-.btn:disabled {
+.btn:disabled,
+.btn-icon:disabled {
 	opacity: 0.5;
 	pointer-events: none;
 }

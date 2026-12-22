@@ -42,6 +42,12 @@
 			),
 		deleteImage: (deskmatId, imageId) =>
 			deskmatsApi.deleteDeskmatImage({ userId, deskmatId, imageId }),
+		reorderImages: (deskmatId, imageIds) =>
+			deskmatsApi.reorderDeskmatImages({
+				userId,
+				deskmatId,
+				imageOrder: { imageIds: new Set(imageIds) }
+			}),
 		list: () => grid,
 		images: galleryImages()
 	});
@@ -140,7 +146,8 @@
 			initial={deskmat}
 			saving={collection.saving}
 			error={collection.formError}
-			onSubmit={(input) => collection.update(deskmat.id, input)}
+			onSubmit={(input, _images, imageOrder) =>
+				collection.update(deskmat.id, input, { imageOrder })}
 			onCancel={() => (collection.modal = { mode: 'view', item: deskmat })}
 			onImageUpload={(file) => collection.addPhoto(deskmat.id, file)}
 			onImageRemove={(imageId) => collection.removePhoto(deskmat.id, imageId)}

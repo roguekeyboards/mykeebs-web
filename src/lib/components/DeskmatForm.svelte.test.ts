@@ -50,7 +50,7 @@ async function submit(name = 'Add deskmat') {
 
 function submitted(onSubmit: ReturnType<typeof vi.fn>): [DeskmatInput, File[] | undefined] {
 	expect(onSubmit).toHaveBeenCalledOnce();
-	return onSubmit.mock.calls[0] as [DeskmatInput, File[] | undefined];
+	return onSubmit.mock.calls[0].slice(0, 2) as [DeskmatInput, File[] | undefined];
 }
 
 async function fillRequired() {
@@ -253,6 +253,17 @@ describe('DeskmatForm.svelte', () => {
 
 			await keycapSet().selectOptions('GMK Botanical');
 			await expect.element(dirty()).toHaveTextContent('true');
+		});
+
+		it('turns dirty when photos are reordered and clean again when they are moved back', async () => {
+			await renderForm({
+				initial: { ...olivia, images: [{ imageId: 'img-1' }, { imageId: 'img-2' }] }
+			});
+
+			await page.getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+			await expect.element(dirty()).toHaveTextContent('true');
+			await page.getByRole('button', { name: 'Move image 1 of 2 later' }).click();
+			await expect.element(dirty()).toHaveTextContent('false');
 		});
 
 		it('turns dirty when a photo is staged', async () => {

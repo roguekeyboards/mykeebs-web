@@ -3,6 +3,7 @@
 	import FormShell from '#lib/components/FormShell.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
 	import { trackDirty } from '#lib/dirty.js';
+	import { changedOrder } from '#lib/image-order.js';
 	import { lookupList, optionsWith } from '#lib/lookups.svelte.js';
 	import { primaryImageUrl, shownUrl } from '#lib/image-moderation.js';
 	import { untrack } from 'svelte';
@@ -68,7 +69,7 @@
 		saving: boolean;
 		error: string | null;
 		staleRefs?: StaleBuildRefs | null;
-		onSubmit: (input: BuildInput, stagedImages?: File[]) => void;
+		onSubmit: (input: BuildInput, stagedImages?: File[], imageOrder?: string[]) => void;
 		onCancel: () => void;
 		onImageUpload?: (file: File) => Promise<void>;
 		onImageRemove?: (imageId: string) => Promise<void>;
@@ -219,6 +220,8 @@
 
 	let imageBusy = $state(false);
 	let stagedImages = $state<File[]>([]);
+	let imageOrder = $state<string[] | null>(null);
+	const newImageOrder = $derived(changedOrder(initial?.images, imageOrder));
 
 	const draft = (): BuildDraft => ({
 		keyboardId: keyboard?.id,
@@ -243,7 +246,7 @@
 	const changed = trackDirty(() => draftSnapshot(draft()));
 
 	export function isDirty(): boolean {
-		return changed() || stagedImages.length > 0;
+		return changed() || stagedImages.length > 0 || newImageOrder !== undefined;
 	}
 
 	let validationError = $state<string | null>(null);
@@ -257,7 +260,8 @@
 		if (validationError || !current.keyboardId) return;
 		onSubmit(
 			buildInput({ ...current, keyboardId: current.keyboardId }),
-			stagedImages.length > 0 ? stagedImages : undefined
+			stagedImages.length > 0 ? stagedImages : undefined,
+			newImageOrder
 		);
 	}
 </script>
@@ -292,6 +296,7 @@
 		alt="Build"
 		stagedAlt="Selected build"
 		bind:staged={stagedImages}
+		bind:order={imageOrder}
 		bind:busy={imageBusy}
 		onUpload={onImageUpload}
 		onRemove={onImageRemove}

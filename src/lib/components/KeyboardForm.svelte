@@ -1,6 +1,7 @@
 <script lang="ts">
 	import ImagesField from '#lib/components/ImagesField.svelte';
 	import { trackDirty } from '#lib/dirty.js';
+	import { changedOrder } from '#lib/image-order.js';
 	import { lookupList } from '#lib/lookups.svelte.js';
 	import FormShell from '#lib/components/FormShell.svelte';
 	import SelectField from '#lib/components/SelectField.svelte';
@@ -41,7 +42,8 @@
 		onSubmit: (
 			input: KeyboardInput,
 			stagedImages: File[] | undefined,
-			parts: KeyboardParts
+			parts: KeyboardParts,
+			imageOrder: string[] | undefined
 		) => void;
 		onCancel: () => void;
 		onImageUpload?: (file: File) => Promise<void>;
@@ -103,6 +105,8 @@
 
 	let imageBusy = $state(false);
 	let stagedImages = $state<File[]>([]);
+	let imageOrder = $state<string[] | null>(null);
+	const newImageOrder = $derived(changedOrder(initial?.images, imageOrder));
 
 	const changed = trackDirty(() => [
 		brand,
@@ -123,7 +127,7 @@
 	]);
 
 	export function isDirty(): boolean {
-		return changed() || stagedImages.length > 0;
+		return changed() || stagedImages.length > 0 || newImageOrder !== undefined;
 	}
 
 	let validationError = $state<string | null>(null);
@@ -208,7 +212,12 @@
 			visibility
 		};
 
-		onSubmit(input, stagedImages.length > 0 ? stagedImages : undefined, { plates, pcbs });
+		onSubmit(
+			input,
+			stagedImages.length > 0 ? stagedImages : undefined,
+			{ plates, pcbs },
+			newImageOrder
+		);
 	}
 </script>
 
@@ -227,6 +236,7 @@
 		alt={initial?.name ?? ''}
 		stagedAlt="Selected keyboard"
 		bind:staged={stagedImages}
+		bind:order={imageOrder}
 		bind:busy={imageBusy}
 		onUpload={onImageUpload}
 		onRemove={onImageRemove}
