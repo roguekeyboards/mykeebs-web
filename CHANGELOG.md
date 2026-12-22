@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.20.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.19.0...v0.20.0) (2026-12-22)
+
+
+### Features
+
+* reorder photos on keyboards, builds and deskmats ([#442](https://github.com/roguekeyboards/mykeebs-web/issues/442)) ([0034999](https://github.com/roguekeyboards/mykeebs-web/commit/0034999615594c9b25932515a065f397a86bacca))
+
 ## [0.19.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.5...v0.19.0) (2026-12-21)
 
 
