@@ -44,6 +44,12 @@
 			),
 		deleteImage: (keyboardId, imageId) =>
 			keyboardsApi.deleteKeyboardImage({ userId, keyboardId, imageId }),
+		reorderImages: (keyboardId, imageIds) =>
+			keyboardsApi.reorderKeyboardImages({
+				userId,
+				keyboardId,
+				imageOrder: { imageIds: new Set(imageIds) }
+			}),
 		list: () => grid,
 		images: galleryImages(),
 		getBuild
@@ -67,13 +73,19 @@
 		);
 	}
 
-	function handleUpdate(saved: Keyboard, input: KeyboardInput, parts: KeyboardParts) {
+	function handleUpdate(
+		saved: Keyboard,
+		input: KeyboardInput,
+		parts: KeyboardParts,
+		imageOrder: string[] | undefined
+	) {
 		return collection.update(saved.id, input, {
 			before: async () => {
 				const blocked = await removeParts(keyboardsApi, userId, saved, parts);
 				return blocked.length > 0 ? blockedRemovalMessage(blocked, getBuild) : null;
 			},
-			after: () => saveParts(keyboardsApi, userId, saved, parts)
+			after: () => saveParts(keyboardsApi, userId, saved, parts),
+			imageOrder
 		});
 	}
 </script>
@@ -164,7 +176,8 @@
 			initial={keyboard}
 			saving={collection.saving}
 			error={collection.formError}
-			onSubmit={(input, _images, parts) => handleUpdate(keyboard, input, parts)}
+			onSubmit={(input, _images, parts, imageOrder) =>
+				handleUpdate(keyboard, input, parts, imageOrder)}
 			onCancel={() => (collection.modal = { mode: 'view', item: keyboard })}
 			onImageUpload={(file) => collection.addPhoto(keyboard.id, file)}
 			onImageRemove={(imageId) => collection.removePhoto(keyboard.id, imageId)}

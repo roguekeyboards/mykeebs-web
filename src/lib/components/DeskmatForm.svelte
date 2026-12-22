@@ -17,6 +17,7 @@
 	} from '#lib/purchases.js';
 	import { dimensionError } from '#lib/deskmats.js';
 	import { trackDirty } from '#lib/dirty.js';
+	import { changedOrder } from '#lib/image-order.js';
 
 	let {
 		userId,
@@ -32,7 +33,11 @@
 		initial?: Deskmat;
 		saving: boolean;
 		error: string | null;
-		onSubmit: (input: DeskmatInput, stagedImages: File[] | undefined) => void;
+		onSubmit: (
+			input: DeskmatInput,
+			stagedImages: File[] | undefined,
+			imageOrder: string[] | undefined
+		) => void;
 		onCancel: () => void;
 		onImageUpload?: (file: File) => Promise<void>;
 		onImageRemove?: (imageId: string) => Promise<void>;
@@ -60,6 +65,8 @@
 
 	let imageBusy = $state(false);
 	let stagedImages = $state<File[]>([]);
+	let imageOrder = $state<string[] | null>(null);
+	const newImageOrder = $derived(changedOrder(initial?.images, imageOrder));
 
 	const changed = trackDirty(() => [
 		brand,
@@ -76,7 +83,7 @@
 	]);
 
 	export function isDirty(): boolean {
-		return changed() || stagedImages.length > 0;
+		return changed() || stagedImages.length > 0 || newImageOrder !== undefined;
 	}
 
 	let validationError = $state<string | null>(null);
@@ -116,7 +123,7 @@
 			visibility
 		};
 
-		onSubmit(input, stagedImages.length > 0 ? stagedImages : undefined);
+		onSubmit(input, stagedImages.length > 0 ? stagedImages : undefined, newImageOrder);
 	}
 </script>
 
@@ -135,6 +142,7 @@
 		alt={initial?.name ?? ''}
 		stagedAlt="Selected deskmat"
 		bind:staged={stagedImages}
+		bind:order={imageOrder}
 		bind:busy={imageBusy}
 		onUpload={onImageUpload}
 		onRemove={onImageRemove}

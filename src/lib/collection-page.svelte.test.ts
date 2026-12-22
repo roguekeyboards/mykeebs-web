@@ -1,19 +1,21 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { flushSync } from 'svelte';
-import type { Build, Image } from '@roguekeyboards/mykeebs-api-client';
+import type { Build, GalleryImage, Image } from '@roguekeyboards/mykeebs-api-client';
 import { conflict, problemError } from '#lib/test-support/api-errors.js';
 import { deferred } from '#lib/test-support/deferred.js';
 import { resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
+import { ORDER_NOT_SAVED } from '#lib/image-order.js';
 import { ImageTooLargeError } from '#lib/image-errors.js';
 import {
 	CollectionPage,
+	galleryImages,
 	singleImage,
 	type CollectionPageOptions
 } from './collection-page.svelte.js';
 
 vi.mock('#lib/moderation-poll.js', () => import('#lib/test-support/fake-moderation-poll.js'));
 
-type Widget = { id: string; name: string; image?: Image };
+type Widget = { id: string; name: string; image?: Image; images?: GalleryImage[] };
 type WidgetInput = { name: string };
 
 const approved = (url: string): Image => ({ url, status: 'approved' });
@@ -244,6 +246,118 @@ describe('CollectionPage', () => {
 
 			expect(after).toHaveBeenCalled();
 			expect(collection.modal).toEqual({ mode: 'view', item: { id: 'w1', name: 'Fresh' } });
+		});
+	});
+
+	describe('update with a new photo order', () => {
+		const inOrder = (...ids: string[]) => ids.map((imageId) => ({ imageId }));
+		const base: Widget = { id: 'w1', name: 'Base', images: inOrder('a', 'b') };
+
+		function setupGallery(reorderImages: (id: string, imageIds: string[]) => Promise<void>) {
+			const result = setup({ images: galleryImages<Widget>(), reorderImages });
+			result.options.update.mockImplementation(async (id, input) => ({ ...base, id, ...input }));
+			result.options.get.mockResolvedValue(base);
+			result.setItems([base]);
+			result.collection.openEdit(base);
+			return result;
+		}
+
+		it('sends the order after the item and its follow-up step', async () => {
+			const calls: string[] = [];
+			const { collection, options } = setupGallery(async (id, ids) => {
+				calls.push(`reorder ${id} ${ids}`);
+			});
+			options.update.mockImplementation(async () => {
+				calls.push('update');
+				return base;
+			});
+
+			await collection.update(
+				'w1',
+				{ name: 'Base' },
+				{ after: async () => void calls.push('after'), imageOrder: ['b', 'a'] }
+			);
+
+			expect(calls).toEqual(['update', 'after', 'reorder w1 b,a']);
+		});
+
+		it('shows the new order even when the reads still return the old one', async () => {
+			const { collection, list } = setupGallery(async () => {});
+
+			await collection.update('w1', { name: 'Base' }, { imageOrder: ['b', 'a'] });
+
+			const reordered = { ...base, images: inOrder('b', 'a') };
+			expect(collection.modal).toEqual({ mode: 'view', item: reordered });
+			expect(list.getItems()).toEqual([reordered]);
+		});
+
+		it('sends no order when it did not change', async () => {
+			const reorder = vi.fn(async () => {});
+			const { collection } = setupGallery(reorder);
+
+			await collection.update('w1', { name: 'Base' }, { imageOrder: undefined });
+
+			expect(reorder).not.toHaveBeenCalled();
+			expect(collection.modal.mode).toBe('view');
+		});
+
+		it('sends no order when the item fails to save', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const reorder = vi.fn(async () => {});
+			const { collection, options } = setupGallery(reorder);
+			options.update.mockRejectedValue(new Error('network'));
+
+			await collection.update('w1', { name: 'Base' }, { imageOrder: ['b', 'a'] });
+
+			expect(reorder).not.toHaveBeenCalled();
+			expect(collection.saveError).toBe('Could not save your changes.');
+		});
+
+		it('stays in the form with the current photos when the order is refused', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const { collection, options, list } = setupGallery(async () => {
+				throw conflict();
+			});
+			options.get.mockResolvedValue({ ...base, images: inOrder('a', 'b', 'c') });
+
+			await collection.update('w1', { name: 'Renamed' }, { imageOrder: ['b', 'a'] });
+
+			expect(collection.saveError).toBe(ORDER_NOT_SAVED);
+			const saved = { ...base, name: 'Renamed', images: inOrder('a', 'b', 'c') };
+			expect(collection.modal).toEqual({ mode: 'edit', item: saved });
+			expect(list.getItems()).toEqual([saved]);
+			expect(collection.saving).toBe(false);
+		});
+
+		it("leaves another item's form alone when the order fails after closing", async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const pending = deferred<void>();
+			const { collection } = setupGallery(async () => {
+				await pending.promise;
+				throw conflict();
+			});
+			const other = { id: 'w2', name: 'Other' };
+
+			const saving = collection.update('w1', { name: 'Renamed' }, { imageOrder: ['b', 'a'] });
+			collection.close();
+			collection.openEdit(other);
+			pending.resolve();
+			await saving;
+
+			expect(collection.saveError).toBeNull();
+			expect(collection.modal).toEqual({ mode: 'edit', item: other });
+		});
+
+		it('keeps the saved item in the form when re-fetching it fails too', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const { collection, options } = setupGallery(async () => {
+				throw new Error('network');
+			});
+			options.get.mockRejectedValue(new Error('network'));
+
+			await collection.update('w1', { name: 'Renamed' }, { imageOrder: ['b', 'a'] });
+
+			expect(collection.modal).toEqual({ mode: 'edit', item: { ...base, name: 'Renamed' } });
 		});
 	});
 

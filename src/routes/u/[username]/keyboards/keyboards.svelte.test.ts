@@ -14,6 +14,7 @@ import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import KeyboardsPage from './+page.svelte';
 import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
 import { conflict } from '#lib/test-support/api-errors.js';
+import { ORDER_NOT_SAVED } from '#lib/image-order.js';
 import { PIXEL } from '#lib/test-support/fixtures.js';
 import { goTo } from '#lib/test-support/fake-page.svelte.js';
 
@@ -31,6 +32,7 @@ vi.mock('#lib/api/client.js', () => ({
 		deleteKeyboard: vi.fn(),
 		createKeyboardImage: vi.fn(),
 		deleteKeyboardImage: vi.fn(),
+		reorderKeyboardImages: vi.fn(),
 		createKeyboardPlate: vi.fn(),
 		updateKeyboardPlate: vi.fn(),
 		deleteKeyboardPlate: vi.fn(),
@@ -729,6 +731,94 @@ describe('keyboards page', () => {
 			await expect
 				.element(page.getByRole('alert').filter({ hasText: 'Could not save your changes.' }))
 				.toBeInTheDocument();
+		});
+
+		it('counts a new photo order as unsaved, and Cancel drops it', async () => {
+			await renderPage();
+			await openManta();
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+
+			await userEvent.keyboard('{Escape}');
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: 'Discard your changes?' }))
+				.toBeInTheDocument();
+			await page.getByRole('button', { name: 'Keep editing' }).click();
+			await dialog().getByRole('button', { name: 'Cancel' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			const shown = [...document.querySelectorAll<HTMLImageElement>('[role="dialog"] img')];
+			expect(shown.map((img) => img.src.split('#')[1])).toEqual(['1', '2']);
+			expect(api.updateKeyboard).not.toHaveBeenCalled();
+			expect(api.reorderKeyboardImages).not.toHaveBeenCalled();
+		});
+
+		it('sends no photo order when it did not change', async () => {
+			api.updateKeyboard.mockResolvedValue(manta);
+			await renderPage();
+			await openManta();
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			expect(api.updateKeyboard).toHaveBeenCalledOnce();
+			expect(api.reorderKeyboardImages).not.toHaveBeenCalled();
+		});
+
+		it('saves a new photo order after the item', async () => {
+			api.updateKeyboard.mockResolvedValue(manta);
+			await renderPage();
+			await openManta();
+
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			expect(api.reorderKeyboardImages).toHaveBeenCalledExactlyOnceWith({
+				userId: 'user-1',
+				keyboardId: 'kb-1',
+				imageOrder: { imageIds: new Set(['img-2', 'img-1']) }
+			});
+			expect([...api.reorderKeyboardImages.mock.calls[0][0].imageOrder.imageIds]).toEqual([
+				'img-2',
+				'img-1'
+			]);
+			expect(api.updateKeyboard.mock.invocationCallOrder[0]).toBeLessThan(
+				api.reorderKeyboardImages.mock.invocationCallOrder[0]
+			);
+			const shown = [...document.querySelectorAll<HTMLImageElement>('[role="dialog"] img')];
+			expect(shown.map((img) => img.src.split('#')[1])).toEqual(['2', '1']);
+		});
+
+		it('keeps the chosen order in the form when it is refused, and sends it with a new photo', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			api.updateKeyboard.mockResolvedValue(manta);
+			api.reorderKeyboardImages.mockRejectedValueOnce(conflict());
+			await renderPage();
+			await openManta();
+
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+			api.getKeyboard.mockResolvedValue({
+				...manta,
+				images: [...manta.images!, { imageId: 'img-3', url: `${PIXEL}#3` }]
+			});
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: ORDER_NOT_SAVED }))
+				.toBeInTheDocument();
+			await expect
+				.element(dialog().getByRole('button', { name: 'Remove image 3 of 3' }))
+				.toBeInTheDocument();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			expect([...api.reorderKeyboardImages.mock.calls[1][0].imageOrder.imageIds]).toEqual([
+				'img-2',
+				'img-1',
+				'img-3'
+			]);
 		});
 
 		it('removes a photo and refreshes the keyboard', async () => {

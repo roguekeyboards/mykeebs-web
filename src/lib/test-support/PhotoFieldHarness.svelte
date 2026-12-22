@@ -18,6 +18,7 @@
 	} = $props();
 
 	let staged = $state<File[]>([]);
+	let order = $state<string[] | null>(null);
 	let single = $state<File | null>(null);
 	let busy = $state(false);
 </script>
@@ -28,11 +29,13 @@
 		alt="Thing"
 		stagedAlt="Selected thing"
 		bind:staged
+		bind:order
 		bind:busy
 		{onUpload}
 		{onRemove}
 	/>
 	<output data-testid="staged">{staged.map((file) => file.name).join(',')}</output>
+	<output data-testid="order">{order?.join(',')}</output>
 {:else}
 	<ImageField
 		editing={image !== undefined}

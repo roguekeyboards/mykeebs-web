@@ -2,6 +2,7 @@ import { SvelteSet } from 'svelte/reactivity';
 import type { Build, GalleryImage, Image, KeycapSet } from '@roguekeyboards/mykeebs-api-client';
 import { logApiError } from '#lib/api/problem.js';
 import { deleteFailure, type DeleteFailure } from '#lib/delete-blocked.js';
+import { ORDER_NOT_SAVED, withImageOrder, withImagesFrom } from '#lib/image-order.js';
 import { anyPending, isPending } from '#lib/image-moderation.js';
 import { pollPendingImages } from '#lib/pending-images.svelte.js';
 import {
@@ -30,6 +31,8 @@ export type ImageAccess<T> = {
 	urls(item: T): (string | undefined)[] | undefined;
 	hasPending(item: T): boolean;
 	merge(current: T, fresh: T): T;
+	reorder?(item: T, imageIds: string[]): T;
+	replace?(item: T, fresh: T): T;
 	// A single photo has no id to match a late refetch against, so an upload drops it.
 	single: boolean;
 };
@@ -45,6 +48,8 @@ export const galleryImages = <T extends { images?: GalleryImage[] }>(): ImageAcc
 	urls: (item) => item.images?.map((image) => image.url),
 	hasPending: (item) => anyPending(item.images),
 	merge: withFreshImages,
+	reorder: withImageOrder,
+	replace: withImagesFrom,
 	single: false
 });
 
@@ -65,6 +70,7 @@ export type CollectionPageOptions<T, Input> = {
 	uploadImage?(id: string, file: File): Promise<void>;
 	// imageId is empty for a single photo.
 	deleteImage?(id: string, imageId: string): Promise<unknown>;
+	reorderImages?(id: string, imageIds: string[]): Promise<void>;
 	list(): ItemList<T> | null | undefined;
 	// Leave out where a parent item's page refetches and polls the images.
 	images?: ImageAccess<T>;
@@ -80,6 +86,8 @@ export type UpdateSteps = {
 	// Returns a message when the save can't go ahead.
 	before?(): Promise<string | null>;
 	after?(): Promise<void>;
+	// Every photo's id, given only when the order changed.
+	imageOrder?: string[];
 };
 
 function hasItem<T>(modal: { mode: string }): modal is { mode: 'view' | 'edit'; item: T } {
@@ -244,12 +252,22 @@ export class CollectionPage<T, Input, Extra extends { mode: string } = never> {
 				await this.refresh(id).catch(() => {});
 				return;
 			}
-			let item = await this.#options.update(id, input);
+			let item: T = await this.#options.update(id, input);
 			if (steps?.after) {
 				await steps.after();
 				item = await this.#options.get(id);
 			}
+			const order = steps?.imageOrder;
+			const reorder = (current: T) =>
+				order ? (this.#options.images?.reorder?.(current, order) ?? current) : current;
+			if (order && !(await this.#saveImageOrder(id, order))) {
+				await this.#showOrderNotSaved(id, item);
+				return;
+			}
+			item = reorder(item);
 			await this.#options.list()?.refresh();
+			// mykeebs-api's reads can lag a write, so the refreshed list may still have the old order.
+			if (order) this.#options.list()?.updateItem?.(id, reorder);
 			const modal = this.modal;
 			if (hasItem<T>(modal) && modal.mode === 'edit' && this.#options.key(modal.item) === id)
 				this.modal = { mode: 'view', item };
@@ -260,6 +278,31 @@ export class CollectionPage<T, Input, Extra extends { mode: string } = never> {
 		} finally {
 			this.saving = false;
 		}
+	}
+
+	async #saveImageOrder(id: string, imageIds: string[]): Promise<boolean> {
+		try {
+			await this.pause(id, async () => this.#options.reorderImages?.(id, imageIds));
+			return true;
+		} catch (err) {
+			void logApiError(`reorder ${this.#options.noun} images`, err);
+			return false;
+		}
+	}
+
+	// Only the photos come from the re-fetch: it can lag the save, and the rest is known.
+	async #showOrderNotSaved(id: string, saved: T) {
+		const { get, images, key, list } = this.#options;
+		const modal = this.modal;
+		if (hasItem<T>(modal) && modal.mode === 'edit' && key(modal.item) === id)
+			this.saveError = ORDER_NOT_SAVED;
+		const show = (item: T) => {
+			list()?.updateItem?.(id, () => item);
+			this.#replaceShown(id, () => item);
+		};
+		show(saved);
+		const fresh = await get(id).catch(() => null);
+		if (fresh) show(images?.replace?.(saved, fresh) ?? saved);
 	}
 
 	async #upload(id: string, file: File) {

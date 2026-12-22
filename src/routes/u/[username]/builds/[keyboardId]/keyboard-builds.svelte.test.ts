@@ -23,6 +23,8 @@ import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import KeyboardBuildsPage from './+page.svelte';
 import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
+import { ORDER_NOT_SAVED } from '#lib/image-order.js';
+import { conflict } from '#lib/test-support/api-errors.js';
 import { PIXEL } from '#lib/test-support/fixtures.js';
 
 vi.mock('#lib/image-resize.js', () => import('#lib/test-support/fake-image-resize.js'));
@@ -37,7 +39,8 @@ vi.mock('#lib/api/client.js', () => ({
 		updateBuild: vi.fn(),
 		deleteBuild: vi.fn(),
 		createBuildImage: vi.fn(),
-		deleteBuildImage: vi.fn()
+		deleteBuildImage: vi.fn(),
+		reorderBuildImages: vi.fn()
 	},
 	keyboardsApi: { getKeyboard: vi.fn(), listKeyboards: vi.fn() },
 	switchesApi: { getSwitch: vi.fn() },
@@ -415,6 +418,131 @@ describe('keyboard builds page', () => {
 			expect(builds.listBuilds).toHaveBeenCalledTimes(2);
 		});
 
+		it('counts a new photo order as unsaved, and Cancel drops it', async () => {
+			await renderPage();
+			await openCurrent();
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+
+			await userEvent.keyboard('{Escape}');
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: 'Discard your changes?' }))
+				.toBeInTheDocument();
+			await page.getByRole('button', { name: 'Keep editing' }).click();
+			await dialog().getByRole('button', { name: 'Cancel' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			const shown = [...document.querySelectorAll<HTMLImageElement>('[role="dialog"] img')];
+			expect(shown.map((img) => img.src.split('#')[1])).toEqual(['1', '2']);
+			expect(builds.updateBuild).not.toHaveBeenCalled();
+			expect(builds.reorderBuildImages).not.toHaveBeenCalled();
+		});
+
+		it('sends no photo order when it did not change', async () => {
+			builds.updateBuild.mockResolvedValue(current);
+			await renderPage();
+			await openCurrent();
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			expect(builds.updateBuild).toHaveBeenCalledOnce();
+			expect(builds.reorderBuildImages).not.toHaveBeenCalled();
+		});
+
+		it("shows the new cover on the build's card even when the reload returns the old order", async () => {
+			builds.listBuilds.mockResolvedValue({ items: [current] });
+			builds.updateBuild.mockResolvedValue(current);
+			await renderPage();
+			await openCurrent();
+			const cover = () =>
+				document.querySelector<HTMLImageElement>('.kc-build-timeline img')?.src.split('#')[1];
+			expect(cover()).toBe('1');
+
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			expect(builds.listBuilds).toHaveBeenCalledTimes(2);
+			expect(cover()).toBe('2');
+		});
+
+		it('saves a new photo order after the item', async () => {
+			builds.updateBuild.mockResolvedValue(current);
+			await renderPage();
+			await openCurrent();
+
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			expect(builds.reorderBuildImages).toHaveBeenCalledExactlyOnceWith({
+				userId: 'user-1',
+				buildId: 'b-new',
+				imageOrder: { imageIds: new Set(['img-2', 'img-1']) }
+			});
+			expect([...builds.reorderBuildImages.mock.calls[0][0].imageOrder.imageIds]).toEqual([
+				'img-2',
+				'img-1'
+			]);
+			expect(builds.updateBuild.mock.invocationCallOrder[0]).toBeLessThan(
+				builds.reorderBuildImages.mock.invocationCallOrder[0]
+			);
+			const shown = [...document.querySelectorAll<HTMLImageElement>('[role="dialog"] img')];
+			expect(shown.map((img) => img.src.split('#')[1])).toEqual(['2', '1']);
+		});
+
+		it('keeps the chosen order in the form when it is refused, and sends it with a new photo', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			builds.updateBuild.mockResolvedValue(current);
+			builds.reorderBuildImages.mockRejectedValueOnce(conflict());
+			await renderPage();
+			await openCurrent();
+
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+			builds.getBuild.mockResolvedValue({
+				...current,
+				images: [...current.images!, { imageId: 'img-3', url: `${PIXEL}#3` }]
+			});
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: ORDER_NOT_SAVED }))
+				.toBeInTheDocument();
+			await expect
+				.element(dialog().getByRole('button', { name: 'Remove image 3 of 3' }))
+				.toBeInTheDocument();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+
+			await expect.element(dialog().getByRole('button', { name: 'Edit' })).toBeInTheDocument();
+			expect([...builds.reorderBuildImages.mock.calls[1][0].imageOrder.imageIds]).toEqual([
+				'img-2',
+				'img-1',
+				'img-3'
+			]);
+		});
+
+		it('returns to the saved build on Cancel when only the photo order failed', async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			builds.updateBuild.mockResolvedValue({ ...current, notes: 'Lubed the stabs' });
+			builds.reorderBuildImages.mockRejectedValue(new Error('network'));
+			await renderPage();
+			await openCurrent();
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByLabelText('Notes').fill('Lubed the stabs');
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: ORDER_NOT_SAVED }))
+				.toBeInTheDocument();
+
+			await dialog().getByRole('button', { name: 'Cancel' }).click();
+
+			await expect.element(dialog().getByText('Lubed the stabs')).toBeInTheDocument();
+		});
+
 		it('asks before closing with unsaved edits', async () => {
 			await renderPage();
 			await openCurrent();
@@ -650,6 +778,38 @@ describe('keyboard builds page', () => {
 			await expect
 				.element(dialog().getByRole('heading', { name: 'Edit build' }))
 				.toBeInTheDocument();
+		});
+
+		it("doesn't show a failed photo order on the form of the build opened since", async () => {
+			vi.spyOn(console, 'error').mockImplementation(() => {});
+			const order = deferred<void>();
+			builds.updateBuild.mockResolvedValue(current);
+			builds.reorderBuildImages.mockImplementation(async () => {
+				await order.promise;
+				throw conflict();
+			});
+			builds.getBuild.mockImplementation(async ({ buildId }) =>
+				buildId === older.id ? older : current
+			);
+			await renderPage();
+			await openCurrent();
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByRole('button', { name: 'Move image 2 of 2 earlier' }).click();
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+			await vi.waitFor(() => expect(builds.reorderBuildImages).toHaveBeenCalled());
+			await userEvent.keyboard('{Escape}');
+			await page.getByRole('button', { name: 'Discard' }).click();
+
+			await page.getByRole('button', { name: /Nov 2, 2025/ }).click();
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			order.resolve();
+			await settled();
+
+			await expect
+				.element(dialog().getByRole('heading', { name: 'Edit build' }))
+				.toBeInTheDocument();
+			await expect.element(page.getByText(ORDER_NOT_SAVED)).not.toBeInTheDocument();
+			expect(page.getByRole('button', { name: /^Remove image/ }).elements()).toHaveLength(0);
 		});
 	});
 
