@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.19.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.5...v0.19.0) (2026-12-21)
+
+
+### Features
+
+* link the Discord server and Rogue Keyboards, and rework the footer ([#440](https://github.com/roguekeyboards/mykeebs-web/issues/440)) ([a902b96](https://github.com/roguekeyboards/mykeebs-web/commit/a902b96e15db136ca806aab1b38d848c07a9d00c))
+* show a live item count on collection pages ([#438](https://github.com/roguekeyboards/mykeebs-web/issues/438)) ([7a6fbb7](https://github.com/roguekeyboards/mykeebs-web/commit/7a6fbb7f7e5e54cfb78b9b7e65bafd12828775f2))
+
 ## [0.18.5](https://github.com/roguekeyboards/mykeebs-web/compare/v0.18.4...v0.18.5) (2026-12-19)
 
 
