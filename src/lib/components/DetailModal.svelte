@@ -1,6 +1,7 @@
 <script lang="ts" generics="T">
 	import type { Snippet } from 'svelte';
 	import Modal from '#lib/components/Modal.svelte';
+	import PageStatus from '#lib/components/PageStatus.svelte';
 	import GalleryViewer from '#lib/components/GalleryViewer.svelte';
 	import type { DetailLoader } from '#lib/detail-loader.svelte.js';
 
@@ -36,11 +37,9 @@
 
 <Modal open={detail.open} {label} onClose={close} obscured={viewerOpen}>
 	{#if detail.loading}
-		<p class="text-muted p-8 text-center text-lg" role="status">Loading&hellip;</p>
+		<PageStatus compact />
 	{:else if detail.error}
-		<p class="p-8 text-center text-lg" role="alert" style="color: var(--danger)">
-			{detail.error}
-		</p>
+		<PageStatus kind="error" compact>{detail.error}</PageStatus>
 	{:else if detail.item !== null}
 		{@render children(detail.item, view)}
 	{/if}

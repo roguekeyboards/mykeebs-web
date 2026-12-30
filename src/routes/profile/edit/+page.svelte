@@ -176,7 +176,7 @@
 	{:else if auth.status === 'signed-out'}
 		<p class="text-muted p-16 text-center text-lg">Sign in to edit your profile.</p>
 	{:else if profile.status === 'error'}
-		<PageStatus error>Could not load your profile.</PageStatus>
+		<PageStatus kind="error">Could not load your profile.</PageStatus>
 	{:else}
 		<h1 class="heading-lg text-2xl">{isNew ? "Let's set up your profile" : 'Edit profile'}</h1>
 		<p class="text-muted mt-1 text-sm">

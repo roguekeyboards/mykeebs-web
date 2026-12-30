@@ -14,6 +14,7 @@
 	} from '#lib/collection-filter.js';
 	import type { SortOption } from '#lib/collection-fields.js';
 	import CollectionSearch from '#lib/components/CollectionSearch.svelte';
+	import PageStatus from '#lib/components/PageStatus.svelte';
 	import UnavailableItemNotice from '#lib/components/UnavailableItemNotice.svelte';
 	import { syncViewWithUrl } from '#lib/url-view.svelte.js';
 	import { countSuffix, type ItemNoun } from '#lib/collection-count.js';
@@ -178,15 +179,11 @@
 {/snippet}
 
 {#if loadedUserId !== userId}
-	<div class="flex items-center justify-center p-16">
-		{#if loadFailed}
-			<p class="text-lg" role="alert" style="color: var(--danger)">
-				Could not load this collection.
-			</p>
-		{:else}
-			<p class="text-muted font-mono text-sm tracking-wide" role="status">Loading&hellip;</p>
-		{/if}
-	</div>
+	{#if loadFailed}
+		<PageStatus kind="error">Could not load this collection.</PageStatus>
+	{:else}
+		<PageStatus />
+	{/if}
 {:else}
 	{#if loadFailed}
 		<p class="pt-4 text-center text-sm" role="alert" style="color: var(--danger)">
@@ -271,11 +268,7 @@
 		{@render count('pt-3 md:hidden')}
 	{/if}
 	{#if sortedItems.length === 0}
-		<div class="flex items-center justify-center p-16">
-			<p class="text-muted text-xl font-semibold" role="status">
-				{items.length === 0 ? emptyMessage : 'No matches.'}
-			</p>
-		</div>
+		<PageStatus kind="empty">{items.length === 0 ? emptyMessage : 'No matches.'}</PageStatus>
 	{:else}
 		<div class="grid grid-cols-1 gap-4 py-4 sm:grid-cols-2 lg:grid-cols-3">
 			{#each sortedItems as item (itemKey(item))}

@@ -5,6 +5,7 @@
 	import { resolve } from '$app/paths';
 	import type { Profile } from '@roguekeyboards/mykeebs-api-client';
 	import { profilesApi } from '#lib/api/client.js';
+	import PageStatus from '#lib/components/PageStatus.svelte';
 	import Avatar from '#lib/components/Avatar.svelte';
 
 	let query = $state('');
@@ -98,11 +99,11 @@
 
 	<div class="mt-6 flex flex-col gap-3">
 		{#if loading}
-			<p class="text-muted p-8 text-center text-sm" role="status">Loading&hellip;</p>
+			<PageStatus />
 		{:else if loadError}
-			<p class="p-8 text-center text-sm" role="alert" style="color: var(--danger)">{loadError}</p>
+			<PageStatus kind="error">{loadError}</PageStatus>
 		{:else if results.length === 0}
-			<p class="text-muted p-8 text-center text-sm" role="status">No builders match that search.</p>
+			<PageStatus kind="empty">No builders match that search.</PageStatus>
 		{:else}
 			{#each results as summary (summary.userId)}
 				<a
