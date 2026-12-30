@@ -110,7 +110,7 @@
 	</div>
 {/if}
 {#if auth.signInFailed}
-	<PageNotice onDismiss={dismissSignInFailure}>
+	<PageNotice class="mx-4 mt-4" onDismiss={dismissSignInFailure}>
 		Couldn't reach sign-in. Check your connection and try again.
 	</PageNotice>
 {/if}

@@ -189,7 +189,7 @@
 	</div>
 {:else}
 	{#if loadFailed}
-		<p class="px-4 pt-4 text-center text-sm" role="alert" style="color: var(--danger)">
+		<p class="pt-4 text-center text-sm" role="alert" style="color: var(--danger)">
 			Could not refresh this list, so it may be out of date.
 		</p>
 	{/if}
@@ -197,7 +197,7 @@
 		<UnavailableItemNotice noun="item" onDismiss={() => (missingItem = false)} />
 	{/if}
 	{#if getOrderStatus}
-		<div class="mt-4 flex justify-center px-4">
+		<div class="mt-4 flex justify-center">
 			<div class="segmented-control" role="group" aria-label="Filter by order status">
 				{#each STATUS_FILTERS as filter (filter)}
 					{@const Icon = statusFilterIcon(filter)}
@@ -216,7 +216,7 @@
 			</div>
 		</div>
 	{/if}
-	<div class="flex items-center justify-end gap-2 p-4 pb-0">
+	<div class="flex items-center justify-end gap-2 pt-4">
 		{#if items.length > 0}
 			{@render count('mr-auto hidden md:block')}
 		{/if}
@@ -268,7 +268,7 @@
 		{/if}
 	</div>
 	{#if items.length > 0}
-		{@render count('px-4 pt-3 md:hidden')}
+		{@render count('pt-3 md:hidden')}
 	{/if}
 	{#if sortedItems.length === 0}
 		<div class="flex items-center justify-center p-16">
@@ -277,7 +277,7 @@
 			</p>
 		</div>
 	{:else}
-		<div class="grid grid-cols-1 gap-4 p-4 sm:grid-cols-2 lg:grid-cols-3">
+		<div class="grid grid-cols-1 gap-4 py-4 sm:grid-cols-2 lg:grid-cols-3">
 			{#each sortedItems as item (itemKey(item))}
 				{@render card(item)}
 			{/each}
