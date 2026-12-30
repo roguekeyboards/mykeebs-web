@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.20.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.20.0...v0.20.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* keep amber for actions and the current selection ([#475](https://github.com/roguekeyboards/mykeebs-web/issues/475)) ([94d45c2](https://github.com/roguekeyboards/mykeebs-web/commit/94d45c208117dbe1c9783b5a031a17d949f8def5))
+* use JetBrains Mono for font-mono text ([#477](https://github.com/roguekeyboards/mykeebs-web/issues/477)) ([a4c23ec](https://github.com/roguekeyboards/mykeebs-web/commit/a4c23ec18ef86464cda56b185c2295cf476eb756))
+
 ## [0.20.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.19.0...v0.20.0) (2026-12-22)
 
 
