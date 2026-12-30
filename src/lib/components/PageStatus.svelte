@@ -1,15 +1,23 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 
-	let { error = false, children }: { error?: boolean; children?: Snippet } = $props();
+	let {
+		kind = 'loading',
+		compact = false,
+		children
+	}: { kind?: 'loading' | 'empty' | 'error'; compact?: boolean; children?: Snippet } = $props();
+
+	const styles = {
+		loading: 'text-muted font-mono text-sm tracking-wide',
+		empty: 'text-muted text-lg',
+		error: 'text-lg'
+	};
 </script>
 
-{#if error}
-	<p class="p-16 text-center text-lg" role="alert" style="color: var(--danger)">
-		{@render children?.()}
-	</p>
-{:else}
-	<p class="text-muted p-16 text-center font-mono text-sm tracking-wide" role="status">
-		{#if children}{@render children()}{:else}Loading&hellip;{/if}
-	</p>
-{/if}
+<p
+	class="text-center {compact ? 'p-8' : 'p-16'} {styles[kind]}"
+	role={kind === 'error' ? 'alert' : 'status'}
+	style:color={kind === 'error' ? 'var(--danger)' : undefined}
+>
+	{#if children}{@render children()}{:else}Loading&hellip;{/if}
+</p>

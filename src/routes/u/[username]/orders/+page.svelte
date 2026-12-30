@@ -75,9 +75,9 @@
 <svelte:head><title>{pageTitle('Orders', `@${userContext.username}`)}</title></svelte:head>
 
 {#if !userContext.isOwnProfile}
-	<p class="text-muted p-16 text-center">Only the owner can see their orders.</p>
+	<PageStatus kind="empty">Only the owner can see their orders.</PageStatus>
 {:else if loadFailed}
-	<PageStatus error>Could not load your orders.</PageStatus>
+	<PageStatus kind="error">Could not load your orders.</PageStatus>
 {:else if !sections}
 	<PageStatus />
 {:else}
@@ -106,7 +106,7 @@
 		</div>
 
 		{#if sections.length === 0}
-			<p class="text-muted p-8 text-center">Nothing on order.</p>
+			<PageStatus kind="empty">Nothing on order.</PageStatus>
 		{/if}
 
 		{#each sections as section (section.key)}

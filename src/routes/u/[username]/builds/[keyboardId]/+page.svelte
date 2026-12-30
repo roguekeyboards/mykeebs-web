@@ -370,7 +370,7 @@
 {#if view.status === 'loading'}
 	<PageStatus />
 {:else if view.status === 'error'}
-	<PageStatus error>{view.message}</PageStatus>
+	<PageStatus kind="error">{view.message}</PageStatus>
 {:else}
 	{@const { keyboard, builds } = view}
 	{@const headerImageUrl = primaryImageUrl(keyboard?.images)}
@@ -400,7 +400,7 @@
 	</div>
 
 	{#if builds.length === 0}
-		<p class="text-muted p-16 text-center text-xl font-semibold">No builds for this keyboard.</p>
+		<PageStatus kind="empty">No builds for this keyboard.</PageStatus>
 	{:else}
 		<p class="collection-count mt-8">
 			<span class="collection-count-number">{builds.length}</span>
@@ -475,9 +475,9 @@
 		{/if}
 	{/snippet}
 	{#if detailLoading}
-		<p class="text-muted p-8 text-center text-lg" role="status">Loading&hellip;</p>
+		<PageStatus compact />
 	{:else if detailError}
-		<p class="p-8 text-center text-lg" role="alert" style="color: var(--danger)">{detailError}</p>
+		<PageStatus kind="error" compact>{detailError}</PageStatus>
 	{:else if formMode.mode === 'edit'}
 		{@const build = formMode.build}
 		<BuildForm

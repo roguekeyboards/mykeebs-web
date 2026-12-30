@@ -110,7 +110,7 @@
 			<p class="text-muted text-sm">There's no profile at this username.</p>
 		</div>
 	{:else if view.status === 'error'}
-		<PageStatus error>Could not load this profile.</PageStatus>
+		<PageStatus kind="error">Could not load this profile.</PageStatus>
 	{:else}
 		{@const profile = view.profile}
 		<div class="flex items-center gap-4">
