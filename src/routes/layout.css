@@ -406,11 +406,11 @@ select:focus-visible {
 	cursor: pointer;
 	list-style: none;
 	font-family: var(--font-display);
-	font-size: 0.6875rem;
-	font-weight: 600;
+	font-size: 0.8125rem;
+	font-weight: 700;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: var(--accent);
+	color: var(--text-muted);
 }
 
 .field-group > summary::-webkit-details-marker {
@@ -570,11 +570,11 @@ select:focus-visible {
 
 .section-label {
 	font-family: var(--font-display);
-	font-size: 0.6875rem;
-	font-weight: 600;
+	font-size: 0.8125rem;
+	font-weight: 700;
 	letter-spacing: 0.08em;
 	text-transform: uppercase;
-	color: var(--accent);
+	color: var(--text-muted);
 	margin-bottom: 0.5rem;
 }
 
@@ -1051,7 +1051,6 @@ select:focus-visible {
 	width: 16rem;
 	background: var(--bg-raised);
 	border: 1px solid var(--border-strong);
-	border-top: 3px solid var(--accent);
 	border-radius: 0.5rem;
 	box-shadow: 0 16px 40px -16px rgba(0, 0, 0, 0.6);
 	padding: 0.75rem;
@@ -1108,7 +1107,6 @@ select:focus-visible {
 	position: relative;
 	background: var(--bg-raised);
 	border: 1px solid var(--border-strong);
-	border-top: 3px solid var(--accent);
 	border-radius: 0.625rem;
 	box-shadow: 0 24px 60px -20px rgba(0, 0, 0, 0.6);
 }
