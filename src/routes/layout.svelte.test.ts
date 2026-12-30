@@ -33,6 +33,20 @@ describe('field-input', () => {
 	});
 });
 
+describe('font-mono', () => {
+	it('is the brand font, matching the headings', () => {
+		const text = document.createElement('p');
+		text.className = 'font-mono';
+		const heading = document.createElement('h2');
+		heading.className = 'heading-lg';
+		document.body.append(text, heading);
+
+		const { fontFamily } = getComputedStyle(text);
+		expect(fontFamily).toMatch(/^"?JetBrains Mono/);
+		expect(fontFamily).toBe(getComputedStyle(heading).fontFamily);
+	});
+});
+
 describe('on a touch screen', () => {
 	afterEach(async () => {
 		await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });

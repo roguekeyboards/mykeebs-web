@@ -2,6 +2,10 @@
 @import '@roguekeyboards/mykeebs-brand/tokens.css';
 @import 'tailwindcss';
 
+@theme inline {
+	--font-mono: var(--font-display);
+}
+
 * {
 	border-color: var(--border);
 }
