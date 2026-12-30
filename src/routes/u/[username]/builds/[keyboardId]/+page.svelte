@@ -358,7 +358,7 @@
 
 <svelte:head><title>{pageTitle(buildsHeading, `@${userContext.username}`)}</title></svelte:head>
 
-<div class="p-4">
+<div class="py-4">
 	<a
 		href={resolve('/u/[username]/builds', { username: userContext.username })}
 		class="text-muted text-sm hover:underline"
@@ -375,14 +375,14 @@
 	{@const { keyboard, builds } = view}
 	{@const headerImageUrl = primaryImageUrl(keyboard?.images)}
 	{#if missingBuild}
-		<UnavailableItemNotice noun="build" onDismiss={() => (missingBuild = false)} />
+		<UnavailableItemNotice class="mb-4" noun="build" onDismiss={() => (missingBuild = false)} />
 	{/if}
 	{#if refreshFailed}
-		<p class="px-4 pb-4 text-center text-sm" role="alert" style="color: var(--danger)">
+		<p class="pb-4 text-center text-sm" role="alert" style="color: var(--danger)">
 			Could not refresh this list, so it may be out of date.
 		</p>
 	{/if}
-	<div class="flex items-center gap-3 px-4">
+	<div class="flex items-center gap-3">
 		{#if keyboard && headerImageUrl}
 			<img
 				src={headerImageUrl}
@@ -402,11 +402,11 @@
 	{#if builds.length === 0}
 		<p class="text-muted p-16 text-center text-xl font-semibold">No builds for this keyboard.</p>
 	{:else}
-		<p class="collection-count mt-8 px-4">
+		<p class="collection-count mt-8">
 			<span class="collection-count-number">{builds.length}</span>
 			{countSuffix(builds.length, false, { one: 'build', other: 'builds' })}
 		</p>
-		<ol class="kc-build-timeline mt-3 px-4">
+		<ol class="kc-build-timeline mt-3">
 			{#each builds as build, index (build.id)}
 				{@const imageUrl = primaryImageUrl(build.images)}
 				<li class="kc-build-timeline-item">

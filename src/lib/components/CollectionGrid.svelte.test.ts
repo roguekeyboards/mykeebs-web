@@ -874,4 +874,47 @@ describe('CollectionGrid.svelte', () => {
 			expect(replaceState).not.toHaveBeenCalled();
 		});
 	});
+
+	describe('side edges', () => {
+		it.each([390, 1024])(
+			'adds no margin of its own around the notice, controls and cards at %ipx',
+			async (width) => {
+				await page.viewport(width, 800);
+				try {
+					goTo('http://localhost/u/rogue.serenity/keyboards?open=gone');
+					const { container } = await render(CollectionGrid, {
+						userId: 'user-1',
+						fetchPage: async () => ({ items: [manta, agar, kafka] }),
+						itemKey: (item: Item) => item.id,
+						emptyMessage: 'No keyboards yet.',
+						noun: keyboards,
+						sortOptions: [],
+						getName: (item: Item) => item.name,
+						onAdd: vi.fn(),
+						addLabel: 'Add keyboard',
+						card
+					} as never);
+					await expect.element(page.getByRole('article').first()).toBeInTheDocument();
+					const edges = (element: Element) => element.getBoundingClientRect();
+					const outer = edges(container);
+
+					const notice = edges(page.getByRole('alert').element());
+					expect([notice.left, notice.right]).toEqual([outer.left, outer.right]);
+					const count = page
+						.getByText('3 keyboards')
+						.elements()
+						.find((element) => element.checkVisibility())!;
+					expect(edges(count).left).toBe(outer.left);
+					expect(edges(page.getByRole('button', { name: 'Add keyboard' }).element()).right).toBe(
+						outer.right
+					);
+					const cards = edges(page.getByRole('article').first().element().parentElement!);
+					expect([cards.left, cards.right]).toEqual([outer.left, outer.right]);
+					expect(edges(page.getByRole('article').first().element()).left).toBe(outer.left);
+				} finally {
+					await page.viewport(414, 896);
+				}
+			}
+		);
+	});
 });

@@ -5,6 +5,7 @@ import { createRawSnippet } from 'svelte';
 import { dismissSignInFailure } from '#lib/auth/auth.svelte.js';
 import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import Layout from './+layout.svelte';
+import './layout.css';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
 vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
@@ -165,6 +166,7 @@ describe('root layout', () => {
 			const notice = page.getByRole('alert').filter({ hasText: "Couldn't reach sign-in." });
 
 			await expect.element(notice).toBeInTheDocument();
+			expect(notice.element().getBoundingClientRect().left).toBe(16);
 			await notice.getByRole('button', { name: 'Dismiss' }).click();
 
 			expect(dismissSignInFailure).toHaveBeenCalledOnce();

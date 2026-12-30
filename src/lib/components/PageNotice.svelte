@@ -5,7 +5,7 @@
 	let {
 		onDismiss,
 		children,
-		class: className = 'mx-4 mt-4'
+		class: className = 'mt-4'
 	}: { onDismiss: () => void; children: Snippet; class?: string } = $props();
 </script>
 
