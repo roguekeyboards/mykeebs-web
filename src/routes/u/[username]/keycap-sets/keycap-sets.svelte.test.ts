@@ -129,7 +129,10 @@ describe('keycap sets page', () => {
 		await expect.element(page.getByRole('button', { name: /Nord/ })).toBeInTheDocument();
 	});
 
-	it('offers the owner cost and visibility sorts that visitors do not get', async () => {
+	it('offers the owner cost and visibility sorts', async () => {
+		api.listKeycapSets.mockResolvedValue({
+			items: [{ ...olivia, totalCost: 51, currency: 'USD' }]
+		});
 		await renderPage();
 		await expect.element(page.getByRole('option', { name: 'Total cost' })).toBeInTheDocument();
 		await expect.element(page.getByRole('option', { name: 'Visibility' })).toBeInTheDocument();
@@ -149,7 +152,7 @@ describe('keycap sets page', () => {
 				.not.toBeInTheDocument();
 			await expect.element(page.getByRole('button', { name: '+ Add kit' })).not.toBeInTheDocument();
 			await expect
-				.element(page.getByRole('option', { name: 'Total cost' }))
+				.element(page.getByRole('option', { name: 'Visibility' }))
 				.not.toBeInTheDocument();
 		});
 	});

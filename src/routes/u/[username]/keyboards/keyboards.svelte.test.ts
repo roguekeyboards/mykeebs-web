@@ -108,6 +108,7 @@ afterEach(() => {
 
 describe('keyboards page', () => {
 	it('lists the keyboards and lets the owner add one', async () => {
+		api.listKeyboards.mockResolvedValue({ items: [{ ...manta, totalCost: 420, currency: 'USD' }] });
 		await renderPage();
 
 		await expect
@@ -146,7 +147,7 @@ describe('keyboards page', () => {
 			.not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-		await expect.element(page.getByRole('option', { name: 'Total cost' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('option', { name: 'Visibility' })).not.toBeInTheDocument();
 	});
 
 	it('lets visitors sort by order and delivery dates', async () => {

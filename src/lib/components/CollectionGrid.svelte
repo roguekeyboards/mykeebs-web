@@ -86,6 +86,16 @@
 	let sortIndex = $state(0);
 	let sortDescending = $state(false);
 
+	function isOffered(option: SortOption<T>): boolean {
+		return !option.isPrice || items.some((item) => option.getValue(item) != null);
+	}
+
+	// A price sort from the address is kept until the items show whether it can be used.
+	const activeSortIndex = $derived.by(() => {
+		const option = sortOptions[sortIndex];
+		return option && loadedUserId === userId && !isOffered(option) ? 0 : sortIndex;
+	});
+
 	// The first sort is the default, so it never needs to be in the address.
 	const sortSlugs = $derived(sortOptions.map((option) => sortSlug(option.label)));
 
@@ -105,7 +115,7 @@
 				status: statusFilter,
 				filters: fieldFilters,
 				text: filterText,
-				sort: sortIndex > 0 ? (sortSlugs[sortIndex] ?? null) : null,
+				sort: activeSortIndex > 0 ? (sortSlugs[activeSortIndex] ?? null) : null,
 				descending: sortDescending
 			}),
 			applyView
@@ -113,7 +123,7 @@
 	);
 
 	let sortedItems = $derived.by(() => {
-		const option = sortOptions[sortIndex];
+		const option = sortOptions[activeSortIndex];
 		return option
 			? sortItems(filteredItems, option.getValue, getName, sortDescending)
 			: filteredItems;
@@ -223,10 +233,12 @@
 				class="field-select sort-select"
 				class:sort-select-hidden={filterExpanded}
 				aria-label="Sort by"
-				bind:value={sortIndex}
+				bind:value={() => activeSortIndex, (index) => (sortIndex = index)}
 			>
 				{#each sortOptions as option, index (option.label)}
-					<option value={index}>{option.label}</option>
+					{#if isOffered(option)}
+						<option value={index}>{option.label}</option>
+					{/if}
 				{/each}
 			</select>
 			<button

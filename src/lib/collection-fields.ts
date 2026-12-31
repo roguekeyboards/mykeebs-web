@@ -195,13 +195,18 @@ export const buildFields: SearchField<KeyboardBuildGroup>[] = [
 	}
 ];
 
-export type SortOption<T> = { label: string; getValue: (item: T) => string | number | undefined };
+export type SortOption<T> = {
+	label: string;
+	getValue: (item: T) => string | number | undefined;
+	// Offered only while an item has one: mykeebs-api leaves out prices the viewer may not see.
+	isPrice?: boolean;
+};
 type CollectionSort<T> = SortOption<T> & { ownerOnly?: boolean };
 
 export function sortsFor<T>(sorts: CollectionSort<T>[], isOwner: boolean): SortOption<T>[] {
 	return sorts
 		.filter((sort) => isOwner || !sort.ownerOnly)
-		.map(({ label, getValue }) => ({ label, getValue }));
+		.map(({ label, getValue, isPrice }) => ({ label, getValue, isPrice }));
 }
 
 export function purchaseDateSorts<T>(
@@ -221,7 +226,7 @@ export const keyboardSorts: CollectionSort<Keyboard>[] = [
 	{ label: 'Brand', getValue: (kb) => kb.brand },
 	{ label: 'Order status', getValue: (kb) => kb.purchase?.orderStatus },
 	...purchaseDateSorts((kb: Keyboard) => [kb.purchase]),
-	{ label: 'Total cost', getValue: (kb) => kb.totalCost ?? undefined, ownerOnly: true },
+	{ label: 'Total cost', getValue: (kb) => kb.totalCost ?? undefined, isPrice: true },
 	{ label: 'Visibility', getValue: (kb) => kb.visibility, ownerOnly: true }
 ];
 
@@ -230,7 +235,7 @@ export const switchSorts: CollectionSort<Switch>[] = [
 	{ label: 'Brand', getValue: (sw) => sw.brand },
 	{ label: 'Order status', getValue: (sw) => sw.orderStatus },
 	...purchaseDateSorts((sw: Switch) => sw.purchases),
-	{ label: 'Total cost', getValue: (sw) => sw.totalCost, ownerOnly: true },
+	{ label: 'Total cost', getValue: (sw) => sw.totalCost, isPrice: true },
 	{ label: 'Visibility', getValue: (sw) => sw.visibility, ownerOnly: true }
 ];
 
@@ -240,7 +245,7 @@ export const ecPartSorts: CollectionSort<ECPart>[] = [
 	{ label: 'Part type', getValue: (part) => ecPartTypeLabel(part.partType) },
 	{ label: 'Order status', getValue: (part) => part.orderStatus },
 	...purchaseDateSorts((part: ECPart) => part.purchases),
-	{ label: 'Total cost', getValue: (part) => part.totalCost, ownerOnly: true },
+	{ label: 'Total cost', getValue: (part) => part.totalCost, isPrice: true },
 	{ label: 'Visibility', getValue: (part) => part.visibility, ownerOnly: true }
 ];
 
@@ -249,7 +254,7 @@ export const keycapSetSorts: CollectionSort<KeycapSet>[] = [
 	{ label: 'Brand', getValue: (set) => set.brand },
 	{ label: 'Order status', getValue: (set) => set.orderStatus ?? undefined },
 	...purchaseDateSorts((set: KeycapSet) => set.kits?.map((kit) => kit.purchase)),
-	{ label: 'Total cost', getValue: (set) => set.totalCost ?? undefined, ownerOnly: true },
+	{ label: 'Total cost', getValue: (set) => set.totalCost ?? undefined, isPrice: true },
 	{ label: 'Visibility', getValue: (set) => set.visibility, ownerOnly: true }
 ];
 
@@ -258,7 +263,7 @@ export const deskmatSorts: CollectionSort<Deskmat>[] = [
 	{ label: 'Brand', getValue: (mat) => mat.brand },
 	{ label: 'Order status', getValue: (mat) => mat.purchase?.orderStatus },
 	...purchaseDateSorts((mat: Deskmat) => [mat.purchase]),
-	{ label: 'Price', getValue: (mat) => mat.purchase?.price, ownerOnly: true },
+	{ label: 'Price', getValue: (mat) => mat.purchase?.price, isPrice: true },
 	{ label: 'Visibility', getValue: (mat) => mat.visibility, ownerOnly: true }
 ];
 
@@ -267,12 +272,16 @@ export const artisanSorts: CollectionSort<Artisan>[] = [
 	{ label: 'Maker', getValue: (artisan) => artisan.maker },
 	{ label: 'Order status', getValue: (artisan) => artisan.purchase?.orderStatus },
 	...purchaseDateSorts((artisan: Artisan) => [artisan.purchase]),
-	{ label: 'Price', getValue: (artisan) => artisan.purchase?.price, ownerOnly: true },
+	{ label: 'Price', getValue: (artisan) => artisan.purchase?.price, isPrice: true },
 	{ label: 'Visibility', getValue: (artisan) => artisan.visibility, ownerOnly: true }
 ];
 
-export const buildSorts: SortOption<KeyboardBuildGroup>[] = [
+export const buildSorts: CollectionSort<KeyboardBuildGroup>[] = [
 	{ label: 'Name', getValue: (group) => group.current.keyboard.name },
 	{ label: 'Build date', getValue: (group) => group.current.buildDate?.getTime() },
-	{ label: 'Total cost', getValue: (group) => group.current.totalCost ?? undefined }
+	{
+		label: 'Total cost',
+		getValue: (group) => group.current.totalCost ?? undefined,
+		isPrice: true
+	}
 ];

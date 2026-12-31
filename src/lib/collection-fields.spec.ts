@@ -413,10 +413,21 @@ describe('collection sorts', () => {
 			'Order status',
 			'Order date',
 			'Delivery date',
-			'Estimated delivery'
+			'Estimated delivery',
+			'Total cost'
 		]);
 		expect(labels(sortsFor(ecPartSorts, false))).toContain('Part type');
 		expect(labels(sortsFor(artisanSorts, false))).toContain('Maker');
+	});
+
+	it('marks each price sort as one, for owners and visitors', () => {
+		const priceSorts = <T>(sorts: SortOption<T>[]) => labels(sorts.filter((sort) => sort.isPrice));
+		for (const isOwner of [true, false]) {
+			for (const sorts of [keyboardSorts, switchSorts, ecPartSorts, keycapSetSorts, buildSorts])
+				expect(priceSorts(sortsFor<never>(sorts, isOwner))).toEqual(['Total cost']);
+			for (const sorts of [deskmatSorts, artisanSorts])
+				expect(priceSorts(sortsFor<never>(sorts, isOwner))).toEqual(['Price']);
+		}
 	});
 
 	it('names a sort by total cost "Total cost" and one by a single price "Price"', () => {
@@ -426,7 +437,7 @@ describe('collection sorts', () => {
 		for (const sorts of [deskmatSorts, artisanSorts]) {
 			expect(labels(sortsFor<never>(sorts, true))).toContain('Price');
 		}
-		expect(labels(buildSorts)).toEqual(['Name', 'Build date', 'Total cost']);
+		expect(labels(sortsFor(buildSorts, true))).toEqual(['Name', 'Build date', 'Total cost']);
 	});
 
 	it("sorts a single-purchase item by its purchase's dates", () => {

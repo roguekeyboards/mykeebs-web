@@ -87,6 +87,7 @@ afterEach(() => {
 
 describe('switches page', () => {
 	it('lists the switches and lets the owner add one', async () => {
+		api.listSwitches.mockResolvedValue({ items: [{ ...aperol, totalCost: 63, currency: 'USD' }] });
 		await renderPage();
 
 		await expect.element(page.getByRole('button', { name: /Aperol/ })).toMatchTextContent('Linear');
@@ -122,7 +123,7 @@ describe('switches page', () => {
 		await expect.element(page.getByRole('button', { name: 'Add switch' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-		await expect.element(page.getByRole('option', { name: 'Total cost' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('option', { name: 'Visibility' })).not.toBeInTheDocument();
 	});
 
 	it('lets visitors sort by order and delivery dates', async () => {
