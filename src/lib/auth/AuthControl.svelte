@@ -6,5 +6,5 @@
 {#if auth.user}
 	<ProfileMenu />
 {:else if auth.status === 'signed-out'}
-	<button type="button" class="btn btn-accent" onclick={signIn}>Sign in</button>
+	<button type="button" class="btn btn-accent" onclick={() => signIn()}>Sign in</button>
 {/if}
