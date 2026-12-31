@@ -4,6 +4,8 @@
 
 @theme inline {
 	--font-mono: var(--font-display);
+	/* JetBrains Mono's ligatures join characters, so the // in a URL looks like a typo. */
+	--font-mono--font-feature-settings: 'calt' 0;
 }
 
 * {

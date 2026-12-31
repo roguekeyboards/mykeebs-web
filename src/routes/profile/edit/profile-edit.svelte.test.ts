@@ -87,6 +87,29 @@ describe('Profile edit page links', () => {
 	});
 });
 
+describe('Profile edit page labels', () => {
+	it('labels fields like the item forms, and heads groups of controls as sections', async () => {
+		await render(ProfileEditPage);
+
+		for (const name of ['Username', 'Discord username', 'Bio', 'Currency'])
+			await expect
+				.element(page.getByText(new RegExp(`^${name}( \\*)?$`)))
+				.toHaveClass('field-label');
+		for (const name of ['Links', 'Prices', 'Discoverability'])
+			await expect.element(page.getByText(name, { exact: true })).toHaveClass('section-label');
+	});
+
+	it('explains the currency without naming mykeebs-api', async () => {
+		await render(ProfileEditPage);
+
+		await expect
+			.element(
+				page.getByText("Used to label your prices. mykeebs doesn't convert between currencies.")
+			)
+			.toBeInTheDocument();
+	});
+});
+
 describe('Profile edit page link fields', () => {
 	it('labels each link field by its position', async () => {
 		await render(ProfileEditPage);
