@@ -45,6 +45,20 @@ describe('home page', () => {
 			expect(signIn).toHaveBeenCalledOnce();
 		});
 
+		it('shows a captioned photo of a build, with its size set before it loads', async () => {
+			await render(HomePage);
+
+			const photo = page.getByRole('img', { name: /60% keyboard/ });
+			await expect.element(photo).toHaveAttribute('width', '1200');
+			await expect.element(photo).toHaveAttribute('height', '800');
+			await vi.waitFor(() =>
+				expect((photo.element() as HTMLImageElement).naturalWidth).toBeGreaterThan(0)
+			);
+			await expect
+				.element(page.getByRole('figure'))
+				.toMatchTextContent('Derivative R1 by JJW Concepts');
+		});
+
 		it('links to Discover', async () => {
 			await render(HomePage);
 

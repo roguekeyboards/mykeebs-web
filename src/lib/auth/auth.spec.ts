@@ -20,6 +20,7 @@ type AuthModule = typeof import('./auth.svelte');
 let authModule: AuthModule;
 let fetchMock: ReturnType<typeof vi.fn>;
 let assign: ReturnType<typeof vi.fn>;
+let replace: ReturnType<typeof vi.fn>;
 
 function jwt(payload: Record<string, unknown>): string {
 	const encode = (value: unknown) =>
@@ -47,7 +48,8 @@ beforeEach(async () => {
 		removeItem: (k: string) => void store.delete(k)
 	});
 	assign = vi.fn();
-	vi.stubGlobal('window', { location: { origin: ORIGIN, assign } });
+	replace = vi.fn();
+	vi.stubGlobal('window', { location: { origin: ORIGIN, assign, replace } });
 	fetchMock = vi.fn();
 	vi.stubGlobal('fetch', fetchMock);
 	oidcEndpoints.mockReset().mockResolvedValue({
@@ -95,6 +97,14 @@ describe('consumeStateMatches', () => {
 });
 
 describe('signIn', () => {
+	it('can replace the current page in history instead of adding to it', async () => {
+		await authModule.signIn({ replace: true });
+
+		expect(replace).toHaveBeenCalledOnce();
+		expect(replace.mock.calls[0][0]).toContain('code_challenge=');
+		expect(assign).not.toHaveBeenCalled();
+	});
+
 	it('redirects to the consent page with a fresh state and the S256 challenge of the stored verifier', async () => {
 		await authModule.signIn();
 

@@ -60,10 +60,11 @@ export function initAuth(): Promise<void> {
 	return initPromise;
 }
 
-export async function signIn(): Promise<void> {
+// `replace` leaves the current page out of history, so Back doesn't return to it.
+export async function signIn({ replace = false } = {}): Promise<void> {
 	signInFailed = false;
 	try {
-		await redirectToSignIn();
+		await redirectToSignIn(replace);
 	} catch (err) {
 		console.error('signIn failed', err);
 		signInFailed = true;
@@ -74,7 +75,7 @@ export function dismissSignInFailure(): void {
 	signInFailed = false;
 }
 
-async function redirectToSignIn(): Promise<void> {
+async function redirectToSignIn(replace: boolean): Promise<void> {
 	const { authorization } = await oidcEndpoints();
 	const verifier = generateCodeVerifier();
 	const challenge = await generateCodeChallenge(verifier);
@@ -97,7 +98,9 @@ async function redirectToSignIn(): Promise<void> {
 		code_challenge_method: 'S256'
 	});
 
-	window.location.assign(`${authorization}?${params.toString()}`);
+	const url = `${authorization}?${params.toString()}`;
+	if (replace) window.location.replace(url);
+	else window.location.assign(url);
 }
 
 // Consumes the stored `state` and reports whether the redirect's matches it.
