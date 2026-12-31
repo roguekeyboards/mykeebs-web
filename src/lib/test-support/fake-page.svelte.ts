@@ -5,6 +5,7 @@ export const page = $state({
 	params: {} as Record<string, string>,
 	url: new URL('http://localhost/'),
 	shallow: null as { url: URL } | null,
+	status: 200,
 	state: {}
 });
 
