@@ -78,6 +78,39 @@ describe('builds page', () => {
 		await expect.element(page.getByRole('link', { name: /Manta/ })).toBeInTheDocument();
 	});
 
+	it('shows the latest build, the build count and mixed visibility on a card', async () => {
+		builds.listBuilds.mockResolvedValue({
+			items: [
+				{ ...mantaBuild, totalCost: 405.45, currency: 'USD' },
+				{
+					...mantaBuild,
+					id: 'b-0',
+					buildDate: new Date('2025-01-01T12:00:00Z'),
+					visibility: Visibility.Private
+				}
+			]
+		});
+		await renderPage();
+		const card = page.getByRole('link', { name: /Manta/ });
+
+		await expect.element(card).toHaveAttribute('href', expect.stringMatching(/\/builds\/kb-1$/));
+		await expect.element(card.getByText('Sep 10, 2026 · 2 builds')).toBeInTheDocument();
+		await expect.element(card.getByText('$405.45')).toBeInTheDocument();
+		await expect.element(card.getByText('Mixed')).toBeInTheDocument();
+	});
+
+	it('fetches a build again when its photo link has expired', async () => {
+		const photo = { imageId: 'img-1', status: ImageStatus.Approved };
+		builds.listBuilds.mockResolvedValue({
+			items: [{ ...mantaBuild, images: [{ ...photo, url: 'data:image/png;base64,broken' }] }]
+		});
+		builds.getBuild.mockResolvedValue({ ...mantaBuild, images: [{ ...photo, url: PIXEL }] });
+		await renderPage();
+
+		await expect.element(page.getByRole('img', { name: 'Manta' })).toHaveAttribute('src', PIXEL);
+		expect(builds.getBuild).toHaveBeenCalledWith(expect.objectContaining({ buildId: 'b-1' }));
+	});
+
 	it('counts the keyboards built, not the builds', async () => {
 		builds.listBuilds.mockResolvedValue({
 			items: [mantaBuild, { ...mantaBuild, id: 'b-2', buildDate: new Date('2026-10-01') }]

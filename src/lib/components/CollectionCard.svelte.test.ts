@@ -74,6 +74,29 @@ describe('CollectionCard.svelte', () => {
 		expect(document.querySelector('img')).toBeNull();
 	});
 
+	it('tells the page when a thumbnail fails to load', async () => {
+		const onImageError = vi.fn();
+		await render(CollectionCard, props({ imageUrl: broken, onImageError }));
+
+		await vi.waitFor(() => expect(onImageError).toHaveBeenCalledOnce());
+	});
+
+	it('is a link when given an address', async () => {
+		await render(CollectionCard, props({ onclick: undefined, href: '/u/rogue/builds/kb-1' }));
+
+		await expect
+			.element(page.getByRole('link', { name: /Athena/ }))
+			.toHaveAttribute('href', '/u/rogue/builds/kb-1');
+		await expect.element(page.getByRole('button')).not.toBeInTheDocument();
+	});
+
+	it('marks mixed visibility', async () => {
+		await render(CollectionCard, props({ visibility: Visibility.Public, mixedVisibility: true }));
+
+		await expect.element(page.getByText('Mixed')).toBeInTheDocument();
+		await expect.element(page.getByText('Public')).not.toBeInTheDocument();
+	});
+
 	it('shows something beside the name', async () => {
 		await render(CollectionCardHarness, { ...props(), extra: 'Modded' });
 

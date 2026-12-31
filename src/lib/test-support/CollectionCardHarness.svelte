@@ -1,11 +1,16 @@
 <script lang="ts">
-	import type { ComponentProps } from 'svelte';
+	import type { SvelteSet } from 'svelte/reactivity';
 	import CollectionCard from '#lib/components/CollectionCard.svelte';
 
 	let {
 		extra,
 		...props
-	}: Omit<ComponentProps<typeof CollectionCard>, 'titleExtra'> & {
+	}: {
+		name: string;
+		subtitle?: string;
+		imageUrl: string | undefined;
+		failedImages: SvelteSet<string>;
+		onclick: () => void;
 		extra?: string;
 	} = $props();
 </script>

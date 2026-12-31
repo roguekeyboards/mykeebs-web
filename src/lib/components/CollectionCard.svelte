@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from 'svelte';
+	import type { ResolvedPathname } from '$app/types';
 	import type { SvelteSet } from 'svelte/reactivity';
 	import type { Visibility } from '@roguekeyboards/mykeebs-api-client';
 	import OrderStatusBadge from '#lib/components/OrderStatusBadge.svelte';
@@ -15,8 +16,11 @@
 		price,
 		orderStatus,
 		visibility,
+		mixedVisibility = false,
 		compact = false,
 		titleExtra,
+		onImageError,
+		href,
 		onclick
 	}: {
 		name: string;
@@ -28,19 +32,21 @@
 		price?: string;
 		orderStatus?: string | null;
 		visibility?: Visibility;
+		mixedVisibility?: boolean;
 		compact?: boolean;
 		titleExtra?: Snippet;
-		onclick: () => void;
-	} = $props();
+		onImageError?: () => void;
+	} & (
+		{ href: ResolvedPathname; onclick?: undefined } | { href?: undefined; onclick: () => void }
+	) = $props();
 
 	const specLine = $derived(specs.filter(Boolean).join(' · '));
+	const cardClass = $derived(
+		`kc-card flex w-full items-start gap-3 text-left ${compact ? 'overflow-hidden p-3' : 'p-4'}`
+	);
 </script>
 
-<button
-	type="button"
-	class="kc-card flex w-full items-start gap-3 text-left {compact ? 'overflow-hidden p-3' : 'p-4'}"
-	{onclick}
->
+{#snippet content()}
 	{#if imageUrl && !failedImages.has(imageUrl)}
 		<img
 			src={imageUrl}
@@ -48,7 +54,10 @@
 			class="kc-thumb h-16 w-16 shrink-0 object-contain"
 			loading="lazy"
 			decoding="async"
-			onerror={() => failedImages.add(imageUrl)}
+			onerror={() => {
+				failedImages.add(imageUrl);
+				onImageError?.();
+			}}
 		/>
 	{/if}
 	<div class="min-w-0 flex-1">
@@ -71,9 +80,15 @@
 					{#if orderStatus}
 						<OrderStatusBadge status={orderStatus} />
 					{/if}
-					<VisibilityBadge {visibility} />
+					<VisibilityBadge {visibility} mixed={mixedVisibility} />
 				</div>
 			</div>
 		{/if}
 	</div>
-</button>
+{/snippet}
+
+{#if href !== undefined}
+	<a {href} class={cardClass}>{@render content()}</a>
+{:else}
+	<button type="button" class={cardClass} {onclick}>{@render content()}</button>
+{/if}
