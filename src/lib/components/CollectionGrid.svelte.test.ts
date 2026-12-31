@@ -6,6 +6,7 @@ import CollectionGrid from './CollectionGrid.svelte';
 import { deferred, settled } from '#lib/test-support/deferred.js';
 import { goTo, shownUrl } from '#lib/test-support/fake-page.svelte.js';
 import { replaceState } from '$app/navigation';
+import { URL_WRITE_DELAY_MS } from '#lib/url-view.svelte.js';
 import '../../routes/layout.css';
 
 vi.mock('$app/state', () => import('#lib/test-support/fake-page.svelte.js'));
@@ -728,6 +729,54 @@ describe('CollectionGrid.svelte', () => {
 			await page.getByRole('combobox', { name: 'Sort by' }).selectOptions('Price');
 
 			await vi.waitFor(async () => expect(await shown()).toEqual(['Agar', 'Manta', 'Kafka']));
+		});
+
+		describe('by price', () => {
+			const unpriced = [manta, agar, kafka].map((item) => ({ ...item, price: undefined }));
+			const sortOptions = [
+				{ label: 'Name', getValue: (item: Item) => item.name },
+				{ label: 'Price', getValue: (item: Item) => item.price, isPrice: true }
+			];
+			const select = () => page.getByRole('combobox', { name: 'Sort by' });
+			const price = () => page.getByRole('option', { name: 'Price' });
+
+			it('is offered when any item has a price', async () => {
+				await renderGrid({ sortOptions });
+				await shown();
+
+				await select().selectOptions('Price');
+
+				await vi.waitFor(async () => expect(await shown()).toEqual(['Agar', 'Manta', 'Kafka']));
+			});
+
+			it('is left out when no item has one', async () => {
+				await renderGrid({ sortOptions, fetchPage: async () => ({ items: unpriced }) });
+				await shown();
+
+				await expect.element(price()).not.toBeInTheDocument();
+			});
+
+			it('is restored from the address once the prices load', async () => {
+				goTo('http://localhost/u/rogue.serenity/keyboards?sort=price');
+				const pending = deferred<{ items: Item[] }>();
+				await renderGrid({ sortOptions, fetchPage: () => pending.promise });
+				await new Promise((resolve) => setTimeout(resolve, URL_WRITE_DELAY_MS + 100));
+				expect(shownUrl().search).toBe('?sort=price');
+
+				pending.resolve({ items: [manta, agar, kafka] });
+
+				await vi.waitFor(async () => expect(await shown()).toEqual(['Agar', 'Manta', 'Kafka']));
+				await expect.element(select()).toHaveDisplayValue('Price');
+			});
+
+			it('gives way to the default, in the address too, when the prices are hidden', async () => {
+				goTo('http://localhost/u/rogue.serenity/keyboards?sort=price');
+				await renderGrid({ sortOptions, fetchPage: async () => ({ items: unpriced }) });
+
+				expect(await shown()).toEqual(['Agar', 'Kafka', 'Manta']);
+				await expect.element(select()).toHaveDisplayValue('Name');
+				await vi.waitFor(() => expect(shownUrl().search).toBe(''));
+			});
 		});
 
 		it('flips the order with the direction button', async () => {

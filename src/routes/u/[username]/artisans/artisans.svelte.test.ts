@@ -101,7 +101,8 @@ describe('artisans page', () => {
 		await expect.element(page.getByRole('button', { name: 'Add artisan' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-		await expect.element(page.getByRole('option', { name: 'Price' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('option', { name: 'Visibility' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('option', { name: 'Price' })).toBeInTheDocument();
 	});
 
 	it('links the open artisan to its keycap set', async () => {

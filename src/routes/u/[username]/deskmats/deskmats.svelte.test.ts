@@ -102,7 +102,8 @@ describe('deskmats page', () => {
 		await expect.element(page.getByRole('button', { name: 'Add deskmat' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Edit' })).not.toBeInTheDocument();
 		await expect.element(dialog().getByRole('button', { name: 'Delete' })).not.toBeInTheDocument();
-		await expect.element(page.getByRole('option', { name: 'Price' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('option', { name: 'Visibility' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('option', { name: 'Price' })).toBeInTheDocument();
 		await expect.element(page.getByRole('option', { name: 'Order date' })).toBeInTheDocument();
 	});
 

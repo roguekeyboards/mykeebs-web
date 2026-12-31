@@ -16,7 +16,7 @@
 	import { getUserContext } from '#lib/user-context.js';
 	import CollectionCard from '#lib/components/CollectionCard.svelte';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
-	import { buildFields, buildSorts } from '#lib/collection-fields.js';
+	import { buildFields, buildSorts, sortsFor } from '#lib/collection-fields.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import BuildForm from '#lib/components/BuildForm.svelte';
 
@@ -141,7 +141,7 @@
 	searchFields={buildFields}
 	onAdd={userContext.isOwnProfile ? openCreate : undefined}
 	addLabel="Add build"
-	sortOptions={buildSorts}
+	sortOptions={sortsFor(buildSorts, userContext.isOwnProfile)}
 >
 	{#snippet card(group)}
 		{@const build = group.current}

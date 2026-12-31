@@ -11,6 +11,7 @@ import {
 import { buildsApi, keyboardsApi } from '#lib/api/client.js';
 import WithUserContext from '#lib/test-support/WithUserContext.svelte';
 import BuildsPage from './+page.svelte';
+import { goTo } from '#lib/test-support/fake-page.svelte.js';
 import { activePolls, resetPolls, runPollChecks } from '#lib/test-support/fake-moderation-poll.js';
 import { PIXEL } from '#lib/test-support/fixtures.js';
 import '../../../layout.css';
@@ -43,8 +44,8 @@ const mantaBuild: Build = {
 	buildDate: new Date('2026-09-10T12:00:00Z')
 };
 
-async function renderPage() {
-	await render(WithUserContext, { component: BuildsPage, isOwnProfile: true });
+async function renderPage(isOwnProfile = true) {
+	await render(WithUserContext, { component: BuildsPage, isOwnProfile });
 }
 
 const dialog = () => page.getByRole('dialog').last();
@@ -253,6 +254,56 @@ describe('builds page', () => {
 			.element(page.getByRole('alert').filter({ hasText: 'Discard your changes?' }))
 			.toBeInTheDocument();
 		expect(builds.createBuild).not.toHaveBeenCalled();
+	});
+});
+
+describe('builds page sorts', () => {
+	const agarBuild: Build = {
+		...mantaBuild,
+		id: 'b-9',
+		keyboard: { id: 'kb-2', brand: 'KBDFans', name: 'Agar' },
+		totalCost: 500,
+		currency: 'USD'
+	};
+	const sortSelect = () => page.getByRole('combobox', { name: 'Sort by' });
+	const sortLabels = () =>
+		[...(sortSelect().element() as HTMLSelectElement).options].map((option) => option.text);
+	const cardNames = () =>
+		page
+			.getByRole('heading', { level: 2 })
+			.elements()
+			.map((heading) => heading.textContent);
+
+	beforeEach(() => {
+		goTo('/u/rogue.serenity/builds?sort=total-cost');
+		builds.listBuilds.mockResolvedValue({
+			items: [{ ...mantaBuild, totalCost: 100, currency: 'USD' }, agarBuild]
+		});
+	});
+	afterEach(() => goTo('/'));
+
+	it.each([
+		['the owner', true],
+		['a visitor who can see prices', false]
+	])('offers %s a sort by total cost', async (_, isOwnProfile) => {
+		await renderPage(isOwnProfile);
+		await expect.element(sortSelect()).toBeInTheDocument();
+
+		expect(sortLabels()).toEqual(['Name', 'Build date', 'Total cost']);
+		await expect.element(sortSelect()).toHaveDisplayValue('Total cost');
+		expect(cardNames()).toEqual(['Manta', 'Agar']);
+	});
+
+	it('leaves it out when prices are hidden, and a link to it gets the default order', async () => {
+		builds.listBuilds.mockResolvedValue({
+			items: [mantaBuild, { ...agarBuild, totalCost: undefined, currency: undefined }]
+		});
+		await renderPage(false);
+		await expect.element(sortSelect()).toBeInTheDocument();
+
+		expect(sortLabels()).toEqual(['Name', 'Build date']);
+		await expect.element(sortSelect()).toHaveDisplayValue('Name');
+		expect(cardNames()).toEqual(['Agar', 'Manta']);
 	});
 });
 
