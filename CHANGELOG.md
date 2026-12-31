@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.21.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.20.1...v0.21.0) (2026-12-31)
+
+
+### Features
+
+* add a build photo to the home page and a direct sign-in link ([#490](https://github.com/roguekeyboards/mykeebs-web/issues/490)) ([e1bf76e](https://github.com/roguekeyboards/mykeebs-web/commit/e1bf76e2c7463fe10e59daaa091e61edf3db72c1))
+* match the signed-out home page to the new headline ([#483](https://github.com/roguekeyboards/mykeebs-web/issues/483)) ([6e15c29](https://github.com/roguekeyboards/mykeebs-web/commit/6e15c29ec8166622a12151fe2b2eed2e854be4c2))
+
+
+### Bug Fixes
+
+* add a styled error page ([#484](https://github.com/roguekeyboards/mykeebs-web/issues/484)) ([b9349ec](https://github.com/roguekeyboards/mykeebs-web/commit/b9349ec8f92e189ed003668afdad33514893f456))
+* line up collection pages with the profile header ([#478](https://github.com/roguekeyboards/mykeebs-web/issues/478)) ([4129024](https://github.com/roguekeyboards/mykeebs-web/commit/4129024e72f1f5528d9b5efc571f1b0e769135d3))
+* link the header logo to the home page ([#485](https://github.com/roguekeyboards/mykeebs-web/issues/485)) ([a761839](https://github.com/roguekeyboards/mykeebs-web/commit/a76183946f59456c892427c499f6d14be5c800c0))
+* offer price sorts only when prices are visible ([#489](https://github.com/roguekeyboards/mykeebs-web/issues/489)) ([f7084e4](https://github.com/roguekeyboards/mykeebs-web/commit/f7084e41d4919ae5e961e7c6e92a87a9d73d4f78))
+* use the standard field labels on Edit profile ([#482](https://github.com/roguekeyboards/mykeebs-web/issues/482)) ([58ee311](https://github.com/roguekeyboards/mykeebs-web/commit/58ee31179f990dbc57e58b1df52ec0a92537b581))
+
+
+### Code Refactoring
+
+* match the build cards to the other collection cards ([#481](https://github.com/roguekeyboards/mykeebs-web/issues/481)) ([e017653](https://github.com/roguekeyboards/mykeebs-web/commit/e017653ab50b80cdb7fda9d0799602245af60c59))
+* use one style each for loading, empty and error messages ([#480](https://github.com/roguekeyboards/mykeebs-web/issues/480)) ([e086819](https://github.com/roguekeyboards/mykeebs-web/commit/e08681908ecc2e4b4abf492d593e8be143750f9d))
+
 ## [0.20.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.20.0...v0.20.1) (2026-12-30)
 
 
