@@ -70,10 +70,10 @@
 			{/if}
 		</button>
 	</div>
-	<div class="app-brand">
+	<a href={resolve('/')} class="app-brand">
 		<img src={mark} alt="mykeebs" class="sm:hidden" />
 		<img src={logo} alt="mykeebs" class="hidden sm:block" />
-	</div>
+	</a>
 	<div class="hidden shrink-0 md:block">
 		<nav class="app-nav" aria-label="Main">
 			{#each navItems as item (item.href)}
