@@ -45,6 +45,10 @@ describe('font-mono', () => {
 		expect(fontFamily).toMatch(/^"?JetBrains Mono/);
 		expect(fontFamily).toBe(getComputedStyle(heading).fontFamily);
 	});
+
+	it('turns off ligatures, which would redraw the // in a URL', () => {
+		expect(getComputedStyle(field('field-input font-mono')).fontFeatureSettings).toBe('"calt" 0');
+	});
 });
 
 describe('on a touch screen', () => {

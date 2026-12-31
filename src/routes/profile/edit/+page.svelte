@@ -236,7 +236,7 @@
 
 		<form class="mt-8 flex flex-col gap-5" onsubmit={handleSubmit}>
 			<label class="flex flex-col gap-1.5">
-				<span class="section-label mb-0">
+				<span class="field-label">
 					Username <span aria-hidden="true" style="color: var(--danger)">*</span>
 				</span>
 				<input
@@ -263,7 +263,7 @@
 			</label>
 
 			<label class="flex flex-col gap-1.5">
-				<span class="section-label mb-0">Discord username</span>
+				<span class="field-label">Discord username</span>
 				<input
 					name="discordUsername"
 					type="text"
@@ -277,7 +277,7 @@
 			</label>
 
 			<label class="flex flex-col gap-1.5">
-				<span class="section-label mb-0">Bio</span>
+				<span class="field-label">Bio</span>
 				<textarea name="bio" class="field-input" rows="3" maxlength="500" bind:value={bio}
 				></textarea>
 				<span class="text-faint text-xs">{bio.length}/500</span>
@@ -325,14 +325,14 @@
 				<span class="section-label mb-0">Prices</span>
 
 				<label class="flex flex-col gap-1.5">
-					<span class="text-sm">Currency</span>
+					<span class="field-label">Currency</span>
 					<select name="currency" class="field-select w-56" bind:value={currency}>
 						{#each CURRENCY_OPTIONS as option (option.code)}
 							<option value={option.code}>{option.label}</option>
 						{/each}
 					</select>
 					<span class="text-faint text-xs">
-						Used to label your prices. mykeebs-api doesn't convert between currencies.
+						Used to label your prices. mykeebs doesn't convert between currencies.
 					</span>
 				</label>
 
