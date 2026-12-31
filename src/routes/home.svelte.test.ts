@@ -30,7 +30,7 @@ describe('home page', () => {
 				.element(
 					page.getByRole('heading', {
 						level: 1,
-						name: 'Your keyboard collection, all in one place.'
+						name: 'Track your keyboards from group buy to finished build.'
 					})
 				)
 				.toBeInTheDocument();
