@@ -14,11 +14,11 @@
 	import { buildSaveFailure, type StaleBuildRefs } from '#lib/build-refs.js';
 	import { formatDate, formatPrice } from '#lib/format.js';
 	import { getUserContext } from '#lib/user-context.js';
+	import CollectionCard from '#lib/components/CollectionCard.svelte';
 	import CollectionGrid from '#lib/components/CollectionGrid.svelte';
 	import { buildFields, buildSorts } from '#lib/collection-fields.js';
 	import Modal from '#lib/components/Modal.svelte';
 	import BuildForm from '#lib/components/BuildForm.svelte';
-	import VisibilityBadge from '#lib/components/VisibilityBadge.svelte';
 
 	const userContext = getUserContext();
 	const showPrice = $derived(userContext.showPrice);
@@ -145,49 +145,24 @@
 >
 	{#snippet card(group)}
 		{@const build = group.current}
-		{@const imageUrl = primaryImageUrl(build.images)}
-		{@const imageFailed = imageUrl != null && failedImages.has(imageUrl)}
-		<a
+		<CollectionCard
+			name={build.keyboard.name}
+			subtitle={build.keyboard.brand}
+			imageUrl={primaryImageUrl(build.images)}
+			{failedImages}
+			onImageError={() => refetchStaleImages(build.id)}
+			specs={[
+				formatDate(build.buildDate),
+				group.buildCount > 1 ? `${group.buildCount} builds` : undefined
+			]}
+			price={showPrice ? formatPrice(build.totalCost, build.currency) : undefined}
+			visibility={build.visibility}
+			mixedVisibility={group.mixedVisibility}
 			href={resolve('/u/[username]/builds/[keyboardId]', {
 				username: userContext.username,
 				keyboardId: group.keyboardId
 			})}
-			class="kc-card flex w-full items-center gap-3 overflow-hidden p-3 text-left"
-		>
-			{#if imageUrl && !imageFailed}
-				<img
-					src={imageUrl}
-					alt={build.keyboard.name}
-					class="kc-thumb h-24 w-24 shrink-0 object-contain"
-					loading="lazy"
-					decoding="async"
-					onerror={() => {
-						failedImages.add(imageUrl);
-						refetchStaleImages(build.id);
-					}}
-				/>
-			{/if}
-			<div class="pr-4">
-				<h2 class="heading-lg text-lg">{build.keyboard.name}</h2>
-				<p class="text-muted text-sm">{build.keyboard.brand}</p>
-				{#if formatDate(build.buildDate) || (showPrice && formatPrice(build.totalCost, build.currency))}
-					<p class="text-faint font-mono text-xs">
-						{[
-							formatDate(build.buildDate),
-							showPrice ? formatPrice(build.totalCost, build.currency) : undefined
-						]
-							.filter(Boolean)
-							.join(' · ')}
-					</p>
-				{/if}
-				<div class="mt-1 flex flex-wrap items-center gap-2">
-					<VisibilityBadge visibility={build.visibility} mixed={group.mixedVisibility} />
-					{#if group.buildCount > 1}
-						<p class="text-faint text-xs">{group.buildCount} builds</p>
-					{/if}
-				</div>
-			</div>
-		</a>
+		/>
 	{/snippet}
 </CollectionGrid>
 
