@@ -178,6 +178,17 @@ describe('the site header', () => {
 		expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
 	}
 
+	it.each([390, 1024])('links the logo to the home page at %ipx', async (width) => {
+		await page.viewport(width, 768);
+		goTo('/discover');
+
+		await render(RootWithProfile);
+
+		const logo = page.getByRole('link', { name: 'mykeebs', exact: true });
+		await expect.element(logo).toBeVisible();
+		await expect.element(logo).toHaveAttribute('href', '/');
+	});
+
 	it.each([
 		[768, 'rogue.serenity'],
 		[860, 'rogue.serenity'],
