@@ -1,5 +1,7 @@
 import {
+	ECPartType,
 	type ArtisansApi,
+	type Build,
 	type BuildsApi,
 	type DeskmatsApi,
 	type EcPartsApi,
@@ -45,7 +47,7 @@ const SECTIONS: Record<string, Section> = {
 			const build = await apis.builds.getBuild({ userId, buildId }, init);
 			const parts = [
 				...(build.switches ?? []).map(({ _switch }) => `${_switch.brand} ${_switch.name}`),
-				...(build.ecParts ?? []).map(({ ecPart }) => `${ecPart.brand} ${ecPart.name}`),
+				...ecPartsSummary(build.ecParts ?? []),
 				...(build.keycapSets ?? []).map((set) => `${set.brand} ${set.name}`),
 				...(build.artisans ?? []).map((artisan) => `${artisan.maker} ${artisan.name}`)
 			];
@@ -105,6 +107,14 @@ const SECTIONS: Record<string, Section> = {
 			)
 	}
 };
+
+function ecPartsSummary(entries: NonNullable<Build['ecParts']>): string[] {
+	const parts = entries.map(({ ecPart }) => ecPart);
+	const domes = parts.filter((part) => part.partType === ECPartType.Domes);
+	if (domes.length > 0) return domes.map((part) => `${part.brand} ${part.name}`);
+	const brands = [...new Set(parts.map((part) => part.brand))];
+	return brands.length > 0 ? [`${brands.join(' / ')} EC parts`] : [];
+}
 
 function named<T extends { brand: string; name: string; notes?: string }>(
 	item: T,
