@@ -28,6 +28,7 @@
 		keycapSetsApi
 	} from '#lib/api/client.js';
 	import { ecPartTypeLabel } from '#lib/ec-parts.js';
+	import { anyDelivered, hasDeliveredKit, isDelivered } from '#lib/delivered.js';
 	import { primaryKitImageUrl } from '#lib/keycap-set.js';
 	import type { StaleBuildRefs } from '#lib/build-refs.js';
 	import { pcbLabel, plateLabel } from '#lib/keyboard-parts.js';
@@ -50,13 +51,15 @@
 		switchEntry,
 		withCounted,
 		withNew,
-		type BuildDraft
+		type BuildDraft,
+		type BuildPrefill
 	} from '#lib/build-form.js';
 	import { isModded, modsSummary } from '#lib/switch-mods.js';
 	import { toDateInput, todayDateInput } from '#lib/format.js';
 
 	let {
 		initial,
+		prefill,
 		saving,
 		error,
 		staleRefs = null,
@@ -66,6 +69,8 @@
 		onImageRemove
 	}: {
 		initial?: Build;
+		// Starts a new build from these values, with its keyboard fixed.
+		prefill?: BuildPrefill;
 		saving: boolean;
 		error: string | null;
 		staleRefs?: StaleBuildRefs | null;
@@ -75,7 +80,7 @@
 		onImageRemove?: (imageId: string) => Promise<void>;
 	} = $props();
 
-	const seed = untrack(() => initial);
+	const seed = untrack((): Partial<Build> | undefined => initial ?? prefill);
 
 	const userContext = getUserContext();
 
@@ -129,7 +134,8 @@
 	}
 
 	$effect(() => {
-		if (initial?.keyboard) loadKeyboardParts(initial.keyboard.id);
+		const given = initial ?? prefill;
+		if (given?.keyboard) loadKeyboardParts(given.keyboard.id);
 	});
 
 	function pickKeyboard(kb: Keyboard) {
@@ -157,7 +163,9 @@
 	let foam = $state(seed?.foam ?? false);
 	// Browsers disagree on empty-date rendering (Safari fills today, Chrome
 	// shows mm/dd/yyyy), so a new build defaults to today explicitly.
-	let buildDate = $state(seed ? toDateInput(seed.buildDate) : todayDateInput());
+	let buildDate = $state(
+		untrack(() => (initial ? toDateInput(initial.buildDate) : todayDateInput()))
+	);
 	let notes = $state(seed?.notes ?? '');
 	let visibility = $state<Visibility>(seed?.visibility ?? Visibility.Private);
 
@@ -334,7 +342,9 @@
 								<p class="text-xs" style="color: var(--danger)">No longer in your collection</p>
 							{/if}
 						</div>
-						<button type="button" class="btn" {@attach attach} {onclick}>Change</button>
+						{#if !prefill}
+							<button type="button" class="btn" {@attach attach} {onclick}>Change</button>
+						{/if}
 					</div>
 				{:else}
 					<button
@@ -512,6 +522,7 @@
 						getSublabel={(part) => `${part.brand} · ${ecPartTypeLabel(part.partType)}`}
 						getImageUrl={(part) => shownUrl(part.image)}
 						placeholder="Search EC parts…"
+						isDelivered={(part) => anyDelivered(part.purchases)}
 						cache={ecPartPickerCache}
 						onPick={addECPart}
 						onCancel={close}
@@ -525,6 +536,7 @@
 						getSublabel={(sw) => sw.brand}
 						getImageUrl={(sw) => shownUrl(sw.image)}
 						placeholder="Search switches…"
+						isDelivered={(sw) => anyDelivered(sw.purchases)}
 						labelBadge={switchModdedBadge}
 						cache={switchPickerCache}
 						onPick={addSwitch}
@@ -570,6 +582,7 @@
 						getSublabel={(set) => set.brand}
 						getImageUrl={primaryKitImageUrl}
 						placeholder="Search keycap sets…"
+						isDelivered={hasDeliveredKit}
 						cache={keycapSetPickerCache}
 						onPick={(set) => (kitPickerSet = set)}
 						onCancel={close}
@@ -597,6 +610,7 @@
 					getImageUrl={(artisan) => shownUrl(artisan.image)}
 					labelBadge={artisanAvailableBadge}
 					placeholder="Search artisans…"
+					isDelivered={(artisan) => isDelivered(artisan.purchase)}
 					cache={artisanPickerCache}
 					onPick={(artisan) => {
 						addArtisans([artisan]);

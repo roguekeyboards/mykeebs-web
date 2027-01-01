@@ -1,7 +1,11 @@
 export function deferred<T>() {
 	let resolve!: (value: T) => void;
-	const promise = new Promise<T>((r) => (resolve = r));
-	return { promise, resolve };
+	let reject!: (reason: unknown) => void;
+	const promise = new Promise<T>((res, rej) => {
+		resolve = res;
+		reject = rej;
+	});
+	return { promise, resolve, reject };
 }
 
 export const settled = () => new Promise((resolve) => setTimeout(resolve, 20));

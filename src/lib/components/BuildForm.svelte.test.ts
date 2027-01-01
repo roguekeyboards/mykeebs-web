@@ -1043,3 +1043,108 @@ describe('BuildForm.svelte artisans', () => {
 		await expect.element(items.filter({ hasText: 'Koi' })).not.toHaveTextContent(NOTE);
 	});
 });
+
+describe('BuildForm.svelte undelivered parts', () => {
+	const delivered = { orderStatus: 'Delivered' };
+	const ordered = { orderStatus: 'Ordered' };
+
+	async function renderNew(buildType = 'MX') {
+		await render(BuildFormWithUser, {
+			formProps: {
+				initial: { ...build, buildType, switches: [], keycapSets: [] },
+				saving: false,
+				error: null,
+				onSubmit: vi.fn(),
+				onCancel: vi.fn()
+			}
+		});
+	}
+
+	const option = (name: RegExp) => page.getByRole('option', { name });
+
+	it('offers only keycap sets with a delivered kit, and only those kits', async () => {
+		const set = { brand: 'GMK', available: false };
+		vi.mocked(keycapSetsApi.listKeycapSets).mockResolvedValueOnce({
+			items: [
+				{
+					...set,
+					id: 's1',
+					name: 'Fremen',
+					kits: [
+						{ kitId: 'base', name: 'Base', purchase: delivered },
+						{ kitId: 'novelties', name: 'Novelties', purchase: ordered }
+					]
+				},
+				{
+					...set,
+					id: 's2',
+					name: 'Olivia',
+					kits: [{ kitId: 'b', name: 'Base', purchase: ordered }]
+				},
+				{ ...set, id: 's3', name: 'Untracked', kits: [{ kitId: 'b', name: 'Base' }] }
+			]
+		});
+		vi.mocked(artisansApi.listArtisans).mockResolvedValueOnce({
+			items: [
+				{ id: 'a1', maker: 'Jelly Key', name: 'Koi', available: true, purchase: delivered },
+				{ id: 'a2', maker: 'Jelly Key', name: 'Crane', available: false, purchase: ordered }
+			]
+		});
+		await renderNew();
+		await page.getByRole('button', { name: '+ Add keycap kit' }).click();
+
+		await expect.element(option(/Untracked/)).toBeInTheDocument();
+		await expect.element(option(/Olivia/)).not.toBeInTheDocument();
+		await option(/Fremen/).click();
+
+		await expect.element(page.getByRole('checkbox', { name: 'Base' })).toBeInTheDocument();
+		await expect.element(page.getByRole('checkbox', { name: 'Novelties' })).not.toBeInTheDocument();
+		await expect.element(page.getByRole('checkbox', { name: /Koi/ })).toBeInTheDocument();
+		await expect.element(page.getByRole('checkbox', { name: /Crane/ })).not.toBeInTheDocument();
+	});
+
+	it('leaves out undelivered switches, and says so when they are all that matches', async () => {
+		vi.mocked(switchesApi.listSwitches).mockResolvedValueOnce({
+			items: [
+				{ id: 's1', brand: 'HMX', name: 'Aperol', purchases: [ordered, delivered] },
+				{ id: 's2', brand: 'HMX', name: 'Yogurt', purchases: [ordered] }
+			]
+		} as never);
+		await renderNew();
+		await page.getByRole('button', { name: '+ Add switch' }).click();
+
+		await expect.element(option(/Aperol/)).toBeInTheDocument();
+		await expect.element(option(/Yogurt/)).not.toBeInTheDocument();
+
+		await page.getByRole('combobox', { name: 'Search switches' }).fill('yogurt');
+		await expect.element(page.getByText('No delivered matches.')).toBeInTheDocument();
+	});
+
+	it('leaves out undelivered EC parts', async () => {
+		vi.mocked(ecPartsApi.listECParts).mockResolvedValueOnce({
+			items: [
+				{ id: 'e1', brand: 'Deskeys', name: 'Domes', partType: 'domes', purchases: [delivered] },
+				{ id: 'e2', brand: 'Deskeys', name: 'Rings', partType: 'rings', purchases: [ordered] }
+			]
+		} as never);
+		await renderNew('EC');
+		await page.getByRole('button', { name: '+ Add EC part' }).click();
+
+		await expect.element(option(/Domes/)).toBeInTheDocument();
+		await expect.element(option(/Rings/)).not.toBeInTheDocument();
+	});
+
+	it('leaves out undelivered artisans', async () => {
+		vi.mocked(artisansApi.listArtisans).mockResolvedValueOnce({
+			items: [
+				{ id: 'a1', maker: 'Jelly Key', name: 'Koi', available: true, purchase: delivered },
+				{ id: 'a2', maker: 'Jelly Key', name: 'Crane', available: false, purchase: ordered }
+			]
+		});
+		await renderNew();
+		await page.getByRole('button', { name: '+ Add artisan' }).click();
+
+		await expect.element(option(/Koi/)).toBeInTheDocument();
+		await expect.element(option(/Crane/)).not.toBeInTheDocument();
+	});
+});

@@ -15,6 +15,7 @@
 		getSublabel,
 		getImageUrl,
 		labelBadge,
+		isDelivered,
 		placeholder = 'Search…',
 		onPick,
 		onCancel,
@@ -33,6 +34,8 @@
 		getSublabel?: (item: T) => string | undefined;
 		getImageUrl?: (item: T) => string | undefined;
 		labelBadge?: Snippet<[T]>;
+		// Leaves out the items it's false for.
+		isDelivered?: (item: T) => boolean;
 		placeholder?: string;
 		onPick: (item: T) => void;
 		onCancel?: () => void;
@@ -59,7 +62,7 @@
 		searchInput?.focus();
 	});
 
-	let filteredItems = $derived.by(() => {
+	const matchingItems = $derived.by(() => {
 		const needle = filterText.trim().toLowerCase();
 		if (!needle) return items;
 		return items.filter((item) => {
@@ -68,6 +71,7 @@
 			return label.includes(needle) || sublabel.includes(needle);
 		});
 	});
+	const filteredItems = $derived(isDelivered ? matchingItems.filter(isDelivered) : matchingItems);
 
 	let activeIndex = $state(0);
 
@@ -186,7 +190,9 @@
 		{:else if loadError}
 			<p class="p-4 text-center text-sm" role="alert" style="color: var(--danger)">{loadError}</p>
 		{:else if filteredItems.length === 0}
-			<p class="text-muted p-4 text-center text-sm" role="status">No matches.</p>
+			<p class="text-muted p-4 text-center text-sm" role="status">
+				{matchingItems.length > 0 ? 'No delivered matches.' : 'No matches.'}
+			</p>
 		{:else}
 			{#each filteredItems as item, index (itemKey(item))}
 				<button
