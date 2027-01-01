@@ -27,7 +27,7 @@ export type PreviewApis = {
 	deskmats: Pick<DeskmatsApi, 'getDeskmat'>;
 };
 
-type Item = { title: string; notes?: string; image?: string };
+type Item = { title: string; description?: string; image?: string };
 type Owner = { userId: string; handle: string };
 type Section = {
 	label: string;
@@ -53,7 +53,7 @@ const SECTIONS: Record<string, Section> = {
 			if (built) parts.push(`Built ${built}`);
 			return {
 				title: `${build.keyboard.brand} ${build.keyboard.name} build`,
-				notes: build.notes || parts.join(' · ') || undefined,
+				description: parts.join(' · ') || build.notes,
 				image: primaryImageUrl(build.images)
 			};
 		}
@@ -91,7 +91,7 @@ const SECTIONS: Record<string, Section> = {
 			const artisan = await apis.artisans.getArtisan({ userId, artisanId }, init);
 			return {
 				title: `${artisan.maker} ${artisan.name}`,
-				notes: artisan.notes,
+				description: artisan.notes,
 				image: shownUrl(artisan.image)
 			};
 		}
@@ -110,7 +110,7 @@ function named<T extends { brand: string; name: string; notes?: string }>(
 	item: T,
 	image: (item: T) => string | undefined
 ): Item {
-	return { title: `${item.brand} ${item.name}`, notes: item.notes, image: image(item) };
+	return { title: `${item.brand} ${item.name}`, description: item.notes, image: image(item) };
 }
 
 function summary(text: string): string {
@@ -153,7 +153,7 @@ export async function linkPreview(
 		if (item) {
 			return {
 				title: item.title,
-				description: summary(item.notes || `${section.kind} in ${owner.handle}'s collection`),
+				description: summary(item.description || `${section.kind} in ${owner.handle}'s collection`),
 				image: item.image ?? profileCard.image
 			};
 		}
