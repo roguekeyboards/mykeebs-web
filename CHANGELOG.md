@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.21.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.21.0...v0.21.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* show a build's parts instead of its notes in link previews ([#492](https://github.com/roguekeyboards/mykeebs-web/issues/492)) ([86594d1](https://github.com/roguekeyboards/mykeebs-web/commit/86594d1196132ef4d829b1952a3dcf1e1d5c72a6))
+
 ## [0.21.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.20.1...v0.21.0) (2026-12-31)
 
 
