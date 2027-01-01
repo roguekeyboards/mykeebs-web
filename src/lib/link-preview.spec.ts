@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import { ImageStatus, Visibility, type Build } from '@roguekeyboards/mykeebs-api-client';
+import {
+	ECPartType,
+	ImageStatus,
+	Visibility,
+	type Build
+} from '@roguekeyboards/mykeebs-api-client';
 import { linkPreview, withPreview, type PreviewApis } from './link-preview.ts';
 
 const approved = (url: string) => ({ imageId: url, url, status: ImageStatus.Approved });
@@ -105,20 +110,21 @@ describe('linkPreview', () => {
 		});
 	});
 
-	it('describes a shared build with its notes and first approved photo', async () => {
+	it('describes a shared build with its date and first approved photo', async () => {
 		const api = apis();
 		expect(await preview('/u/rogue.serenity/builds/kb-1?open=b-1', api)).toEqual({
 			title: 'Qwertykeys Neo65 Cu build',
-			description: 'Tape mod, lubed stabs.',
+			description: 'Built Jun 30, 2026',
 			image: 'https://img/build'
 		});
 		expect(api.builds.getBuild).toHaveBeenCalledWith({ userId: 'user-1', buildId: 'b-1' }, {});
 	});
 
-	it('lists the parts of a build without notes', async () => {
+	it('lists the parts of a build rather than its notes', async () => {
 		const api = apis();
 		vi.mocked(api.builds.getBuild).mockResolvedValue(
 			build('b-1', '2026-06-30', {
+				notes: 'Tape mod, lubed stabs.',
 				switches: [
 					{
 						_switch: { id: 's', brand: 'HMX', name: 'Cloud', type: 'Linear', modded: false },
@@ -131,6 +137,54 @@ describe('linkPreview', () => {
 		);
 		expect(await preview('/u/rogue.serenity/builds/kb-1?open=b-1', api)).toMatchObject({
 			description: 'HMX Cloud · GMK Fremen · Jelly Key Koi · Built Jun 30, 2026'
+		});
+	});
+
+	const ecPart = (brand: string, name: string, partType: ECPartType) => ({
+		ecPart: { id: name, brand, name, partType },
+		count: 60
+	});
+
+	it('names only the domes of an EC build', async () => {
+		const api = apis();
+		vi.mocked(api.builds.getBuild).mockResolvedValue(
+			build('b-1', '2026-06-30', {
+				ecParts: [
+					ecPart('DynaCap', 'Black 1U Sliders', ECPartType.Sliders),
+					ecPart('DynaCap', 'Medium Domes', ECPartType.Domes),
+					ecPart('DynaCap', 'Nickel Springs', ECPartType.Springs)
+				],
+				keycapSets: [{ id: 'k', brand: 'PBTFans', name: 'G3', kits: [] }]
+			})
+		);
+		expect(await preview('/u/rogue.serenity/builds/kb-1?open=b-1', api)).toMatchObject({
+			description: 'DynaCap Medium Domes · PBTFans G3 · Built Jun 30, 2026'
+		});
+	});
+
+	it('names each brand once for an EC build without domes', async () => {
+		const api = apis();
+		vi.mocked(api.builds.getBuild).mockResolvedValue(
+			build('b-1', '2026-06-30', {
+				ecParts: [
+					ecPart('DynaCap', 'Black 1U Sliders', ECPartType.Sliders),
+					ecPart('DynaCap', 'Black 1U Housings', ECPartType.Housings),
+					ecPart('Deskeys', 'Rings', ECPartType.Rings)
+				]
+			})
+		);
+		expect(await preview('/u/rogue.serenity/builds/kb-1?open=b-1', api)).toMatchObject({
+			description: 'DynaCap / Deskeys EC parts · Built Jun 30, 2026'
+		});
+	});
+
+	it('uses the notes of a build with no parts or date', async () => {
+		const api = apis();
+		vi.mocked(api.builds.getBuild).mockResolvedValue(
+			build('b-1', '2026-06-30', { buildDate: undefined, notes: 'Tape mod, lubed stabs.' })
+		);
+		expect(await preview('/u/rogue.serenity/builds/kb-1?open=b-1', api)).toMatchObject({
+			description: 'Tape mod, lubed stabs.'
 		});
 	});
 
@@ -213,7 +267,7 @@ describe('linkPreview', () => {
 	it('shortens a long description at a word', async () => {
 		const api = apis();
 		vi.mocked(api.builds.getBuild).mockResolvedValue(
-			build('b-1', '2026-06-30', { notes: 'word '.repeat(100) })
+			build('b-1', '2026-06-30', { buildDate: undefined, notes: 'word '.repeat(100) })
 		);
 		const card = await preview('/u/rogue.serenity/builds/kb-1?open=b-1', api);
 		expect(card?.description.length).toBeLessThanOrEqual(200);
