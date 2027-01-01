@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.22.0](https://github.com/roguekeyboards/mykeebs-web/compare/v0.21.1...v0.22.0) (2027-01-01)
+
+
+### Features
+
+* add a build from a keyboard's build timeline ([#494](https://github.com/roguekeyboards/mykeebs-web/issues/494)) ([4068ca6](https://github.com/roguekeyboards/mykeebs-web/commit/4068ca6ae6c38bb7bcce323656d57cd3a4966b74))
+
 ## [0.21.1](https://github.com/roguekeyboards/mykeebs-web/compare/v0.21.0...v0.21.1) (2027-01-01)
 
 
