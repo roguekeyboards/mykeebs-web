@@ -3,13 +3,14 @@ import type {
 	Build,
 	BuildInput,
 	ECPart,
+	Keyboard,
 	KeycapSet,
 	Switch,
 	Visibility
 } from '@roguekeyboards/mykeebs-api-client';
 import { artisanByline } from '#lib/artisans.js';
 import { kitKey } from '#lib/build-refs.js';
-import { shownUrl } from '#lib/image-moderation.js';
+import { primaryImageUrl, shownUrl } from '#lib/image-moderation.js';
 import { isModded, modsSummary } from '#lib/switch-mods.js';
 
 export const EC = 'EC';
@@ -63,7 +64,24 @@ export function artisanEntry(
 	return { key: artisan.id, label: artisan.name, sublabel: artisanByline(artisan), imageUrl };
 }
 
-export function buildEntries(build: Build | undefined) {
+export type BuildPrefill = Pick<Build, 'keyboard'> &
+	Partial<Pick<Build, 'buildType' | 'pcb' | 'stabs'>>;
+
+export function nextBuildPrefill(keyboard: Keyboard, previous: Build | undefined): BuildPrefill {
+	return {
+		keyboard: {
+			id: keyboard.id,
+			brand: keyboard.brand,
+			name: keyboard.name,
+			imageUrl: primaryImageUrl(keyboard.images)
+		},
+		buildType: previous?.buildType,
+		pcb: previous?.pcb,
+		stabs: previous?.stabs
+	};
+}
+
+export function buildEntries(build: Partial<Build> | undefined) {
 	return {
 		switches: (build?.switches ?? []).map(({ _switch, count }): CountedEntry => ({
 			key: _switch.id,

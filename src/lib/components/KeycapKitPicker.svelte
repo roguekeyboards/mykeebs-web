@@ -5,6 +5,7 @@
 	import { artisanByline } from '#lib/artisans.js';
 	import type { BuildEntry, KitEntry } from '#lib/build-form.js';
 	import { kitKey } from '#lib/build-refs.js';
+	import { deliveredKits, isDelivered } from '#lib/delivered.js';
 	import { shownUrl } from '#lib/image-moderation.js';
 	import { fetchAllPages } from '#lib/pagination.js';
 
@@ -24,6 +25,7 @@
 		onCancel: () => void;
 	} = $props();
 
+	const offeredKits = $derived(deliveredKits(set));
 	const checkedKitIds = new SvelteSet<string>();
 	const checkedArtisanIds = new SvelteSet<string>();
 	let setArtisans = $state<Artisan[] | null>(null);
@@ -39,7 +41,8 @@
 		artisansFailed = false;
 		fetchAllPages((request) => artisansApi.listArtisans({ userId, keycapSetId, ...request }))
 			.then((loaded) => {
-				if (current === token) setArtisans = loaded;
+				if (current === token)
+					setArtisans = loaded.filter((artisan) => isDelivered(artisan.purchase));
 			})
 			.catch(() => {
 				if (current === token) artisansFailed = true;
@@ -68,9 +71,9 @@
 
 <div class="flex flex-col gap-2">
 	<p class="text-muted text-sm">Pick kits from "{set.name}":</p>
-	{#if set.kits && set.kits.length > 0}
+	{#if offeredKits.length > 0}
 		<ul class="flex flex-col gap-2">
-			{#each set.kits as kit, index (kit.kitId)}
+			{#each offeredKits as kit, index (kit.kitId)}
 				{@const added = kitAdded(kit.kitId)}
 				{@const imageUrl = shownUrl(kit.image)}
 				<li>

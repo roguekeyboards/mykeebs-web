@@ -36,6 +36,7 @@ vi.mock('#lib/api/client.js', () => ({
 	buildsApi: {
 		listBuilds: vi.fn(),
 		getBuild: vi.fn(),
+		createBuild: vi.fn(),
 		updateBuild: vi.fn(),
 		deleteBuild: vi.fn(),
 		createBuildImage: vi.fn(),
@@ -205,6 +206,214 @@ describe('keyboard builds page', () => {
 		const dots = [...document.querySelectorAll<HTMLElement>('.kc-build-timeline-dot')];
 		expect(dots.length).toBeGreaterThan(0);
 		for (const dot of dots) expect(dot.tabIndex).toBe(-1);
+	});
+
+	describe('adding a build', () => {
+		const pcb = { id: 'pcb-1', assembly: 'Hotswap', firmware: 'QMK' };
+		const stabs = { name: 'TX', mountType: 'Screw-in', price: 20, currency: 'USD' };
+		const created = build('b-created', '2026-12-31');
+		const addButton = () => page.getByRole('button', { name: 'Add build' });
+		const submit = () => dialog().getByRole('button', { name: 'Add build' });
+
+		beforeEach(() => {
+			vi.mocked(keyboardsApi.getKeyboard).mockResolvedValue({ ...neo65, pcbs: [pcb] });
+			builds.listBuilds.mockResolvedValue({
+				items: [
+					{ ...older, stabs: { name: 'Old stabs' } },
+					{ ...current, images: [], buildType: 'HE', pcb, stabs, foam: true, notes: 'Creamy' }
+				]
+			});
+			builds.createBuild.mockResolvedValue(created);
+			builds.getBuild.mockResolvedValue(created);
+		});
+
+		async function addWithPhoto() {
+			await renderPage();
+			await addButton().click();
+			await userEvent.upload(
+				page.elementLocator(document.querySelector('input[type="file"]')!),
+				new File(['photo'], 'build.jpg', { type: 'image/jpeg' })
+			);
+			await submit().click();
+		}
+
+		it('carries over only the build type, PCB and stabs of the latest build', async () => {
+			await renderPage();
+			await addButton().click();
+			await expect.element(dialog().getByText('Neo65 Cu')).toBeInTheDocument();
+			await expect
+				.element(dialog().getByRole('button', { name: 'Change', exact: true }))
+				.not.toBeInTheDocument();
+			await expect.element(dialog().getByLabelText('Build date')).not.toHaveValue('2026-06-30');
+			await submit().click();
+
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+			expect(builds.createBuild).toHaveBeenCalledWith({
+				userId: 'user-1',
+				buildInput: {
+					keyboard: 'kb-1',
+					buildType: 'HE',
+					pcb: 'pcb-1',
+					stabs: { name: 'TX', mountType: 'Screw-in', price: 20 },
+					buildDate: expect.any(Date),
+					visibility: Visibility.Private
+				}
+			});
+			expect(builds.listBuilds).toHaveBeenCalledTimes(2);
+		});
+
+		it('closes without asking when nothing was changed', async () => {
+			await renderPage();
+			await addButton().click();
+			await expect.element(submit()).toBeInTheDocument();
+
+			await userEvent.keyboard('{Escape}');
+
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		});
+
+		it("adds a keyboard's first build", async () => {
+			builds.listBuilds.mockResolvedValue({ items: [] });
+			await renderPage();
+			await addButton().click();
+			await submit().click();
+
+			await vi.waitFor(() => expect(builds.createBuild).toHaveBeenCalledOnce());
+			const { buildInput } = builds.createBuild.mock.calls[0][0];
+			expect(buildInput).toMatchObject({ keyboard: 'kb-1', buildType: 'MX' });
+			expect(buildInput.pcb).toBeUndefined();
+			expect(buildInput.stabs).toBeUndefined();
+		});
+
+		it('is not offered to visitors', async () => {
+			await renderPage(false);
+
+			await expect.element(page.getByRole('listitem').first()).toBeInTheDocument();
+			await expect.element(addButton()).not.toBeInTheDocument();
+		});
+
+		it('is not offered for a deleted keyboard', async () => {
+			vi.mocked(keyboardsApi.getKeyboard).mockRejectedValue(new Error('not found'));
+			await renderPage();
+
+			await expect.element(page.getByRole('listitem').first()).toBeInTheDocument();
+			await expect.element(addButton()).not.toBeInTheDocument();
+		});
+
+		it('keeps the form open when the build could not be created', async () => {
+			builds.createBuild.mockRejectedValue(new Error('network'));
+			await renderPage();
+			await addButton().click();
+			await submit().click();
+
+			await expect
+				.element(dialog().getByRole('alert').filter({ hasText: 'Could not create this build.' }))
+				.toBeInTheDocument();
+			await expect.element(submit()).toBeInTheDocument();
+		});
+
+		it('reopens the new build for editing when a photo fails', async () => {
+			builds.createBuildImage.mockRejectedValue(new Error('network'));
+			await addWithPhoto();
+
+			await expect
+				.element(dialog().getByRole('heading', { name: 'Edit build' }))
+				.toBeInTheDocument();
+			await expect
+				.element(dialog().getByRole('alert'))
+				.toMatchTextContent("The build was added, but its photo wasn't.");
+			expect(builds.createBuild).toHaveBeenCalledOnce();
+		});
+
+		it('closes with a notice when uploads are unavailable', async () => {
+			builds.createBuildImage.mockRejectedValue(
+				new ResponseError(
+					new Response(null, {
+						status: 429,
+						headers: { 'Content-Type': 'application/problem+json' }
+					})
+				)
+			);
+			await addWithPhoto();
+
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: 'Uploads unavailable' }))
+				.toBeInTheDocument();
+		});
+
+		it('says so when a build fails to save after its form was closed', async () => {
+			const save = deferred<Build>();
+			builds.createBuild.mockReturnValue(save.promise);
+			await renderPage();
+			await addButton().click();
+			await submit().click();
+			await userEvent.keyboard('{Escape}');
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+
+			save.reject(new Error('network'));
+
+			await expect
+				.element(page.getByRole('alert').filter({ hasText: 'Could not create this build.' }))
+				.toBeInTheDocument();
+		});
+
+		it("isn't closed by a delete that finishes late", async () => {
+			const removal = deferred<void>();
+			builds.deleteBuild.mockReturnValue(removal.promise);
+			builds.getBuild.mockResolvedValue(current);
+			await renderPage();
+			await openCurrent();
+			await dialog().getByRole('button', { name: 'Delete' }).click();
+			await dialog().getByRole('button', { name: 'Confirm delete' }).click();
+			await vi.waitFor(() => expect(builds.deleteBuild).toHaveBeenCalledOnce());
+			await userEvent.keyboard('{Escape}');
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+
+			await addButton().click();
+			await dialog().getByLabelText('Notes').fill('Creamy');
+			removal.resolve();
+			await vi.waitFor(() => expect(builds.listBuilds).toHaveBeenCalledTimes(2));
+			await settled();
+
+			await expect.element(dialog().getByLabelText('Notes')).toHaveValue('Creamy');
+		});
+
+		it("doesn't show the error of an edit that was discarded", async () => {
+			const save = deferred<Build>();
+			builds.updateBuild.mockReturnValue(save.promise);
+			builds.getBuild.mockResolvedValue(current);
+			await renderPage();
+			await openCurrent();
+			await dialog().getByRole('button', { name: 'Edit' }).click();
+			await dialog().getByLabelText('Notes').fill('Lubed the stabs');
+			await dialog().getByRole('button', { name: 'Save changes' }).click();
+			await userEvent.keyboard('{Escape}');
+			await page.getByRole('button', { name: 'Discard' }).click();
+
+			await addButton().click();
+			save.reject(new Error('network'));
+			await settled();
+
+			await expect.element(submit()).toBeInTheDocument();
+			await expect.element(dialog().getByRole('alert')).not.toBeInTheDocument();
+		});
+
+		it("doesn't close a form opened since an earlier create was discarded", async () => {
+			const save = deferred<Build>();
+			builds.createBuild.mockReturnValue(save.promise);
+			await renderPage();
+			await addButton().click();
+			await submit().click();
+			await userEvent.keyboard('{Escape}');
+			await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+
+			await addButton().click();
+			save.resolve(created);
+			await settled();
+
+			await expect.element(submit()).toBeInTheDocument();
+		});
 	});
 
 	describe('a build', () => {
